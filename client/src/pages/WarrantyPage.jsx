@@ -139,7 +139,7 @@ export default function WarrantyPage() {
           <p><strong>AIROAAB TECHNOLOGIES</strong></p>
           <p><strong>Address:</strong> A/302-Kohinoor Apartment, Station Road, Jogeshwari West, Mumbai, Maharashtra – 400102.</p>
           <p><strong>Email:</strong> <a href="mailto:blueaabcustomercare@gmail.com">blueaabcustomercare@gmail.com</a></p>
-          <p><strong>Mobile:</strong> <a href="tel:+919820133088">+91 98201 33088</a></p>
+          <p><strong>Contact Number:</strong> <a href="tel:+919820133088">+91 98201 33088</a></p>
           <p><strong>Website:</strong> <a href="https://www.airoaab.com">www.airoaab.com</a></p>
           <p><strong>Our Commitment:</strong> We value your trust and are committed to providing dependable products, transparent warranty support and customer satisfaction.</p>
           <p className="mb-0"><em>Last Updated: December 2026</em></p>

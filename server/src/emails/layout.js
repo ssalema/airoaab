@@ -4,6 +4,9 @@ const COLORS = { navy: '#2c3e50', primary: '#1A7BBD', green: '#388E3C', text: '#
 const escapeHtml = (value) =>
   String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+/** "9820122088" → "+91 98201 22088" */
+export const formatPhone = (n) => (/^\d{10}$/.test(n) ? `+91 ${n.slice(0, 5)} ${n.slice(5)}` : n);
+
 const multiline = (value) => escapeHtml(value).replace(/\r?\n/g, '<br>');
 
 const referenceBox = ({ label, value }) => `
@@ -54,7 +57,7 @@ export function renderEmail(business, content) {
   <tr><td style="background:${COLORS.panel};padding:18px 24px;font-size:13px;line-height:1.6;color:${COLORS.muted};border-top:1px solid ${COLORS.line}">
     <strong style="color:${COLORS.navy}">${escapeHtml(business.businessName)}</strong><br>
     ${business.address ? `${escapeHtml(business.address)}<br>` : ''}
-    ${business.contactNumber ? `Phone: +91 ${escapeHtml(business.contactNumber)}<br>` : ''}
+    ${business.contactNumber ? `Contact Number: ${escapeHtml(formatPhone(business.contactNumber))}<br>` : ''}
     ${business.email ? `Email: <a href="mailto:${escapeHtml(business.email)}" style="color:${COLORS.primary}">${escapeHtml(business.email)}</a>` : ''}
   </td></tr>
 </table></td></tr></table></body></html>`;
@@ -70,7 +73,7 @@ export function renderEmail(business, content) {
     ...content.outro.flatMap((p) => [p, '']),
     business.businessName,
     business.address,
-    business.contactNumber && `Phone: +91 ${business.contactNumber}`,
+    business.contactNumber && `Contact Number: ${formatPhone(business.contactNumber)}`,
     business.email && `Email: ${business.email}`,
   ]
     .filter((line) => line !== undefined && line !== null && line !== false)

@@ -5,7 +5,7 @@ import { Box, Button, Card, Typography } from '@mui/material';
 import { Trash2 } from 'lucide-react';
 import { customerApi } from '../../api/services';
 import { queryKeys } from '../../api/queryKeys';
-import { INBOX, ROUTES } from '../../config/constants';
+import { INBOX, REASON_LABELS, ROUTES } from '../../config/constants';
 import { useApiMutation } from '../../hooks/useApiMutation';
 import { cardPadding } from '../../theme/theme';
 import { EMPTY_VALUE, formatDate, formatDateTime } from '../../utils/format';
@@ -22,7 +22,16 @@ import { CustomerCard, InvoiceLink } from './Submission';
 import { warrantyText } from './warranty';
 
 const nowrap = { whiteSpace: 'nowrap' };
-const status = { key: 'status', label: 'Status', render: (r) => <StatusChip status={r.status} /> };
+const status = {
+  key: 'status',
+  label: 'Status',
+  render: (r) => (
+    <>
+      <StatusChip status={r.status} />
+      {r.statusReason && <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5, maxWidth: 260, overflowWrap: 'anywhere' }}>{REASON_LABELS[r.status]}: {r.statusReason}</Typography>}
+    </>
+  ),
+};
 const received = { key: 'createdAt', label: 'Received', sx: { ...nowrap, color: 'text.secondary' }, render: (r) => formatDateTime(r.createdAt) };
 const number = { key: 'number', label: 'Number', sx: { ...nowrap, fontWeight: 600, color: 'primary.main' } };
 const product = { key: 'product', label: 'Product', render: (r) => `${r.product.modelNumber} · ${r.product.serialNumber}` };
@@ -74,7 +83,7 @@ export default function CustomerPage() {
     onSuccess: () => navigate(ROUTES.inbox('registrations'), { replace: true }),
   });
 
-  const breadcrumbs = [{ label: 'Inbox', to: ROUTES.inbox('registrations') }, { label: customer?.customerId ?? 'Customer' }];
+  const breadcrumbs = [{ label: 'Inbox', to: ROUTES.inbox('registrations') }, { label: customer?.customerId || customer?.name || 'Customer' }];
   if (error && !customer) {
     return <PageError title="Customer" breadcrumbs={breadcrumbs} error={error} onRetry={refetch} backTo={ROUTES.inbox('registrations')} backLabel="Back to Inbox" />;
   }
@@ -85,8 +94,8 @@ export default function CustomerPage() {
   return (
     <>
       <PageHeader
-        title={customer.customerId}
-        subtitle={`${customer.name} · customer since ${formatDate(customer.createdAt)}`}
+        title={customer.customerId || customer.name}
+        subtitle={customer.customerId ? `${customer.name} · customer since ${formatDate(customer.createdAt)}` : 'Not a registered customer yet: the Customer ID is issued when a registration is approved.'}
         breadcrumbs={breadcrumbs}
         actions={empty && <Button color="error" variant="outlined" startIcon={<Trash2 size={18} />} onClick={() => setDeleting(true)}>Delete</Button>}
       />
@@ -119,7 +128,7 @@ export default function CustomerPage() {
       <ConfirmDialog
         open={deleting}
         title="Delete this customer?"
-        message={`${customer.customerId} will be deleted for good. The Customer ID is never used again.`}
+        message={`${customer.customerId || customer.name} will be deleted for good.`}
         loading={remove.isPending}
         onConfirm={() => remove.mutate(undefined, { onError: () => setDeleting(false) })}
         onClose={() => setDeleting(false)}

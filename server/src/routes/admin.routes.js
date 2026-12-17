@@ -63,6 +63,11 @@ router.get('/customers/:id', byId, c.customerHandlers.get);
 router.delete('/customers/:id', byId, c.customerHandlers.remove);
 router.post('/emails/:id/resend', byId, c.resend);
 
+/* billing records */
+router.get('/billing', validate({ query: v.billingListQuery }), c.billingHandlers.list);
+router.post('/billing', validate({ body: v.billingImportSchema }), c.billingHandlers.import);
+router.delete('/billing/:id', byId, c.billingHandlers.remove);
+
 /* settings */
 const settings = c.settingsHandlers;
 router.get('/settings', settings.get);

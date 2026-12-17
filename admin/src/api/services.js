@@ -78,6 +78,12 @@ export const customerApi = {
   remove: (id) => unwrap(http.delete(`/admin/customers/${id}`)),
 };
 
+export const billingApi = {
+  list: (params) => get('/admin/billing', params),
+  import: (body) => unwrap(http.post('/admin/billing', body)),
+  remove: (id) => unwrap(http.delete(`/admin/billing/${id}`)),
+};
+
 export const settingsApi = {
   /** Public business details. Needs no sign-in. */
   site: () => get('/public/site'),

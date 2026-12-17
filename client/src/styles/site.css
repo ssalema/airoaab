@@ -163,6 +163,8 @@ button:focus-visible,
 .form-label { font-weight: 600; }
 /* iPhones centre the date. */
 .form-control::-webkit-date-and-time-value { text-align: left; }
+/* Fixed +91 before a contact number. */
+.input-group-text { background: #fff; color: inherit; }
 .required { color: var(--danger); }
 .form-control:focus,
 .form-select:focus,
@@ -208,6 +210,8 @@ button:focus-visible,
 .blueaab-link:hover { opacity: 0.8; }
 
 @media (max-width: 991.98px) {
+    /* In the open menu the BlueAab link sits below the quote button. */
+    .blueaab-link { display: block; width: fit-content; margin: 0.75rem 0; }
     /* The open menu scrolls on short screens. */
     .site-header .navbar-collapse { max-height: calc(100vh - var(--header-height)); overflow-y: auto; overscroll-behavior: contain; }
     /* 100vh hides the last menu items behind the phone's address bar. */

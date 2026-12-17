@@ -57,6 +57,9 @@ export const INBOX = Object.freeze({
   },
 });
 
+/** Changing to one of these needs a reason, which the customer can see. */
+export const REASON_LABELS = Object.freeze({ rejected: 'Reason for rejection', cancelled: 'Reason for cancellation' });
+
 export const STATUS_META = Object.freeze({
   pending: { label: 'Pending', color: 'warning' },
   new: { label: 'New', color: 'warning' },

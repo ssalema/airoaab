@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
-import { EMAIL } from '../constants/index.js';
+import { CUSTOMER_CODE, EMAIL } from '../constants/index.js';
 import { renderEmail } from '../emails/layout.js';
 import { AUTOMATIC, templates } from '../emails/templates.js';
 import { countHit } from '../middlewares/rateLimitStore.js';
@@ -47,6 +47,30 @@ export function compose(business, template, record, context = {}) {
 const overDailyLimit = async (template, to) =>
   AUTOMATIC.has(template) && (await countHit('email-to', crypto.createHash('sha256').update(to).digest('hex'), 24 * 60 * MIN)) > EMAIL.MAX_PER_RECIPIENT_DAY;
 
+/**
+ * Sends an OTP right away. It is not queued and not kept in `email_logs`,
+ * because the OTP must not be readable there and the customer is waiting.
+ */
+export async function sendCustomerCode(customer, code) {
+  if (!env.mail.enabled) {
+    if (!env.isDevelopment) throw ApiError.unavailable('We cannot send an OTP right now. Please contact us.');
+    logger.warn(`Email is not set up. OTP for local testing: ${code}`);
+    return;
+  }
+  try {
+    const business = await BusinessSetting.getSingleton();
+    await getTransport().sendMail({
+      from: env.mail.from,
+      to: customer.email,
+      replyTo: env.mail.replyTo || business.email || undefined,
+      ...compose(business, 'customerCode', { customer }, { code, minutes: CUSTOMER_CODE.TTL_MS / MIN }),
+    });
+  } catch (err) {
+    logger.error('OTP could not be sent', { error: err.message });
+    throw new ApiError(502, 'The OTP could not be sent. Please try again in a minute, or contact us.');
+  }
+}
+
 /** Queues an email to the customer, or to `to`. Never throws. */
 export async function queueEmail(template, record, { entity, to = record.customer?.email, ...context } = {}) {
   if (!to) return null;
@@ -62,7 +86,7 @@ export async function queueEmail(template, record, { entity, to = record.custome
       text,
       entity,
       entityId: record._id,
-      reference: record.number ?? record.customerId,
+      reference: record.number || record.customerId || '',
       ...(problem && { status: 'failed', lastError: problem }),
     });
     if (problem) logger.warn('Email not sent', { reference: record.number ?? record.customerId, reason: problem });

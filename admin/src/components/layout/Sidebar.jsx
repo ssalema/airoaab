@@ -64,7 +64,7 @@ function NavItem({ item, active, count, onNavigate }) {
         {count > 0 && (
           <Box
             component="span"
-            aria-label={`${count} open`}
+            aria-label={`${count} pending`}
             sx={{ minWidth: 22, px: 0.75, borderRadius: radius.pill, bgcolor: brand.accentLight, color: brand.dark, typography: 'caption', fontWeight: 700, textAlign: 'center' }}
           >
             {count > 99 ? '99+' : count}

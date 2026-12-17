@@ -3,62 +3,44 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { CustomerDetails, CustomerLoading } from '../components/blueaab/CustomerDetails.jsx';
 import { IdentifyCustomer } from '../components/blueaab/IdentifyCustomer.jsx';
+import { NewCustomerForm } from '../components/blueaab/NewCustomerForm.jsx';
 import { PRODUCT_EMPTY, ProductFields, productShape } from '../components/blueaab/ProductFields.jsx';
 import { ProductList } from '../components/blueaab/ProductList.jsx';
+import { RequestHistory } from '../components/blueaab/RequestHistory.jsx';
 import { LoadError } from '../components/common/LoadError.jsx';
-import { Field } from '../components/forms/Field.jsx';
 import { ErrorBox, RequestPage, SectionTitle, SubmitButton } from '../components/forms/RequestPage.jsx';
 import { useFormOptions } from '../hooks/queries.js';
-import { useCaptcha } from '../hooks/useCaptcha.js';
 import { useCustomer } from '../hooks/useCustomer.js';
 import { usePreload } from '../hooks/usePreload.js';
 import { useRequestForm } from '../hooks/useRequestForm.js';
 import { api } from '../lib/api.js';
-import { email, mobile, required } from '../utils/validation.js';
 
 const addSchema = z.object(productShape);
-const newSchema = z.object({
-  name: required('Customer name', 100, 2),
-  mobile,
-  email,
-  address: required('Installation address', 500, 10),
-  ...productShape,
-});
 const loadSuccessPage = () => import('./RegistrationSuccessPage.jsx');
-const submit = ({ invoice, ...values }, onProgress, captcha) => api.registerProduct(values, invoice[0], onProgress, captcha);
+const submit = ({ invoice, ...values }, onProgress) => api.registerProduct(values, invoice[0], onProgress);
 
-/** First product of a new customer. */
-function NewCustomerForm({ mobile: number, onBack, onDone }) {
-  const { error: loadError, data, refetch } = useFormOptions();
-  const captcha = useCaptcha();
-  const { form, onSubmit, error, progress, reading, setReading, sending } = useRequestForm({
-    schema: newSchema,
-    defaultValues: { name: '', mobile: number, email: '', address: '', ...PRODUCT_EMPTY },
-    draft: `registration.${number}`,
-    submit: async (values, onProgress) => submit(values, onProgress, await captcha.token()),
-    onDone,
-  });
-  const { register, formState: { errors } } = form;
-  const field = (name) => ({ registration: register(name), error: errors[name]?.message });
+const PATHS = [
+  { key: 'new', label: 'New Customer', text: 'Register your first BlueAab product', icon: 'fa-user-plus' },
+  { key: 'registered', label: 'Already Registered Customer', text: 'Open your profile with your contact number', icon: 'fa-user-check' },
+];
 
-  if (loadError && !data) return <LoadError what="The form" error={loadError} onRetry={refetch} />;
+/** First step: new or already registered. */
+function ChoosePath({ onChoose }) {
   return (
-    <form onSubmit={onSubmit} noValidate>
-      <div className="text-center">
-        <h2 className="fw-bold fs-3">Register Your Product Warranty</h2>
-        <p className="text-muted">This mobile number is not registered yet. Please complete the form below to register your product and receive your Customer ID.</p>
+    <>
+      <p className="text-muted text-center mb-4">Please choose how you want to continue.</p>
+      <div className="request-types">
+        {PATHS.map(({ key, label, text, icon }) => (
+          <button key={key} type="button" className="product-option is-choice text-start" onClick={() => onChoose(key)}>
+            <i className={`fas ${icon}`} aria-hidden="true"></i>
+            <span className="product-option__text">
+              <strong>{label}</strong>
+              <span>{text}</span>
+            </span>
+          </button>
+        ))}
       </div>
-      <SectionTitle>Customer Details</SectionTitle>
-      <Field label="Customer Name" required autoComplete="name" {...field('name')} />
-      <Field label="Mobile Number" required type="tel" readOnly {...field('mobile')} />
-      <button type="button" className="btn btn-sm btn-outline-secondary mb-3" onClick={onBack} disabled={sending}>Change Mobile Number</button>
-      <Field label="Email Address" required type="email" autoComplete="email" hint="We send your Customer ID and confirmations to this address." {...field('email')} />
-      <Field label="Installation Address" required as="textarea" rows={3} autoComplete="street-address" {...field('address')} />
-      <ProductFields form={form} sending={sending} onReading={setReading} />
-      <ErrorBox>{error}</ErrorBox>
-      <div ref={captcha.ref} />
-      <SubmitButton sending={sending} reading={reading} progress={progress}>Submit Warranty Registration</SubmitButton>
-    </form>
+    </>
   );
 }
 
@@ -88,6 +70,7 @@ function ExistingCustomer({ customer, addOnOpen, onDone }) {
         <AddProductForm onCancel={() => setAdding(false)} onDone={onDone} />
       ) : (
         <>
+          <RequestHistory requests={customer.requests} />
           <button type="button" className="btn btn-primary btn-lg w-100 mt-4" onClick={() => setAdding(true)}>
             <i className="fas fa-plus-circle me-2" aria-hidden="true"></i>
             Add New Product
@@ -102,17 +85,24 @@ function ExistingCustomer({ customer, addOnOpen, onDone }) {
 export default function ProductRegistrationPage() {
   const { state } = useLocation();
   const navigate = useNavigate();
-  const { customer, loading, signIn, refresh } = useCustomer();
-  const [newMobile, setNewMobile] = useState('');
+  const { customer, loading, expired, refresh } = useCustomer();
+  const [chosen, setChosen] = useState(state?.registered ? 'registered' : '');
+  // Number typed in the form for new customers, if it is already registered.
+  const [number, setNumber] = useState('');
   // Opened from the requests page with a Customer ID.
   const [byId, setById] = useState(Boolean(state?.customerId));
+  const path = chosen || (expired ? 'registered' : '');
 
   usePreload(loadSuccessPage);
 
-  const done = ({ token, ...result }) => {
-    if (token) signIn(token);
-    else refresh();
+  const done = (result) => {
+    refresh();
     navigate('/blueaab/registration-success', { state: { result } });
+  };
+  const continueRegistered = (typed) => {
+    setNumber(typed);
+    setChosen('registered');
+    window.scrollTo({ top: 0 });
   };
 
   return (
@@ -120,20 +110,30 @@ export default function ProductRegistrationPage() {
       name="product-registration"
       title="Product Warranty Registration"
       subtitle="Thank you for choosing our products!"
-      step={customer ? 'customer' : loading ? 'loading' : newMobile ? 'new' : byId ? 'id' : 'mobile'}
+      step={customer ? 'customer' : loading ? 'loading' : byId ? 'id' : path || 'choose'}
     >
       {customer ? (
         <ExistingCustomer customer={customer} addOnOpen={Boolean(state?.addProduct)} onDone={done} />
       ) : loading ? (
         <CustomerLoading />
-      ) : newMobile ? (
-        <NewCustomerForm mobile={newMobile} onBack={() => setNewMobile('')} onDone={done} />
       ) : byId ? (
         <IdentifyCustomer key="id" by="customerId" initial={state.customerId} help="Your new product will be added to this Customer ID.">
-          <button type="button" className="btn btn-outline-secondary w-100 mt-3" onClick={() => setById(false)}>Use Mobile Number Instead</button>
+          <button type="button" className="btn btn-outline-secondary w-100 mt-3" onClick={() => { setById(false); setChosen('registered'); }}>Use Contact Number Instead</button>
+        </IdentifyCustomer>
+      ) : path === 'new' ? (
+        <NewCustomerForm onRegistered={continueRegistered} onBack={() => setChosen('')} onDone={done} />
+      ) : path === 'registered' ? (
+        <IdentifyCustomer
+          key="contactNumber"
+          by="contactNumber"
+          initial={number}
+          help="Your registered contact number. We send an OTP to your registered email address."
+          newError="This contact number is not registered with us. Please go back and continue as a New Customer."
+        >
+          {!expired && <button type="button" className="btn btn-outline-secondary w-100 mt-3" onClick={() => setChosen('')}>Back</button>}
         </IdentifyCustomer>
       ) : (
-        <IdentifyCustomer key="mobile" by="mobile" help="We check whether you are already registered with us." onNew={setNewMobile} />
+        <ChoosePath onChoose={(key) => { setNumber(''); setChosen(key); }} />
       )}
     </RequestPage>
   );

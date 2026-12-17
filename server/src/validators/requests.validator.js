@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { AVAILABILITY_SLOTS, ISSUE_CATEGORIES } from '../constants/index.js';
 import { startOfAppDay } from '../utils/timezone.js';
-import { calendarDate, mobile, objectId, optionalEmail, optionalString, requestId, requiredEmail, requiredString } from './common.js';
+import { calendarDate, contactNumber, objectId, optionalEmail, optionalString, requestId, requiredEmail, requiredString } from './common.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_DAYS_AHEAD = 180;
@@ -9,13 +9,18 @@ const address = requiredString('Installation address', 500, 10);
 
 /* BlueAab customers */
 const customerId = z.string().trim().toUpperCase().min(1, 'Customer ID is required').max(40, 'Enter a valid Customer ID');
-/** By Customer ID if sent, otherwise by mobile number. */
+/** By Customer ID if sent, otherwise by contact number. */
 export const customerLookupSchema = z.looseObject({}).transform((body, ctx) => {
-  const [field, schema] = body.customerId === undefined ? ['mobile', mobile] : ['customerId', customerId];
+  const [field, schema] = body.customerId === undefined ? ['contactNumber', contactNumber] : ['customerId', customerId];
   const parsed = schema.safeParse(body[field]);
   if (parsed.success) return { [field]: parsed.data };
   ctx.addIssue({ code: 'custom', path: [field], message: parsed.error.issues[0].message });
   return z.NEVER;
+});
+export const contactNumberCheckSchema = z.object({ contactNumber });
+export const customerCodeSchema = z.object({
+  challenge: z.string({ error: 'Please request a new OTP' }).regex(/^[\w-]{32}$/, 'Please request a new OTP'),
+  code: z.string({ error: 'Enter the OTP' }).trim().regex(/^\d{6}$/, 'Enter the 6-digit OTP'),
 });
 export const registrationSchema = z.object({
   product: z.string({ error: 'Select a product model' }).min(1, 'Select a product model').pipe(objectId),
@@ -30,7 +35,7 @@ export const registrationSchema = z.object({
 /** The first product also needs the customer's details. */
 export const newCustomerRegistrationSchema = registrationSchema.extend({
   name: requiredString('Customer name', 100, 2),
-  mobile,
+  contactNumber,
   email: requiredEmail,
   address,
 });
@@ -68,7 +73,7 @@ export const updateSchema = z
 export const enquirySchema = z.object({
   name: requiredString('Name', 100, 2),
   email: requiredEmail,
-  mobile,
+  contactNumber,
   subject: optionalString('Subject', 200),
   message: requiredString('Message', 3000),
   requestId,

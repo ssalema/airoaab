@@ -19,14 +19,15 @@ export const assetSchema = new mongoose.Schema(
 /** Links a record to its customer. */
 export const customerRefFields = () => ({
   customerRef: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true, immutable: true },
-  customerId: { type: String, required: true, immutable: true },
+  /** Empty on a registration until the Customer ID is issued. */
+  customerId: { type: String, default: '', immutable: true },
 });
 
 /** Copy of the customer's details at the time of the request. */
 export const customerSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 100 },
-    mobile: { type: String, required: true, trim: true, maxlength: 15 },
+    contactNumber: { type: String, required: true, trim: true, maxlength: 15 },
     email: { type: String, trim: true, lowercase: true, maxlength: 254, default: '' },
     address: { type: String, trim: true, maxlength: 500, default: '' },
   },
@@ -64,6 +65,8 @@ const statusChangeSchema = new mongoose.Schema(
 /** Fields shared by all inbox records. */
 export const inboxFields = (statuses) => ({
   status: { type: String, enum: statuses, default: statuses[0], required: true },
+  /** Why it was rejected or cancelled. Shown to the customer. */
+  statusReason: { type: String, trim: true, maxlength: 500, default: '' },
   statusHistory: { type: [statusChangeSchema], default: [] },
   remarks: { type: [remarkSchema], default: [] },
   // Prevents duplicates when a form is sent again.

@@ -31,7 +31,7 @@ function messageFor(err, issue) {
   return body?.errors?.length ? 'Please check the highlighted fields.' : 'Something went wrong. Please try again.';
 }
 
-/** Turns any failure into { message, status, fields, offline, networkIssue }. `offline`: no answer came. */
+/** Turns any failure into { message, status, fields, retryAfter, offline, networkIssue }. `offline`: no answer came. */
 http.interceptors.response.use(
   (res) => {
     trackRequest(-1);
@@ -46,6 +46,7 @@ http.interceptors.response.use(
     throw Object.assign(new Error(messageFor(err, networkIssue)), {
       status: err.response?.status,
       fields: err.response?.data?.errors ?? [],
+      retryAfter: err.response?.data?.retryAfter ?? 0,
       offline: !err.response,
       timedOut: err.code === 'ECONNABORTED',
       networkIssue,
@@ -85,6 +86,8 @@ export const api = {
   blogPost: (slug) => get(`/blog/posts/${slug}`).then((r) => r.data),
 
   lookupCustomer: (data, captcha) => payload(http.post('/customers/lookup', data, { headers: withCaptcha(captcha) })),
+  verifyCustomer: (data) => payload(http.post('/customers/verify', data)),
+  checkContactNumber: (contactNumber, captcha) => payload(http.post('/customers/check', { contactNumber }, { headers: withCaptcha(captcha) })),
   customer: () => payload(http.get('/customers/me', asCustomer())),
   requestDetailsUpdate: (data) => payload(http.post('/customer-updates', data, asCustomer())),
   registerProduct: (data, invoice, onProgress, captcha) => payload(postForm('/registrations', data, 'invoice', [invoice], onProgress, captcha)),

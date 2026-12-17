@@ -1,7 +1,7 @@
 import { useId } from 'react';
 
-/** Label, control and error. `as`: input (default), textarea or select. */
-export function Field({ label, required, hint, error, as: Control = 'input', options = [], registration, ...props }) {
+/** Label, control and error. `as`: input (default), textarea or select. `prefix`: fixed text before the input. */
+export function Field({ label, required, hint, error, as: Control = 'input', options = [], prefix, registration, ...props }) {
   const id = useId();
   const control = {
     id,
@@ -26,10 +26,15 @@ export function Field({ label, required, hint, error, as: Control = 'input', opt
             return <option key={value} value={value}>{text}</option>;
           })}
         </select>
+      ) : prefix ? (
+        <div className="input-group">
+          <span className="input-group-text">{prefix}</span>
+          <Control {...control} />
+        </div>
       ) : (
         <Control {...control} />
       )}
-      {error && <div id={`${id}-error`} className="invalid-feedback">{error}</div>}
+      {error && <div id={`${id}-error`} className="invalid-feedback d-block">{error}</div>}
       {hint && <div id={`${id}-hint`} className="form-text">{hint}</div>}
     </div>
   );

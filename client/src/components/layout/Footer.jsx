@@ -25,7 +25,7 @@ export function Footer() {
             <h2>{businessName}</h2>
             {tagline && <p>{tagline}</p>}
             {address && <p>{address}</p>}
-            {contactNumber && <p>Phone: <a href={phoneLink(contactNumber)}>{formatPhone(contactNumber)}</a></p>}
+            {contactNumber && <p>Contact Number: <a href={phoneLink(contactNumber)}>{formatPhone(contactNumber)}</a></p>}
             {email && <p>Email: <a href={`mailto:${email}`}>{email}</a></p>}
           </div>
           <div className="col-md-4">

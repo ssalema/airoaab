@@ -7,7 +7,7 @@ const contactEnquirySchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 100 },
     email: { type: String, required: true, trim: true, lowercase: true, maxlength: 254 },
-    mobile: { type: String, required: true, trim: true, maxlength: 15 },
+    contactNumber: { type: String, required: true, trim: true, maxlength: 15 },
     subject: { type: String, trim: true, maxlength: 200, default: '' },
     message: { type: String, required: true, trim: true, maxlength: 3000 },
     ...inboxFields(INBOX.enquiries.statuses),

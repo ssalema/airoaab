@@ -6,7 +6,7 @@ const numberFormatter = new Intl.NumberFormat('en-IN');
 export const formatNumber = (value) => numberFormatter.format(Number(value) || 0);
 
 /** Shown for missing values. */
-export const EMPTY_VALUE = '—';
+export const EMPTY_VALUE = 'NA';
 
 export const formatDate = (value) => (value ? appTime(value).format('DD MMM YYYY') : EMPTY_VALUE);
 

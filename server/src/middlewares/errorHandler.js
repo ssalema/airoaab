@@ -66,6 +66,11 @@ export function errorHandler(err, req, res, _next) {
     errors: apiError.errors ?? [],
   };
 
+  if (apiError.retryAfter) {
+    res.set('Retry-After', String(apiError.retryAfter));
+    body.retryAfter = apiError.retryAfter;
+  }
+
   if (env.isDevelopment && apiError.original) body.debug = apiError.original.message;
 
   res.status(apiError.statusCode).json(body);

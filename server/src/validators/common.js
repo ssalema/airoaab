@@ -25,8 +25,8 @@ const localPhone = (value) => {
   if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
   return digits;
 };
-export const mobile = z.preprocess(localPhone, z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit mobile number'));
-export const optionalMobile = z.preprocess(localPhone, z.string().regex(/^([6-9]\d{9})?$/, 'Enter a valid 10-digit mobile number'));
+export const contactNumber = z.preprocess(localPhone, z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit contact number'));
+export const optionalContactNumber = z.preprocess(localPhone, z.string().regex(/^([6-9]\d{9})?$/, 'Enter a valid 10-digit contact number'));
 
 const EMAIL_MESSAGE = 'Enter a valid email address';
 const emailText = z.string({ error: 'Email address is required' }).trim().toLowerCase().max(254, EMAIL_MESSAGE);

@@ -14,7 +14,7 @@ export function PageTabs({ value, onChange, tabs, ariaLabel }) {
             label={
               <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
                 {label}
-                {count > 0 && <Chip size="small" color="warning" label={count} aria-label={`${count} open`} sx={{ height: 20 }} />}
+                {count > 0 && <Chip size="small" color="warning" label={count} aria-label={`${count} pending`} sx={{ height: 20 }} />}
               </Box>
             }
             sx={{ minHeight: 48, fontWeight: 600 }}

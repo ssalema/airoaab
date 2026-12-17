@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
-import { Box, Card, Checkbox, FormControlLabel, MenuItem, TextField } from '@mui/material';
+import { Alert, Box, Card, Checkbox, FormControlLabel, MenuItem, TextField } from '@mui/material';
 import { Mail } from 'lucide-react';
 import { inboxApi } from '../../api/services';
-import { INBOX, STATUS_META } from '../../config/constants';
+import { INBOX, REASON_LABELS, STATUS_META } from '../../config/constants';
 import { useApiMutation } from '../../hooks/useApiMutation';
 import { useReportDirty } from '../../hooks/useDirtyForms';
 import { cardPadding } from '../../theme/theme';
@@ -24,6 +24,11 @@ export function StatusCard({ type, record, onDirty }) {
     defaultValues: { status: record.status, scheduledDate: record.scheduledDate ?? null, note: '', notify: Boolean(email) },
   });
   const notify = useWatch({ control, name: 'notify' });
+  const status = useWatch({ control, name: 'status' });
+  const reasonLabel = status === record.status ? undefined : REASON_LABELS[status];
+  // Approving the first registration makes the customer a registered one.
+  const issuesId = type === 'registrations' && status === 'approved' && !record.customerId;
+  const noteError = errors.note?.type === 'reason' && !reasonLabel ? undefined : errors.note;
 
   const save = useApiMutation((body) => inboxApi.setStatus(type, record._id, body), {
     onSuccess: ({ data }) => reset({ status: data.status, scheduledDate: data.scheduledDate ?? null, note: '', notify: Boolean(email) }),
@@ -63,14 +68,18 @@ export function StatusCard({ type, record, onDirty }) {
             )}
           />
         )}
+        {issuesId && <Alert severity="info" variant="outlined">A Customer ID is created when you save.</Alert>}
         <TextField
-          label={email && notify ? 'Message to the customer' : 'Note'}
+          label={reasonLabel ?? (email && notify ? 'Message to the customer' : 'Note')}
+          required={Boolean(reasonLabel)}
           multiline
           rows={3}
-          error={Boolean(errors.note)}
-          helperText={errors.note?.message ?? (email && notify ? 'Optional. Included in the email.' : 'Optional. Kept in the status history.')}
+          error={Boolean(noteError)}
+          helperText={noteError?.message ?? (reasonLabel ? 'Required. The customer can see it in their request history.' : email && notify ? 'Optional. Included in the email.' : 'Optional. Kept in the status history.')}
           slotProps={{ htmlInput: { maxLength: 500 } }}
-          {...register('note')}
+          {...register('note', {
+            validate: { reason: (v, values) => values.status === record.status || !REASON_LABELS[values.status] || Boolean(v.trim()) || `Enter the ${REASON_LABELS[values.status].toLowerCase()}` },
+          })}
         />
         {email && (
           <Controller

@@ -5,6 +5,17 @@ import * as models from '../models/index.js';
 
 mongoose.set('strictQuery', true);
 
+/** The old index allowed only one customer without a Customer ID. The new one is already in place. */
+async function dropOldCustomerIndex() {
+  try {
+    await models.Customer.collection.dropIndex('customerId_1');
+    logger.info('Replaced the Customer ID index');
+  } catch (err) {
+    // 27: no such index, 26: no such collection.
+    if (![26, 27].includes(err?.code)) throw err;
+  }
+}
+
 export async function connectDatabase() {
   mongoose.connection.on('connected', () => logger.info('✅ MongoDB Connected'));
   mongoose.connection.on('disconnected', () => logger.warn('MongoDB disconnected'));
@@ -21,6 +32,7 @@ export async function connectDatabase() {
   }
   // Wait for the unique indexes before serving: they prevent duplicates.
   await Promise.all(Object.values(models).map((model) => model.init()));
+  await dropOldCustomerIndex();
 }
 
 export async function disconnectDatabase() {

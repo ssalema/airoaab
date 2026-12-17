@@ -1,6 +1,6 @@
 /**
  * BlueAab customers: lookup, update requests and admin actions.
- * A lookup does not prove identity. Only the CAPTCHA and rate limits slow down guessing.
+ * A customer is registered once their Customer ID is issued. A lookup emails an OTP, which opens their session.
  */
 import { Customer } from '../models/Customer.js';
 import { CustomerUpdateRequest } from '../models/CustomerUpdateRequest.js';
@@ -10,17 +10,46 @@ import { ServiceRequest } from '../models/ServiceRequest.js';
 import { WarrantySetting } from '../models/WarrantySetting.js';
 import { ApiError } from '../utils/ApiError.js';
 import { hold, inTransaction } from '../utils/concurrency.js';
+import { assertReason, reasonOf } from '../utils/statusReason.js';
 import { signCustomerToken } from '../utils/tokens.js';
 import { logActivity } from './activity.service.js';
+import { checkCode, startVerification } from './customerCode.service.js';
 import { listEmails, queueEmail } from './email.service.js';
 import { presentPrivateAsset } from './storage.service.js';
 import { warrantyOf } from './warranty.service.js';
 
 export const fieldError = (status, field, message) => new ApiError(status, message, [{ field, message }]);
-export const customerSnapshot = ({ name, mobile, email, address }) => ({ name, mobile, email, address });
+export const customerSnapshot = ({ name, contactNumber, email, address }) => ({ name, contactNumber, email, address });
 
-export const mobileTaken = () =>
-  fieldError(409, 'mobile', 'This mobile number is already registered. Go back and enter it again to open your customer profile.');
+export const contactNumberTaken = () =>
+  fieldError(409, 'contactNumber', 'This contact number is already registered. Please continue as an Already Registered Customer.');
+const registrationPending = () =>
+  fieldError(409, 'contactNumber', 'A registration with this contact number is already being reviewed. We will contact you once it is decided.');
+
+const hasOpenRegistration = (customerRef, session = null) => ProductRegistration.exists({ customerRef, active: true }).session(session);
+
+/** registered: has a Customer ID. pending: first registration under review. new: unknown, or rejected before. */
+export async function contactNumberStatus(contactNumber) {
+  const customer = await Customer.findOne({ contactNumber }).select('customerId').lean();
+  if (!customer) return 'new';
+  if (customer.customerId) return 'registered';
+  return (await hasOpenRegistration(customer._id)) ? 'pending' : 'new';
+}
+
+export async function assertNewContactNumber(contactNumber) {
+  const status = await contactNumberStatus(contactNumber);
+  if (status === 'registered') throw contactNumberTaken();
+  if (status === 'pending') throw registrationPending();
+}
+
+/** Saves a customer without a Customer ID. After a rejected registration, the new details replace the old ones. */
+export async function holdNewCustomer({ name, contactNumber, email, address }, session) {
+  const known = await hold(Customer, { contactNumber }, session);
+  if (!known) return (await Customer.create([{ name, contactNumber, email, address }], { session }))[0];
+  if (known.customerId) throw contactNumberTaken();
+  if (await hasOpenRegistration(known._id, session)) throw registrationPending();
+  return Customer.findOneAndUpdate({ _id: known._id }, { $set: { name, email, address } }, { session, returnDocument: 'after' }).lean();
+}
 
 /** Gets the customer and locks them until the transaction ends. */
 export async function holdCustomer(id, session) {
@@ -31,24 +60,52 @@ export async function holdCustomer(id, session) {
 
 /* ---------- lookup ---------- */
 
-/** Starts a customer session. A new mobile number returns `exists: false`; an unknown ID is an error. */
-export async function lookupCustomer({ mobile, customerId }) {
-  const customer = await Customer.findOne(customerId ? { customerId } : { mobile }).lean();
-  if (!customer) {
+/** Emails an OTP to a registered customer. Another contact number returns `exists: false`; an unknown ID is an error. */
+export async function lookupCustomer({ contactNumber, customerId }) {
+  const customer = await Customer.findOne(customerId ? { customerId } : { contactNumber }).lean();
+  if (!customer?.customerId) {
     if (customerId) throw fieldError(404, 'customerId', 'No customer found with this Customer ID. Please check and try again.');
-    return { exists: false };
+    return { exists: false, pending: Boolean(customer && (await hasOpenRegistration(customer._id))) };
   }
-  return { exists: true, token: signCustomerToken(customer._id), profile: await customerProfile(customer) };
+  return { exists: true, ...(await startVerification(customer)) };
+}
+
+/** The correct OTP starts the customer's session. */
+export async function verifyCustomer(input) {
+  const customer = await Customer.findById(await checkCode(input)).lean();
+  if (!customer) throw ApiError.notFound('Customer not found');
+  return { token: signCustomerToken(customer._id), profile: await customerProfile(customer) };
 }
 
 /* ---------- what the customer sees ---------- */
 
+/** Requests of each type shown in the customer's history. */
+const HISTORY_LIMIT = 20;
+
+const historyEntry = (type) => (r) => ({
+  _id: r._id,
+  type,
+  number: r.number ?? '',
+  product: r.product ? { modelNumber: r.product.modelNumber, serialNumber: r.product.serialNumber } : null,
+  requested: r.requested ?? null,
+  status: r.status,
+  reason: reasonOf(r),
+  scheduledDate: r.scheduledDate ?? null,
+  createdAt: r.createdAt,
+});
+
 export async function customerProfile(customer) {
-  const [registrations, open, pendingUpdate, setting] = await Promise.all([
+  const history = (Model) =>
+    Model.find({ customerRef: customer._id }).sort({ createdAt: -1 }).limit(HISTORY_LIMIT)
+      .select('number product requested status statusReason statusHistory scheduledDate createdAt').lean();
+  const [registrations, open, pendingUpdate, setting, installations, services, updates] = await Promise.all([
     ProductRegistration.find({ customerRef: customer._id }).sort({ createdAt: -1 }).lean(),
     InstallationRequest.find({ customerRef: customer._id, active: true }).select('registration number').lean(),
     CustomerUpdateRequest.exists({ customerRef: customer._id, active: true }),
     WarrantySetting.getSingleton(),
+    history(InstallationRequest),
+    history(ServiceRequest),
+    history(CustomerUpdateRequest),
   ]);
   const openInstallation = new Map(open.map((r) => [String(r.registration), r.number]));
   return {
@@ -63,9 +120,15 @@ export async function customerProfile(customer) {
       purchaseDate: r.purchaseDate,
       dealerName: r.dealerName,
       status: r.status,
+      reason: reasonOf(r),
       warranty: warrantyOf(r, setting),
       openInstallation: openInstallation.get(String(r._id)) ?? '',
     })),
+    requests: [
+      ...installations.map(historyEntry('installation')),
+      ...services.map(historyEntry('service')),
+      ...updates.map(historyEntry('update')),
+    ].sort((a, b) => b.createdAt - a.createdAt),
   };
 }
 
@@ -123,9 +186,10 @@ export async function requestUpdate({ email, address, reason, requestId }, custo
 /** Approves or rejects a request, once. */
 export async function decideUpdate(id, { status, note }, actor) {
   if (!['approved', 'rejected'].includes(status)) throw fieldError(400, 'status', 'Approve or reject this request');
+  assertReason(status, note);
   const record = await CustomerUpdateRequest.findOneAndUpdate(
     { _id: id, status: 'pending' },
-    { $set: { status, active: false, decidedAt: new Date(), decidedBy: actor.name }, $push: { statusHistory: { status, note, byName: actor.name } } },
+    { $set: { status, statusReason: status === 'rejected' ? note : '', active: false, decidedAt: new Date(), decidedBy: actor.name }, $push: { statusHistory: { status, note, byName: actor.name } } },
     { returnDocument: 'after' },
   ).lean();
   if (!record) {
@@ -163,17 +227,19 @@ export async function getCustomer(id) {
   const [registrations, installations, services, updates, setting] = await Promise.all([
     own(ProductRegistration), own(InstallationRequest), own(ServiceRequest), own(CustomerUpdateRequest), WarrantySetting.getSingleton(),
   ]);
+  const withReason = (r) => ({ ...r, statusReason: reasonOf(r) });
   return {
     ...customer,
-    registrations: registrations.map((r) => ({ ...r, invoice: presentPrivateAsset(r.invoice), warranty: warrantyOf(r, setting) })),
-    installations,
-    services: services.map(({ photos, ...r }) => ({ ...r, photoCount: photos.length })),
-    updates,
+    customerId: customer.customerId ?? '',
+    registrations: registrations.map((r) => ({ ...withReason(r), invoice: presentPrivateAsset(r.invoice), warranty: warrantyOf(r, setting) })),
+    installations: installations.map(withReason),
+    services: services.map(({ photos, ...r }) => ({ ...withReason(r), photoCount: photos.length })),
+    updates: updates.map(withReason),
     emails: await listEmails([customer._id, ...[...registrations, ...installations, ...services, ...updates].map((r) => r._id)]),
   };
 }
 
-/** Deletes a customer without records. The Customer ID is never reused. */
+/** Deletes a customer without records. */
 export async function deleteCustomer(id, actor) {
   const customer = await inTransaction(async (session) => {
     const found = await findCustomer(id, session);
@@ -183,5 +249,5 @@ export async function deleteCustomer(id, actor) {
     await Customer.deleteOne({ _id: found._id }).session(session);
     return found;
   });
-  logActivity({ action: 'customer.delete', entity: 'customers', label: customer.customerId, summary: 'Customer deleted', actor });
+  logActivity({ action: 'customer.delete', entity: 'customers', label: customer.customerId || customer.name, summary: 'Customer deleted', actor });
 }

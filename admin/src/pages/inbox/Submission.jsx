@@ -1,5 +1,5 @@
 import { Link as RouterLink } from 'react-router';
-import { Box, Button, Card, Link, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, Link, Typography } from '@mui/material';
 import { FileText, MessageCircle, Phone, UserRound } from 'lucide-react';
 import { ROUTES } from '../../config/constants';
 import { cardPadding, radius } from '../../theme/theme';
@@ -38,7 +38,7 @@ export function InvoiceLink({ file, label }) {
 
 /** `profile`: customer id for the profile button. */
 export function CustomerCard({ person, customerId = person.customerId, profile, withAddress = true }) {
-  const phone = toLocalContact(person.mobile);
+  const phone = toLocalContact(person.contactNumber);
   return (
     <Facts
       title="Customer"
@@ -50,9 +50,10 @@ export function CustomerCard({ person, customerId = person.customerId, profile, 
         </>
       }
       fields={[
-        customerId && ['Customer ID', customerId],
+        // Enquiries have no customer.
+        customerId !== undefined && ['Customer ID', customerId || 'Not issued yet'],
         ['Name', person.name],
-        ['Mobile', formatPhone(person.mobile)],
+        ['Contact number', formatPhone(person.contactNumber)],
         ['Email', person.email && <Link href={`mailto:${person.email}`}>{person.email}</Link>],
         withAddress && ['Address', person.address, true],
       ]}
@@ -135,6 +136,18 @@ function ComparisonCard({ r }) {
   );
 }
 
+/** Whether the registration's contact number is in the billing records. */
+function BillingCheck({ billing: { result, reference }, status }) {
+  if (result === 'matched') return <Alert severity="success" variant="outlined">The contact number matches our billing records{reference && `: ${reference}`}.</Alert>;
+  const settings = <Link component={RouterLink} to={ROUTES.settingsTab('billing')}>Settings, Billing records</Link>;
+  if (result === 'no_records') return <Alert severity="info" variant="outlined">The contact number could not be compared: there are no billing records yet. Add them in {settings}.</Alert>;
+  return (
+    <Alert severity="warning" variant="outlined">
+      The contact number is not in our billing records.{status === 'pending' && ' Please check the invoice before you approve or reject this registration.'} See {settings}.
+    </Alert>
+  );
+}
+
 /** What the customer sent. `r` is the record. */
 export function Submission({ type, r }) {
   if (type === 'enquiries') {
@@ -147,7 +160,7 @@ export function Submission({ type, r }) {
   }
   const customer = <CustomerCard person={r.customer} customerId={r.customerId} profile={r.customerRef} />;
   if (type === 'updates') return <><ComparisonCard r={r} />{customer}</>;
-  if (type === 'registrations') return <>{customer}<ProductCard product={r} name={r.productName} registration={r} /></>;
+  if (type === 'registrations') return <><BillingCheck billing={r.billing} status={r.status} />{customer}<ProductCard product={r} name={r.productName} registration={r} /></>;
   const { registration } = r.linked;
   return (
     <>

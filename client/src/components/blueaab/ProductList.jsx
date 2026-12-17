@@ -1,5 +1,5 @@
 import { formatDate } from '../../utils/date.js';
-import { warrantyText } from '../../utils/details.js';
+import { reasonText, warrantyText } from '../../utils/details.js';
 
 function Summary({ product, note }) {
   return (
@@ -10,6 +10,7 @@ function Summary({ product, note }) {
       <span>Purchased: {formatDate(product.purchaseDate)}</span>
       <span>Warranty: {warrantyText(product.warranty)}</span>
       {note && <small>{note}</small>}
+      {product.reason && <small>{reasonText(product.status, product.reason)}</small>}
     </span>
   );
 }

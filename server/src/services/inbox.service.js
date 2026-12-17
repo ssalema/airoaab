@@ -11,14 +11,17 @@ import { WarrantySetting } from '../models/WarrantySetting.js';
 import { ApiError } from '../utils/ApiError.js';
 import { inTransaction } from '../utils/concurrency.js';
 import { buildPaginationMeta, dateRange, escapeRegex, sortSpec } from '../utils/query.js';
+import { assertReason, isRefused, reasonOf } from '../utils/statusReason.js';
 import { logActivity } from './activity.service.js';
+import { checkBilling } from './billing.service.js';
 import { customerSnapshot, decideUpdate } from './customer.service.js';
 import { listEmails, queueEmail } from './email.service.js';
+import { allocateNumber } from './numbering.service.js';
 import { presentPrivateAsset, removeAssets } from './storage.service.js';
 import { warrantyOf } from './warranty.service.js';
 
 const DAY = 24 * 60 * 60 * 1000;
-const CUSTOMER_SEARCH = ['customerId', 'customer.name', 'customer.mobile', 'customer.email'];
+const CUSTOMER_SEARCH = ['customerId', 'customer.name', 'customer.contactNumber', 'customer.email'];
 const PRODUCT_SEARCH = ['number', 'product.name', 'product.modelNumber', 'product.serialNumber'];
 
 const TYPES = {
@@ -39,8 +42,8 @@ const TYPES = {
   },
   enquiries: {
     Model: ContactEnquiry,
-    search: ['name', 'email', 'mobile', 'subject', 'message'],
-    list: 'name email mobile subject message status createdAt',
+    search: ['name', 'email', 'contactNumber', 'subject', 'message'],
+    list: 'name email contactNumber subject message status createdAt',
   },
   updates: {
     Model: CustomerUpdateRequest,
@@ -49,7 +52,7 @@ const TYPES = {
   },
 };
 
-const labelOf = (record) => record.number ?? record.customerId ?? record.name;
+const labelOf = (record) => record.number || record.customerId || record.customer?.name || record.name;
 
 /** Sort field of a list. Falls back to the date. */
 function sortFieldOf(type, sort) {
@@ -131,7 +134,11 @@ export async function getInboxRecord(type, id) {
   ]);
   // Show the customer's current details.
   if (customer) record.customer = customerSnapshot(customer);
-  if (type === 'registrations') record.warranty = warrantyOf(record, warranty);
+  record.statusReason = reasonOf(record);
+  if (type === 'registrations') {
+    record.warranty = warrantyOf(record, warranty);
+    record.billing = await checkBilling(record.customer.contactNumber);
+  }
   if (linked.registration) linked.registration.warranty = warrantyOf(linked.registration, warranty);
 
   if (record.invoice) record.invoice = presentPrivateAsset(record.invoice);
@@ -144,6 +151,32 @@ export async function getInboxRecord(type, id) {
 const hasRequests = async (session, registration, filter = {}) =>
   (await InstallationRequest.exists({ registration, ...filter }).session(session)) ?? (await ServiceRequest.exists({ registration, ...filter }).session(session));
 
+/** A new Customer ID, if approving this registration has to issue one. */
+async function newCustomerId(id) {
+  const registration = await ProductRegistration.findById(id).select('customerRef').lean();
+  const unissued = registration && (await Customer.exists({ _id: registration.customerRef, customerId: null }));
+  return unissued ? allocateNumber('customer') : '';
+}
+
+/** Gives the customer their ID, once, also on their earlier registrations. Returns whether it was issued now. */
+async function issueCustomerId(customerRef, customerId, session) {
+  const options = { session, overwriteImmutable: true };
+  const { modifiedCount } = await Customer.updateOne({ _id: customerRef, customerId: null }, { $set: { customerId } }, options);
+  if (!modifiedCount) return false;
+  await ProductRegistration.updateMany({ customerRef, customerId: { $in: ['', null] } }, { $set: { customerId } }, { ...options, timestamps: false });
+  return true;
+}
+
+/** Two approvals may draw the same random Customer ID at once. The unique index refuses one, which tries again. */
+async function retryCustomerId(run, attempts = 5) {
+  try {
+    return await run();
+  } catch (err) {
+    if (err?.code !== 11000 || !err.keyPattern?.customerId || attempts <= 1) throw err;
+    return retryCustomerId(run, attempts - 1);
+  }
+}
+
 export async function updateStatus(type, id, { status, note, scheduledDate, notify }, actor) {
   if (type === 'updates') {
     await decideUpdate(id, { status, note }, actor);
@@ -153,36 +186,46 @@ export async function updateStatus(type, id, { status, note, scheduledDate, noti
   if (!config.statuses.includes(status)) throw ApiError.badRequest('Unknown status', [{ field: 'status', message: 'Select a status' }]);
   let record;
   let previous;
-  try {
+  let issuedId = '';
+  const save = async () => {
+    const customerId = type === 'registrations' && status === 'approved' ? await newCustomerId(id) : '';
     // In a transaction, so `status` and `active` always match.
     await inTransaction(async (session) => {
       record = await load(type, id, session);
+      if (record.status !== status) assertReason(status, note);
       if (type === 'registrations' && status === 'rejected' && (await hasRequests(session, record._id, { status: { $ne: 'cancelled' } }))) {
         throw ApiError.conflict('This product has installation or service requests. Cancel those first.');
       }
       previous = record.status;
+      // A later note does not replace the reason.
+      if (previous !== status || !reasonOf(record)) record.statusReason = isRefused(status) ? note : '';
       record.status = status;
       if ('active' in record.toObject()) record.active = !config.released.includes(status);
       if (scheduledDate !== undefined && ['installations', 'services'].includes(type)) record.scheduledDate = scheduledDate;
       record.statusHistory.push({ status, note, byName: actor.name });
       await record.save({ session });
+      issuedId = customerId && (await issueCustomerId(record.customerRef, customerId, session)) ? customerId : '';
     });
+  };
+  try {
+    await retryCustomerId(save);
   } catch (err) {
     if (err?.code !== 11000) throw err;
     // Reopening would clash with a newer record.
     throw ApiError.conflict(
       type === 'registrations'
         ? 'The same product has been registered again since. Reject that registration first.'
-        : 'This product already has another open installation request.',
+        : 'This product already has another pending installation request.',
     );
   }
 
   const change = previous === status ? `Updated (${STATUS_LABELS[status]})` : `${STATUS_LABELS[previous]} → ${STATUS_LABELS[status]}`;
-  logActivity({ action: `${type}.status`, entity: type, entityId: record._id, label: labelOf(record), summary: change, actor });
+  const saved = { ...record.toObject(), ...(issuedId && { customerId: issuedId }) };
+  logActivity({ action: `${type}.status`, entity: type, entityId: saved._id, label: labelOf(saved), summary: issuedId ? `${change}, Customer ID issued` : change, actor });
   if (notify && type !== 'enquiries') {
     // Use the customer's current email address.
     const customer = await Customer.findById(record.customerRef).select('email').lean();
-    await queueEmail('statusUpdate', record.toObject(), { entity: type, type, note, to: customer?.email });
+    await queueEmail(issuedId ? 'customerIdIssued' : 'statusUpdate', saved, { entity: type, type, note, to: customer?.email });
   }
   return getInboxRecord(type, id);
 }

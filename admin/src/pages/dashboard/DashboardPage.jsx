@@ -62,7 +62,7 @@ export default function DashboardPage() {
         {TYPES.map((type) => (
           <StatCard key={type} label={INBOX[type].short} value={formatNumber(data?.totals[type])} icon={INBOX_ICONS[type]} loading={isLoading} helper="Total received" />
         ))}
-        <StatCard label="Open" value={formatNumber(data?.pending.total)} icon={Clock} tone="warning" loading={isLoading} helper="Not finished yet" />
+        <StatCard label="Pending" value={formatNumber(data?.pending.total)} icon={Clock} tone="warning" loading={isLoading} helper="Not finished yet" />
       </StatGrid>
 
       <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'minmax(0,1.7fr) minmax(0,1fr)' }, mb: 2 }}>
@@ -81,7 +81,7 @@ export default function DashboardPage() {
           }
         />
         <ListCard
-          title="Open by type"
+          title="Pending by type"
           subtitle="Waiting for action or not finished yet"
           loading={isLoading}
           skeletonRows={5}

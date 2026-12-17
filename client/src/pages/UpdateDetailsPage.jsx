@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { z } from 'zod';
 import { CustomerDetails, CustomerLoading } from '../components/blueaab/CustomerDetails.jsx';
 import { IdentifyCustomer } from '../components/blueaab/IdentifyCustomer.jsx';
+import { RequestHistory } from '../components/blueaab/RequestHistory.jsx';
 import { Field } from '../components/forms/Field.jsx';
 import { ErrorBox, RequestPage, SectionTitle, SubmitButton, SuccessPanel } from '../components/forms/RequestPage.jsx';
 import { useCustomer } from '../hooks/useCustomer.js';
@@ -70,11 +71,12 @@ export default function UpdateDetailsPage() {
           ) : (
             <UpdateForm onDone={done} />
           )}
+          <RequestHistory requests={customer.requests} type="update" />
         </>
       ) : loading ? (
         <CustomerLoading />
       ) : (
-        <IdentifyCustomer by="mobile" help="Your registered mobile number." newError="This mobile number is not registered with us." />
+        <IdentifyCustomer by="contactNumber" help="Your registered contact number. We send an OTP to your registered email address." newError="This contact number is not registered with us." />
       )}
     </RequestPage>
   );

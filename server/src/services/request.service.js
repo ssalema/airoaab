@@ -1,17 +1,15 @@
 /** Website submissions: registrations, requests and enquiries. */
 import { NUMBERING } from '../constants/index.js';
 import { ContactEnquiry } from '../models/ContactEnquiry.js';
-import { Customer } from '../models/Customer.js';
 import { InstallationRequest } from '../models/InstallationRequest.js';
 import { ProductRegistration } from '../models/ProductRegistration.js';
 import { ServiceRequest } from '../models/ServiceRequest.js';
 import { WarrantySetting } from '../models/WarrantySetting.js';
 import { hold, inTransaction } from '../utils/concurrency.js';
-import { signCustomerToken } from '../utils/tokens.js';
 import { unitKeyOf } from '../utils/unitKey.js';
 import { logActivity } from './activity.service.js';
 import { findRegistrableProduct } from './catalog.service.js';
-import { customerSnapshot, fieldError, holdCustomer, mobileTaken } from './customer.service.js';
+import { assertNewContactNumber, customerSnapshot, fieldError, holdCustomer, holdNewCustomer, contactNumberTaken } from './customer.service.js';
 import { queueEmail } from './email.service.js';
 import { allocateNumber } from './numbering.service.js';
 import { removeAssets, storeFiles } from './storage.service.js';
@@ -20,7 +18,7 @@ import { monthsFor, warrantyOf } from './warranty.service.js';
 const duplicateUnit = () =>
   fieldError(409, 'serialNumber', 'This product is already registered. If you need help, please contact us.');
 const openInstallation = () =>
-  fieldError(409, 'registration', 'An installation request for this product is already open. Our team will contact you.');
+  fieldError(409, 'registration', 'An installation request for this product is already pending. Our team will contact you.');
 
 const startHistory = (Model) => [{ status: Model.schema.path('status').options.default, byName: 'Website' }];
 
@@ -35,12 +33,15 @@ const registrationReceipt = (r) => ({
   emailSentTo: r.customer.email,
 });
 
-/** Registers a product. Without a `session`, also creates the customer. */
-export async function createRegistration({ product: productId, consent, name, mobile, email, address, ...input }, file, session) {
+/**
+ * Registers a product. Without a `session`, also saves the new customer.
+ * Their Customer ID is issued when the admin approves the registration.
+ */
+export async function createRegistration({ product: productId, consent, name, contactNumber, email, address, ...input }, file, session) {
   // The record this form already created, if it was sent before.
   const findRepeat = async () => {
     if (!input.requestId) return null;
-    const owner = session ? { customerRef: session._id } : { 'customer.mobile': mobile };
+    const owner = session ? { customerRef: session._id } : { 'customer.contactNumber': contactNumber };
     const saved = await ProductRegistration.findOne({ requestId: input.requestId, ...owner }).lean();
     return saved && registrationReceipt(saved);
   };
@@ -57,17 +58,22 @@ export async function createRegistration({ product: productId, consent, name, mo
   const unit = { modelNumber: product.modelNumber || product.name, serialNumber: input.serialNumber };
   const unitKey = unitKeyOf(unit);
   if (await ProductRegistration.exists({ unitKey, active: true })) return refuse(duplicateUnit());
-  if (!session && (await Customer.exists({ mobile }))) return refuse(mobileTaken());
+  if (!session) {
+    try {
+      await assertNewContactNumber(contactNumber);
+    } catch (err) {
+      return refuse(err);
+    }
+  }
 
   const assets = await storeFiles([file], { folder: 'invoices', access: 'private' });
   const newCustomer = !session;
   let record;
   try {
-    const customerId = newCustomer ? await allocateNumber('customer') : null;
     // Save the customer and product together, or neither.
     [record] = await inTransaction(async (tx) => {
       const customer = newCustomer
-        ? (await Customer.create([{ customerId, name, mobile, email, address }], { session: tx }))[0]
+        ? await holdNewCustomer({ name, contactNumber, email, address }, tx)
         : await holdCustomer(session._id, tx);
       const details = {
         ...input,
@@ -88,7 +94,7 @@ export async function createRegistration({ product: productId, consent, name, mo
   } catch (err) {
     await removeAssets(assets);
     if (err?.code !== 11000) return refuse(err);
-    return refuse(err.keyPattern?.mobile ? mobileTaken() : duplicateUnit());
+    return refuse(err.keyPattern?.contactNumber ? contactNumberTaken() : duplicateUnit());
   }
 
   const saved = record.toObject();
@@ -96,12 +102,11 @@ export async function createRegistration({ product: productId, consent, name, mo
     action: 'registration.create',
     entity: 'registrations',
     entityId: saved._id,
-    label: saved.customerId,
+    label: saved.customerId || saved.customer.name,
     summary: `${saved.modelNumber} registered by ${saved.customer.name}${newCustomer ? ' (new customer)' : ''}`,
   });
   await queueEmail(newCustomer ? 'customerWelcome' : 'productAdded', { ...saved, warranty: warrantyOf(saved, warranty) }, { entity: 'registrations' });
-  // Lets a new customer continue to an installation request.
-  return { ...registrationReceipt(saved), ...(newCustomer && { newCustomer: true, token: signCustomerToken(saved.customerRef) }) };
+  return registrationReceipt(saved);
 }
 
 /* ---------- installation and service requests ---------- */

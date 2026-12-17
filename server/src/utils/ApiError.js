@@ -1,5 +1,5 @@
 export class ApiError extends Error {
-  /** errors = [{ field, message }] */
+  /** errors = [{ field, message }]. Set `retryAfter` (seconds) when trying again later helps. */
   constructor(statusCode, message, errors = []) {
     super(message);
     this.name = 'ApiError';

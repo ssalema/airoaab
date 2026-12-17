@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { SocialIcons } from '../components/common/SocialIcons.jsx';
 import { Field } from '../components/forms/Field.jsx';
+import { PhoneField } from '../components/forms/PhoneField.jsx';
 import { PageMain } from '../components/layout/PageMain.jsx';
 import { IconList } from '../components/sections/IconList.jsx';
 import { PageHero } from '../components/sections/PageHero.jsx';
@@ -14,19 +15,19 @@ import { useSite } from '../hooks/queries.js';
 import { api } from '../lib/api.js';
 import { NETWORK_ISSUES } from '../lib/connection.js';
 import { newRequestId } from '../utils/requestId.js';
-import { email, mobile, optional, required } from '../utils/validation.js';
+import { email, contactNumber, optional, required } from '../utils/validation.js';
 
 const schema = z.object({
   name: required('Name', 100, 2),
   email,
-  mobile,
+  contactNumber,
   subject: optional('Subject', 200),
   message: required('Message', 3000),
 });
-const EMPTY = { name: '', email: '', mobile: '', subject: '', message: '' };
+const EMPTY = { name: '', email: '', contactNumber: '', subject: '', message: '' };
 
-const messageText = ({ name, email: address, mobile: phone, subject, message }) =>
-  [`Name: ${name}`, `Email: ${address}`, `Mobile: ${phone}`, ...(subject ? [`Subject: ${subject}`] : []), '', message].join('\n');
+const messageText = ({ name, email: address, contactNumber: phone, subject, message }) =>
+  [`Name: ${name}`, `Email: ${address}`, `Contact Number: ${formatPhone(phone)}`, ...(subject ? [`Subject: ${subject}`] : []), '', message].join('\n');
 
 const ATTEMPTS = 3;
 
@@ -93,7 +94,7 @@ function ContactForm({ whatsapp }) {
     <form onSubmit={onSubmit} noValidate>
       <Field label="Your Name" required autoComplete="name" {...field('name')} />
       <Field label="Your Email" required type="email" autoComplete="email" {...field('email')} />
-      <Field label="Your Mobile Number" required type="tel" inputMode="tel" autoComplete="tel" {...field('mobile')} />
+      <PhoneField label="Your Contact Number" required {...field('contactNumber')} />
       <Field label="Subject" {...field('subject')} />
       <Field label="Your Message" required as="textarea" rows={5} {...field('message')} />
       <div ref={captcha.ref} />
@@ -121,7 +122,7 @@ export default function ContactPage() {
   const { address, contactNumber, email: businessEmail, whatsapp, mapEmbedUrl, businessName } = useSite();
   const details = [
     address && { icon: 'fa-map-marker-alt', title: 'Address', text: address },
-    contactNumber && { icon: 'fa-phone-alt', title: 'Phone', text: <a href={phoneLink(contactNumber)}>{formatPhone(contactNumber)}</a> },
+    contactNumber && { icon: 'fa-phone-alt', title: 'Contact Number', text: <a href={phoneLink(contactNumber)}>{formatPhone(contactNumber)}</a> },
     businessEmail && { icon: 'fa-envelope', title: 'Email', text: <a href={`mailto:${businessEmail}`}>{businessEmail}</a> },
   ].filter(Boolean);
   return (

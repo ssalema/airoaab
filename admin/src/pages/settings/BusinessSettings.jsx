@@ -45,13 +45,13 @@ function LastUpdated({ data, fields }) {
   return <Typography variant="caption" color="text.secondary">{times.length ? `Updated ${formatDateTime(times.at(-1))}` : 'Never updated'}</Typography>;
 }
 
-const mobile = z.string().trim().refine((v) => v === '' || CONTACT_PATTERN.test(v), 'Enter a valid 10-digit mobile number');
+const contactNumber = z.string().trim().refine((v) => v === '' || CONTACT_PATTERN.test(v), 'Enter a valid 10-digit contact number');
 
 const generalSchema = z.object({
   businessName: z.string().trim().min(1, 'Business name is required').max(120, 'Business name is too long'),
   tagline: z.string().trim().max(160, 'Tagline is too long'),
   email: z.union([z.literal(''), z.string().trim().pipe(z.email('Enter a valid email address'))]),
-  contactNumber: mobile,
+  contactNumber,
   address: z.string().trim().max(500, 'Address is too long'),
 });
 
@@ -129,7 +129,7 @@ const SOCIAL = [
 const socialSchema = z.object({
   instagram: socialLink('Instagram', 'instagram.com'),
   twitter: socialLink('X (Twitter)', 'x.com', 'twitter.com'),
-  whatsapp: mobile,
+  whatsapp: contactNumber,
   facebook: socialLink('Facebook', 'facebook.com', 'fb.com'),
   linkedin: socialLink('LinkedIn', 'linkedin.com'),
 });

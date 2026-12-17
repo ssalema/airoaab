@@ -1,8 +1,10 @@
 /** Sample records for `npm run email:preview`. */
+import { CUSTOMER_CODE } from '../constants/index.js';
+
 const day = (text) => new Date(`${text}T00:00:00+05:30`);
 
-const customer = { name: 'Asha Patil', mobile: '9800000000', email: 'asha@example.com' };
-const customerId = 'CUST/26-27/000001';
+const customer = { name: 'Asha Patil', contactNumber: '9800000000', email: 'asha@example.com' };
+const customerId = 'CUST/26-27/48291736';
 const product = { name: 'BlueAab RO + UV Purifier', modelNumber: 'BA-ROUV-10', serialNumber: 'BA10-004512', purchaseDate: day('2026-04-10') };
 
 const registration = {
@@ -37,7 +39,16 @@ const update = { customer, customerId, requested: { email: 'asha.new@example.com
 
 /** `key` is the preview's file name. */
 export const samples = [
-  { key: 'customer-welcome', label: 'Welcome: first product registered', template: 'customerWelcome', record: { ...registration, warranty: { expiresAt: day('2027-04-09') } } },
+  { key: 'otp', label: 'OTP', template: 'customerCode', record: { customer }, context: { code: '482913', minutes: CUSTOMER_CODE.TTL_MS / 60_000 } },
+  { key: 'customer-welcome', label: 'First product registration received', template: 'customerWelcome', record: { ...registration, customerId: '', warranty: { expiresAt: day('2027-04-09') } } },
+  { key: 'customer-id', label: 'First registration approved: Customer ID', template: 'customerIdIssued', record: { ...registration, status: 'approved' }, context: { note: '' } },
+  {
+    key: 'registration-rejected',
+    label: 'First registration rejected',
+    template: 'statusUpdate',
+    record: { ...registration, customerId: '', status: 'rejected' },
+    context: { type: 'registrations', note: 'The contact number does not match our billing records.' },
+  },
   { key: 'product-added', label: 'Another product registered', template: 'productAdded', record: { ...registration, warranty: { expiresAt: day('2027-04-09') } } },
   { key: 'installation-received', label: 'Installation request received', template: 'installationConfirmation', record: installation },
   { key: 'service-received', label: 'Service request received', template: 'serviceConfirmation', record: service },

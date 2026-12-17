@@ -4,6 +4,7 @@ export const queryKeys = {
   settings: ['settings'],
   numbering: ['numbering'],
   warranty: ['warranty'],
+  billing: (params) => ['billing', params],
   dashboard: ['dashboard'],
   products: (params) => ['products', 'list', params],
   product: (id) => ['products', 'detail', id],

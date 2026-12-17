@@ -1,5 +1,7 @@
 import { INBOX, STATUS_LABELS } from '../constants/index.js';
 import { env } from '../config/env.js';
+import { isRefused } from '../utils/statusReason.js';
+import { formatPhone } from './layout.js';
 
 const formatDate = (date) =>
   date ? new Intl.DateTimeFormat('en-IN', { timeZone: env.APP_TIMEZONE, day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(date)) : '';
@@ -19,7 +21,7 @@ const customerTable = ({ customer, customerId }) => ({
   rows: [
     ['Customer ID', customerId],
     ['Name', plainName(customer.name)],
-    ['Mobile Number', customer.mobile],
+    ['Contact Number', formatPhone(customer.contactNumber)],
     ['Email Address', customer.email],
   ],
 });
@@ -65,17 +67,38 @@ const requestedTable = ({ requested }) => ({
 });
 
 const greeting = (record) => `Dear ${plainName(record.customer.name) || 'Customer'},`;
-const customerReference = (r) => ({ label: 'Customer ID', value: r.customerId });
+const customerReference = (r) => (r.customerId ? { label: 'Customer ID', value: r.customerId } : undefined);
+/** What the admin wrote: the reason for a refusal, or a message. */
+const noteLine = (r, note) => (note ? [`${isRefused(r.status) ? 'Reason' : 'Message from our team'}: ${note}`] : []);
 
 /** Each template returns the subject and content of one email. */
 export const templates = {
+  customerCode: (r, { code, minutes }) => ({
+    subject: 'Your OTP for BlueAab',
+    heading: 'One-Time Password (OTP)',
+    greeting: greeting(r),
+    intro: ['Use this OTP to open your BlueAab customer profile on our website.'],
+    reference: { label: 'OTP', value: code },
+    tables: [],
+    outro: [`The OTP is valid for ${minutes} minutes and works once. Never share it: our team will not ask you for it.`, 'If you did not ask for this OTP, you can ignore this email.'],
+  }),
+
   customerWelcome: (r) => ({
-    subject: `Welcome to BlueAab: your Customer ID ${r.customerId}`,
+    subject: 'We received your product registration',
     heading: 'Product Registration Received',
     greeting: greeting(r),
-    intro: ['Thank you for choosing BlueAab. We have received your product warranty registration and created your customer profile.'],
-    reference: customerReference(r),
+    intro: ['Thank you for choosing BlueAab. We have received your product warranty registration and our team will review it.'],
     tables: [customerTable(r), plainProductTable(r)],
+    outro: ['We will issue your Customer ID once the registration is approved. You can then request installation or service online.'],
+  }),
+
+  customerIdIssued: (r, { note }) => ({
+    subject: `Registration approved: your Customer ID ${r.customerId}`,
+    heading: 'Welcome to BlueAab',
+    greeting: greeting(r),
+    intro: ['Your product warranty registration is approved, and this is your Customer ID.', ...noteLine(r, note)],
+    reference: customerReference(r),
+    tables: [customerTable(r), productTable(r)],
     outro: ['Please keep your Customer ID safe. It stays the same for every BlueAab product you register, and you will need it to request installation or service.'],
   }),
 
@@ -129,7 +152,7 @@ export const templates = {
       r.status === 'approved'
         ? 'Your request was approved and your customer profile now has the new details below.'
         : 'We could not approve your request, so your customer profile stays as it was.',
-      ...(note ? [`Message from our team: ${note}`] : []),
+      ...noteLine(r, note),
     ],
     reference: customerReference(r),
     tables: [requestedTable(r)],
@@ -140,9 +163,12 @@ export const templates = {
     subject: `${INBOX[type].label} ${r.number ?? r.modelNumber}: ${STATUS_LABELS[r.status]}`,
     heading: `${INBOX[type].label} Update`,
     greeting: greeting(r),
-    intro: [`The status of your ${INBOX[type].label.toLowerCase()} is now "${STATUS_LABELS[r.status]}".`, ...(note ? [`Message from our team: ${note}`] : [])],
+    intro: [`The status of your ${INBOX[type].label.toLowerCase()} is now "${STATUS_LABELS[r.status]}".`, ...noteLine(r, note)],
     reference: r.number ? { label: 'Request Number', value: r.number } : customerReference(r),
     tables: type === 'registrations' ? [productTable(r)] : [type === 'installations' ? installationTable(r) : serviceTable(r), productTable(r.product)],
-    outro: ['For any question, reply to this email or call us.'],
+    outro: [
+      ...(type === 'registrations' && r.status === 'rejected' && !r.customerId ? ['You can correct the details and register again on our website as a new customer.'] : []),
+      'For any question, reply to this email or call us.',
+    ],
   }),
 };

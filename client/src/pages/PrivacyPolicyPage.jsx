@@ -22,7 +22,7 @@ export default function PrivacyPolicyPage() {
           <p>We collect several different types of information for various purposes to provide and improve our Service to you.</p>
           <h4>Types of Data Collected:</h4>
           <ul>
-            <li><strong>Personal Data:</strong> While using our Service, we may ask you to provide us with certain personally identifiable information that can be used to contact or identify you ("Personal Data"). Personally identifiable information may include, but is not limited to: <ul><li>Email address</li><li>First name and last name</li><li>Phone number</li><li>Address, State, Province, ZIP/Postal code, City</li><li>Cookies and Usage Data</li></ul></li>
+            <li><strong>Personal Data:</strong> While using our Service, we may ask you to provide us with certain personally identifiable information that can be used to contact or identify you ("Personal Data"). Personally identifiable information may include, but is not limited to: <ul><li>Email address</li><li>First name and last name</li><li>Contact number</li><li>Address, State, Province, ZIP/Postal code, City</li><li>Cookies and Usage Data</li></ul></li>
             <li><strong>Usage Data:</strong> We may also collect information how the Service is accessed and used ("Usage Data"). This Usage Data may include information such as your computer's Internet Protocol address (e.g. IP address), browser type, browser version, the pages of our Service that you visit, the time and date of your visit, the time spent on those pages, unique device identifiers and other diagnostic data.</li>
             <li><strong>Tracking & Cookies Data:</strong> We use cookies and similar tracking technologies to track the activity on our Service and hold certain information. Cookies are files with small amount of data which may include an anonymous unique identifier. You can instruct your browser to refuse all cookies or to indicate when a cookie is being sent. However, if you do not accept cookies, you may not be able to use some portions of our Service.</li>
           </ul>
@@ -72,7 +72,7 @@ export default function PrivacyPolicyPage() {
           <ul>
             {email && <li>By email: <a href={`mailto:${email}`}>{email}</a></li>}
             <li>By visiting this page on our website: <Link to="/contact">Contact Us</Link></li>
-            {contactNumber && <li>By phone number: <a href={phoneLink(contactNumber)}>{formatPhone(contactNumber)}</a></li>}
+            {contactNumber && <li>By contact number: <a href={phoneLink(contactNumber)}>{formatPhone(contactNumber)}</a></li>}
           </ul>
         </div>
       </PageSection>

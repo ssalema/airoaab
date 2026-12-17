@@ -115,6 +115,13 @@ export const dailyLookupLimiter = limiter('lookup-day', {
   message: 'Too many attempts today. Please try again tomorrow, or contact us.',
 });
 
+/** OTP checks. Wrong OTPs are also limited per customer. */
+export const codeLimiter = limiter('code', {
+  windowMs: 15 * MIN,
+  limit: 30,
+  message: 'Too many attempts. Please wait a few minutes and try again.',
+});
+
 /** Admin changes. */
 export const writeLimiter = limiter('write', {
   windowMs: 15 * MIN,

@@ -45,7 +45,9 @@ export const posts = read(({ validatedQuery: query }) =>
 export const blogSidebar = read(() => cached('blog-sidebar', content.blogSidebar));
 export const post = read((req) => cached(`post:${req.params.slug}`, () => content.publicPost(req.params.slug)));
 
+export const checkContactNumber = personal(async (req) => ({ status: await customers.contactNumberStatus(req.body.contactNumber) }));
 export const lookupCustomer = personal((req) => customers.lookupCustomer(req.body));
+export const verifyCustomer = personal((req) => customers.verifyCustomer(req.body));
 export const customerProfile = personal((req) => customers.customerProfile(req.customer));
 
 export const createRegistration = submit((req) => requests.createRegistration(req.body, req.file, req.customer), 'Product registered successfully');

@@ -38,7 +38,7 @@ function ModuleCard({ item, onDirty }) {
   useEffect(() => reset(JSON.parse(key)), [key, reset]);
 
   const typed = useWatch({ control });
-  const preview = [typed.prefix?.trim().toUpperCase(), YEAR_FORMATS[typed.fyFormat]?.(item.financialYear), String(typed.nextSequence ?? '').padStart(typed.digits, '0')]
+  const preview = [typed.prefix?.trim().toUpperCase(), YEAR_FORMATS[typed.fyFormat]?.(item.financialYear), item.random ? 'X'.repeat(item.digits) : String(typed.nextSequence ?? '').padStart(typed.digits, '0')]
     .filter(Boolean)
     .join('/');
 
@@ -65,19 +65,21 @@ function ModuleCard({ item, onDirty }) {
       <SectionHeader title={item.label} />
       <Box component="form" noValidate onSubmit={submit} sx={{ display: 'grid', gap: 2 }}>
         <Box sx={{ p: 1.5, borderRadius: radius.md, bgcolor: 'surface.muted', textAlign: 'center' }}>
-          <Typography variant="caption" color="text.secondary">Next number</Typography>
+          <Typography variant="caption" color="text.secondary">{item.random ? 'Format' : 'Next number'}</Typography>
           <Typography sx={{ fontWeight: 700, fontSize: '1.125rem', overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>{preview}</Typography>
         </Box>
         <TextField label="Prefix" error={Boolean(errors.prefix)} helperText={errors.prefix?.message} {...register('prefix')} slotProps={{ htmlInput: { maxLength: 8, style: { textTransform: 'uppercase' } } }} />
         {select('fyFormat', 'Financial year', Object.entries(YEAR_FORMATS).map(([value, show]) => ({ value, label: show(item.financialYear) || 'Not shown' })))}
-        {select('digits', 'Digits', DIGITS.map((n) => ({ value: n, label: `${n} (${'1'.padStart(n, '0')})` })))}
-        <TextField
+        {item.random ? (
+          <Typography variant="body2" color="text.secondary">Each Customer ID ends in a random {item.digits}-digit number that no other customer has. It is issued when the first registration is approved.</Typography>
+        ) : select('digits', 'Digits', DIGITS.map((n) => ({ value: n, label: `${n} (${'1'.padStart(n, '0')})` })))}
+        {!item.random && <TextField
           label="Next running number"
           error={Boolean(errors.nextSequence)}
           helperText={errors.nextSequence?.message ?? 'Can only be raised: used numbers are never given out again.'}
           {...register('nextSequence')}
           slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-        />
+        />}
         <SaveButton saving={save.isPending} disabled={!isDirty} />
       </Box>
     </Card>
@@ -89,7 +91,7 @@ export function NumberingSettings({ data }) {
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
       <Alert severity="info" variant="outlined">
-        Changes apply to new customers and requests; existing numbers stay as they are. While the financial year is shown, counting starts again at 1 every 1 April.
+        Changes apply to new customers and requests; existing numbers stay as they are. While the financial year is shown, request numbers start again at 1 every 1 April.
       </Alert>
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'repeat(3, minmax(0,1fr))' }, alignItems: 'start' }}>
         {data.map((item) => <ModuleCard key={item.module} item={item} onDirty={onDirty} />)}

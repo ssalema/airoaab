@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { Card } from '@mui/material';
-import { Building2, Hash, ShieldCheck, UserRound } from 'lucide-react';
+import { Building2, Hash, ReceiptText, ShieldCheck, UserRound } from 'lucide-react';
 import { settingsApi } from '../../api/services';
 import { queryKeys } from '../../api/queryKeys';
 import { getErrorMessage } from '../../utils/errors';
@@ -9,6 +9,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { PageTabs } from '../../components/common/PageTabs';
 import { SettingsFormSkeleton } from '../../components/common/Skeletons';
 import { ErrorState } from '../../components/common/TableStates';
+import { BillingSettings } from './BillingSettings';
 import { BusinessSettings } from './BusinessSettings';
 import { NumberingSettings } from './NumberingSettings';
 import { ProfileSettings } from './ProfileSettings';
@@ -26,6 +27,7 @@ const TABS = [
   { value: 'profile', label: 'Profile & security', icon: UserRound, element: <ProfileSettings /> },
   { value: 'numbers', label: 'Reference numbers', icon: Hash, element: <Loaded key="numbers" queryKey={queryKeys.numbering} load={settingsApi.numbering} content={NumberingSettings} /> },
   { value: 'warranty', label: 'Warranty', icon: ShieldCheck, element: <Loaded key="warranty" queryKey={queryKeys.warranty} load={settingsApi.warranty} content={WarrantySettings} /> },
+  { value: 'billing', label: 'Billing records', icon: ReceiptText, element: <BillingSettings /> },
 ];
 
 export default function SettingsPage() {
@@ -33,7 +35,7 @@ export default function SettingsPage() {
   const current = TABS.find((t) => t.value === searchParams.get('tab')) ?? TABS[0];
   return (
     <>
-      <PageHeader title="Settings" subtitle="Business details, your sign-in, reference numbers and warranty periods." />
+      <PageHeader title="Settings" subtitle="Business details, your sign-in, reference numbers, warranty periods and billing records." />
       <PageTabs value={current.value} onChange={(tab) => setSearchParams({ tab })} ariaLabel="Settings sections" tabs={TABS} />
       {current.element}
     </>

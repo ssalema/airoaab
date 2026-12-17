@@ -5,13 +5,14 @@ import * as c from '../controllers/public.controller.js';
 import { customerSession, requireCustomer } from '../middlewares/auth.js';
 import { requireCaptcha, requireCaptchaFromStrangers } from '../middlewares/captcha.js';
 import {
-  customerLimiter, dailyLookupLimiter, enquiryLimiter, lookupLimiter, newCustomerLimiter, submissionLimiter,
+  codeLimiter, customerLimiter, dailyLookupLimiter, enquiryLimiter, lookupLimiter, newCustomerLimiter, submissionLimiter,
 } from '../middlewares/rateLimiters.js';
 import { formData } from '../middlewares/upload.js';
 import { validate } from '../middlewares/validate.js';
 import { listQuery, optionalFilter } from '../validators/common.js';
 import {
-  customerLookupSchema, enquirySchema, installationSchema, newCustomerRegistrationSchema, registrationSchema, serviceSchema, updateSchema,
+  customerCodeSchema, customerLookupSchema, enquirySchema, installationSchema, contactNumberCheckSchema, newCustomerRegistrationSchema, registrationSchema,
+  serviceSchema, updateSchema,
 } from '../validators/requests.validator.js';
 
 const router = Router();
@@ -26,8 +27,10 @@ router.get('/blog', validate({ query: listQuery(['publishedAt'], { filters: { ca
 router.get('/blog/sidebar', c.blogSidebar);
 router.get('/blog/posts/:slug', validate({ params: slugParam }), c.post);
 
-/* BlueAab customers: look up first, then use the forms with the token. */
+/* BlueAab customers: look up, enter the emailed OTP, then use the forms with the token. */
+router.post('/customers/check', lookupLimiter, dailyLookupLimiter, validate({ body: contactNumberCheckSchema }), requireCaptcha, c.checkContactNumber);
 router.post('/customers/lookup', lookupLimiter, dailyLookupLimiter, validate({ body: customerLookupSchema }), requireCaptcha, c.lookupCustomer);
+router.post('/customers/verify', codeLimiter, validate({ body: customerCodeSchema }), c.verifyCustomer);
 router.get('/customers/me', requireCustomer, c.customerProfile);
 
 /** A known customer's details are never taken from the form. */

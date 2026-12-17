@@ -1,7 +1,8 @@
 /**
- * Customer IDs and request numbers, e.g. CUST/26-27/000001.
- * One counter per module and financial year. Numbers are never reused.
+ * Customer IDs, e.g. CUST/26-27/48291736, end in 8 random digits.
+ * Request numbers, e.g. INST/26-27/000001, use one counter per module and financial year and are never reused.
  */
+import crypto from 'node:crypto';
 import { NUMBERING } from '../constants/index.js';
 import { Counter } from '../models/Counter.js';
 import { Customer } from '../models/Customer.js';
@@ -60,13 +61,20 @@ const getSetting = async (module) =>
 const increment = async (key) =>
   (await upsertRetry(() => Counter.findByIdAndUpdate(key, { $inc: { seq: 1 } }, { upsert: true, returnDocument: 'after' }).lean())).seq;
 
-/** Returns the next free number. `date` decides the financial year. */
+const RANDOM_DIGITS = 8;
+/** Never starts with 0, so it always has 8 digits. */
+const randomNumber = () => crypto.randomInt(10 ** (RANDOM_DIGITS - 1), 10 ** RANDOM_DIGITS);
+
+/**
+ * Returns the next free number. `date` decides the financial year.
+ * The unique index has the last word: two requests may draw the same random number at once.
+ */
 export async function allocateNumber(module, date = new Date()) {
   const setting = await getSetting(module);
   const key = counterKey(module, setting.fyFormat, date);
   // Skip numbers already in use (e.g. after a database restore).
   for (let attempt = 0; attempt < 10_000; attempt += 1) {
-    const number = formatNumber(setting, await increment(key), date);
+    const number = formatNumber(setting, NUMBERING[module].random ? randomNumber() : await increment(key), date);
     if (!(await IS_USED[module](number))) return number;
   }
   throw ApiError.unavailable('A reference number could not be created. Please try again.');
@@ -74,8 +82,14 @@ export async function allocateNumber(module, date = new Date()) {
 
 export async function listNumbering(date = new Date()) {
   return Promise.all(
-    Object.entries(NUMBERING).map(async ([module, { label }]) => {
+    Object.entries(NUMBERING).map(async ([module, { label, random = false }]) => {
       const setting = await getSetting(module);
+      if (random) {
+        const { prefix, fyFormat, updatedAt } = setting;
+        const financialYear = financialYearStart(date);
+        const preview = [prefix, yearLabel(financialYear, fyFormat), 'X'.repeat(RANDOM_DIGITS)].filter(Boolean).join('/');
+        return { module, label, random, prefix, digits: RANDOM_DIGITS, fyFormat, nextSequence: 1, preview, financialYear, updatedAt };
+      }
       const counter = await Counter.findById(counterKey(module, setting.fyFormat, date)).lean();
       const nextSequence = (counter?.seq ?? 0) + 1;
       return {
@@ -93,7 +107,9 @@ export async function listNumbering(date = new Date()) {
   );
 }
 
-export async function updateNumbering(module, { prefix, digits, fyFormat, nextSequence }, actor) {
+export async function updateNumbering(module, { prefix, digits, fyFormat, ...input }, actor) {
+  const { random } = NUMBERING[module];
+  const nextSequence = random ? undefined : input.nextSequence;
   // Create missing settings, so all can be locked below.
   await Promise.all(Object.keys(NUMBERING).map(getSetting));
   const now = new Date();
@@ -111,7 +127,7 @@ export async function updateNumbering(module, { prefix, digits, fyFormat, nextSe
     if (await NumberingSetting.exists({ prefix, module: { $ne: module } }).session(session)) {
       throw ApiError.conflict('This prefix is used by another module', [{ field: 'prefix', message: 'Already used by another module' }]);
     }
-    await NumberingSetting.updateOne({ module }, { $set: { prefix, digits, fyFormat } }, { session });
+    await NumberingSetting.updateOne({ module }, { $set: { prefix, fyFormat, ...(!random && { digits }) } }, { session });
   });
   // $max: never move the counter back.
   if (nextSequence > 1) await upsertRetry(() => Counter.updateOne({ _id: key }, { $max: { seq: nextSequence - 1 } }, { upsert: true }));

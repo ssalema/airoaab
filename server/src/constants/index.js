@@ -95,9 +95,12 @@ export const STATUS_LABELS = Object.freeze({
   completed: 'Completed', resolved: 'Resolved', cancelled: 'Cancelled', new: 'New', closed: 'Closed',
 });
 
-/** Reference numbers, one counter per module. */
+/** Changing to one of these needs a reason, which the customer can see. */
+export const REFUSED_STATUSES = Object.freeze(['rejected', 'cancelled']);
+
+/** Reference numbers, one counter per module. `random`: 8 random digits instead of a counter. */
 export const NUMBERING = Object.freeze({
-  customer: { label: 'Customer ID', prefix: 'CUST' },
+  customer: { label: 'Customer ID', prefix: 'CUST', random: true },
   installation: { label: 'Installation Request Number', prefix: 'INST' },
   service: { label: 'Service Request Number', prefix: 'SERV' },
 });
@@ -105,7 +108,12 @@ export const FY_FORMATS = Object.freeze(['YY-YY', 'YYYY-YY', 'YYYY-YYYY', 'NONE'
 
 export const EMAIL = Object.freeze({ MAX_ATTEMPTS: 5, RETRY_DELAYS_MIN: [1, 5, 30, 120], WORKER_INTERVAL_MS: 30_000, MAX_PER_RECIPIENT_DAY: 20 });
 
-/** How long a customer can use the BlueAab forms after a lookup. */
+/** OTPs emailed to BlueAab customers. After MAX_ATTEMPTS wrong tries, checking and sending stop for BLOCK_MS. */
+export const CUSTOMER_CODE = Object.freeze({
+  TTL_MS: 3 * 60 * 1000, RESEND_MS: 60 * 1000, MAX_ATTEMPTS: 5, BLOCK_MS: 10 * 60 * 1000, MAX_PER_HOUR: 10, MAX_PER_HOUR_ALL: 200,
+});
+
+/** How long a customer can use the BlueAab forms after entering the OTP. */
 export const CUSTOMER_SESSION = '2h';
 
 /** Default business details, editable in Settings. */

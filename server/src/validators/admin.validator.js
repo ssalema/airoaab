@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { FY_FORMATS, INBOX, NUMBERING, PRODUCT_CATEGORIES } from '../constants/index.js';
 import {
-  calendarDate, idParam, listQuery, objectId, optionalCalendarDate, optionalEmail, optionalFilter, optionalMobile, optionalObjectId,
+  calendarDate, idParam, listQuery, contactNumber, objectId, optionalCalendarDate, optionalEmail, optionalFilter, optionalContactNumber, optionalObjectId,
   optionalString, queryDate, queryFlag, requestId, requiredString,
 } from './common.js';
 
@@ -96,6 +96,24 @@ export const statusSchema = z.object({
 });
 export const remarkSchema = z.object({ text: requiredString('Remark', 1000), requestId });
 
+/* billing records */
+export const billingListQuery = listQuery(['updatedAt', 'contactNumber']);
+/** One record per line: contact number, then an optional name or invoice number. */
+export const billingImportSchema = z.object({ text: requiredString('List of contact numbers', 200_000) }).transform(({ text }, ctx) => {
+  const records = new Map();
+  const skipped = [];
+  text.split(/\r?\n/).forEach((line, i) => {
+    if (!line.trim()) return;
+    const [first, ...rest] = line.split(/[,;\t]/);
+    const parsed = contactNumber.safeParse(first);
+    if (parsed.success) records.set(parsed.data, { contactNumber: parsed.data, reference: rest.map((v) => v.trim()).filter(Boolean).join(', ').slice(0, 200) });
+    else skipped.push(i + 1);
+  });
+  if (records.size) return { records: [...records.values()], skipped };
+  ctx.addIssue({ code: 'custom', path: ['text'], message: 'No valid contact number found. Start each line with a 10-digit contact number.' });
+  return z.NEVER;
+});
+
 /* settings */
 const warrantyMonths = z.coerce.number({ error: 'Enter the number of months' }).int('Enter whole months').min(1, 'Between 1 and 240').max(240, 'Between 1 and 240');
 const optionalMonths = z.preprocess((v) => (v === '' || v === undefined ? null : v), z.union([z.null(), warrantyMonths]));
@@ -120,7 +138,7 @@ const settingsFields = {
   businessName: requiredString('Business name', 120),
   tagline: optionalString('Tagline', 160),
   email: optionalEmail,
-  contactNumber: optionalMobile,
+  contactNumber: optionalContactNumber,
   address: optionalString('Address', 500),
   mapEmbedUrl: z.preprocess(
     trimmed,
@@ -128,7 +146,7 @@ const settingsFields = {
   ),
   instagram: socialLink('Instagram', 'instagram.com'),
   twitter: socialLink('X (Twitter)', 'x.com', 'twitter.com'),
-  whatsapp: optionalMobile,
+  whatsapp: optionalContactNumber,
   facebook: socialLink('Facebook', 'facebook.com', 'fb.com'),
   linkedin: socialLink('LinkedIn', 'linkedin.com'),
 };

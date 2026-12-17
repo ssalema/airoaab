@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { CustomerDetails, CustomerLoading } from '../components/blueaab/CustomerDetails.jsx';
 import { IdentifyCustomer } from '../components/blueaab/IdentifyCustomer.jsx';
 import { ProductList } from '../components/blueaab/ProductList.jsx';
+import { RequestHistory } from '../components/blueaab/RequestHistory.jsx';
 import { LoadError } from '../components/common/LoadError.jsx';
 import { Field } from '../components/forms/Field.jsx';
 import { ErrorBox, ReadOnlyDetails, RequestPage, SectionTitle, SubmitButton } from '../components/forms/RequestPage.jsx';
@@ -116,7 +117,7 @@ function RequestForm({ customer, type, onType, onDone }) {
   const { customerId, products } = customer;
   const blocked = (p) => {
     if (p.status === 'rejected') return 'This registration was not approved, so requests are not possible.';
-    if (type === 'installation' && p.openInstallation) return `Installation request ${p.openInstallation} is already open for this product.`;
+    if (type === 'installation' && p.openInstallation) return `Installation request ${p.openInstallation} is already pending for this product.`;
     return '';
   };
   const product = products.find((p) => p._id === selected && !blocked(p));
@@ -138,6 +139,7 @@ function RequestForm({ customer, type, onType, onDone }) {
           </label>
         ))}
       </div>
+      {!type && <RequestHistory requests={customer.requests} />}
       {type && (
         <>
           <SectionTitle>Select Your Product</SectionTitle>
@@ -180,12 +182,12 @@ export default function CustomerRequestsPage() {
       ) : loading ? (
         <CustomerLoading />
       ) : (
-        <IdentifyCustomer by="customerId" help="You received it by email when you registered your first BlueAab product.">
+        <IdentifyCustomer by="customerId" help="We emailed it to you for your first BlueAab product. An OTP is sent to your registered email address.">
           {(customerId) => (
             <>
               <NotRegistered customerId={customerId} />
               <p className="small text-muted text-center mt-2 mb-0">
-                Do not have your Customer ID? <Link to="/blueaab/product-registration">Find it with your mobile number</Link>
+                Do not have your Customer ID? <Link to="/blueaab/product-registration" state={{ registered: true }}>Find it with your contact number</Link>
               </p>
             </>
           )}

@@ -27,7 +27,7 @@ const TwoLines = ({ main, sub, strong }) => (
 );
 
 const nowrap = { whiteSpace: 'nowrap' };
-const customer = { key: 'customer', label: 'Customer', render: (r) => <TwoLines main={r.customer.name} sub={formatPhone(r.customer.mobile)} /> };
+const customer = { key: 'customer', label: 'Customer', render: (r) => <TwoLines main={r.customer.name} sub={formatPhone(r.customer.contactNumber)} /> };
 const product = { key: 'product', label: 'Product', render: (r) => <TwoLines main={r.product.modelNumber} sub={r.product.serialNumber} /> };
 const number = { key: 'number', label: 'Number', sx: nowrap, render: (r) => <TwoLines strong main={r.number} sub={r.customerId} /> };
 
@@ -39,7 +39,7 @@ const customerId = {
   sx: nowrap,
   render: ofCustomer((r) => (
     <>
-      <Link component={RouterLink} to={ROUTES.customer(r.customerRef)} variant="body2" sx={{ fontWeight: 600 }} onClick={(e) => e.stopPropagation()}>{r.customerId}</Link>
+      <Link component={RouterLink} to={ROUTES.customer(r.customerRef)} variant="body2" sx={{ fontWeight: 600 }} onClick={(e) => e.stopPropagation()}>{r.customerId || 'Not issued yet'}</Link>
       {r.groupSize > 1 && <Typography variant="caption" color="text.secondary" component="div">{r.groupSize} products</Typography>}
     </>
   )),
@@ -76,7 +76,7 @@ const COLUMNS = {
     received,
   ],
   enquiries: [
-    { key: 'name', label: 'Name', render: (r) => <TwoLines strong main={r.name} sub={formatPhone(r.mobile)} /> },
+    { key: 'name', label: 'Name', render: (r) => <TwoLines strong main={r.name} sub={formatPhone(r.contactNumber)} /> },
     { key: 'email', label: 'Email' },
     { key: 'message', label: 'Message', render: (r) => <TwoLines main={r.subject || 'No subject'} sub={r.message} /> },
     status,
@@ -133,7 +133,7 @@ export default function InboxPage() {
 
   return (
     <>
-      <PageHeader title="Inbox" subtitle="Everything customers send from the website. The badges count what is still open." />
+      <PageHeader title="Inbox" subtitle="Everything customers send from the website. The badges count what is still pending." />
       <PageTabs
         value={type}
         onChange={(next) => navigate(ROUTES.inbox(next))}
@@ -149,13 +149,13 @@ export default function InboxPage() {
         error={error}
         onRetry={refetch}
         onRowClick={(r) => navigate(ROUTES.inboxRecord(type, r._id))}
-        rowLabel={(r) => `Open ${r.number ?? r.modelNumber ?? r.customerId ?? r.name}`}
+        rowLabel={(r) => `Open ${r.number ?? r.modelNumber ?? (r.customerId || r.name)}`}
         minWidth={type === 'enquiries' ? 820 : 1060}
         toolbar={
           <ListToolbar>
-            <SearchField value={list.search} onSearch={list.setSearch} placeholder={type === 'enquiries' ? 'Search name, mobile or message' : 'Search Customer ID, name or mobile'} />
+            <SearchField value={list.search} onSearch={list.setSearch} placeholder={type === 'enquiries' ? 'Search name, contact no. or message' : 'Search Customer ID, name or contact no.'} />
             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', justifyContent: { md: 'flex-end' } }}>
-              <FilterSelect label="Status" value={statusFilter} onChange={setStatus} minWidth={130} options={[{ value: 'all', label: 'All' }, { value: 'open', label: 'All open' }, ...config.statuses.map((s) => ({ value: s, label: STATUS_META[s].label }))]} />
+              <FilterSelect label="Status" value={statusFilter} onChange={setStatus} minWidth={130} options={[{ value: 'all', label: 'All' }, { value: 'open', label: 'All pending (not finished)' }, ...config.statuses.map((s) => ({ value: s, label: STATUS_META[s].label }))]} />
               <FilterSelect label="Sort by" value={sort} onChange={setSort} minWidth={150} options={sorts} />
               <DateFilterBar value={period} onChange={setPeriod}>
                 {(filtered || sort !== 'createdAt') && <ResetFiltersButton onClick={reset} />}
