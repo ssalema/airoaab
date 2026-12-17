@@ -1,8 +1,6 @@
 /**
- * Search-engine details of every page. Used in the browser (hooks/useSeo.js) and at build time, when
- * each page gets its own HTML file, sitemap.xml and robots.txt (seo/seoPlugin.js).
- *
- * title: up to about 60 characters. description: up to about 155. image: shown in link previews.
+ * SEO details of every page, used by hooks/useSeo.js and seo/seoPlugin.js.
+ * Keep titles under 60 characters and descriptions under 155.
  */
 export const SITE_NAME = 'Airoaab Technologies';
 const brand = (text) => `${text} | ${SITE_NAME}`;
@@ -20,7 +18,7 @@ export const ROUTES = [
     name: 'About Us',
     title: brand('About Us'),
     description: 'Meet Airoaab Technologies, air conditioning and refrigeration specialists based in Jogeshwari West, Mumbai, serving homes and businesses.',
-    image: '/img/about-banner.jpg',
+    image: '/img/about-story.jpg',
   },
   {
     path: '/installation',
@@ -57,7 +55,7 @@ export const ROUTES = [
     path: '/commercial-ac',
     name: 'Commercial AC',
     title: brand('Commercial AC Systems in Mumbai'),
-    description: 'Commercial air conditioning for offices, shops and industry: VRF/VRV systems, chiller plants, ductable, cassette and package units in Mumbai.',
+    description: 'Commercial air conditioning for offices, shops and industry: VRV / VRF systems, chiller plants, ductable, cassette and package units in Mumbai.',
     image: '/img/commercial-ac-hero.jpg',
   },
   {
@@ -169,7 +167,7 @@ export const ROUTES = [
 
 export const findRoute = (path) => ROUTES.find((r) => r.path === (path.replace(/\/+$/, '') || '/'));
 
-/** Structured data for search results: where the page sits on the site, and the service it offers. */
+/** Structured data of a page, for search results. */
 export function pageSchema(route, siteUrl, extra = []) {
   const graph = [...extra];
   if (route && route.path !== '/') {
@@ -196,7 +194,7 @@ export function pageSchema(route, siteUrl, extra = []) {
   return { '@context': 'https://schema.org', '@graph': graph };
 }
 
-/** The business itself, for the Google business panel and local results. */
+/** Structured data of the business, for Google. */
 export const businessSchema = (siteUrl, site) => ({
   '@type': 'HVACBusiness',
   '@id': `${siteUrl}/#business`,

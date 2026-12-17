@@ -1,6 +1,6 @@
 import { ApiError } from '../utils/ApiError.js';
 
-/** Validates req.body/query/params with Zod schemas and replaces them with the parsed data. */
+/** Validates the request with Zod and replaces it with the parsed data. */
 export const validate = (schemas) => (req, _res, next) => {
   const errors = [];
 
@@ -17,7 +17,7 @@ export const validate = (schemas) => (req, _res, next) => {
     }
 
     if (source === 'query') {
-      // req.query is a getter in some setups; store parsed copy separately.
+      // req.query can be read-only, so store the result separately.
       req.validatedQuery = result.data;
     } else {
       req[source] = result.data;

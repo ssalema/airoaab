@@ -1,7 +1,7 @@
 import { Box, Chip } from '@mui/material';
 import { Newspaper } from 'lucide-react';
 import { ROUTES } from '../../config/constants';
-import { formatDate } from '../../utils/format';
+import { EMPTY_VALUE, formatDate } from '../../utils/format';
 import { ContentList } from '../../components/content/ContentList';
 import { ThumbCell } from '../../components/common/Thumb';
 
@@ -22,7 +22,7 @@ const COLUMNS = [
       </Box>
     ),
   },
-  { key: 'category', label: 'Category', render: (p) => p.category || '—' },
+  { key: 'category', label: 'Category', render: (p) => p.category || EMPTY_VALUE },
   { key: 'publishedAt', label: 'Publish date', render: (p) => formatDate(p.publishedAt), sx: { color: 'text.secondary', whiteSpace: 'nowrap' } },
 ];
 

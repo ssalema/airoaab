@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { cardPadding, radius } from '../../theme/theme';
 import { SectionHeader } from './SectionHeader';
 
-/** Compact list. rows = [{ key, to?, primary, secondary?, end? }]; `viewAll` = { to, label? } adds a link. */
+/** rows = [{ key, to?, primary, secondary?, end? }], viewAll = { to, label? } */
 export function ListCard({ title, subtitle, rows, loading, skeletonRows = 5, empty = 'Nothing to show yet', viewAll }) {
   return (
     <Card sx={{ p: cardPadding }}>

@@ -7,11 +7,26 @@
     <link rel="icon" id="favicon" href="/img/favicon-96x96.png" sizes="96x96" />
     <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png" />
     <link rel="manifest" href="/img/site.webmanifest" />
-    <meta name="theme-color" content="#1A7BBD" />
+    <meta name="theme-color" content="#1769AA" />
   </head>
   <body>
     <noscript>Please turn on JavaScript to use this website.</noscript>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Loading screen, replaced by React. -->
+      <style>
+        body { margin: 0; }
+        .boot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 100vh; padding: 24px; background: #f8f9fa; color: #333; font: 16px/1.6 'Open Sans', system-ui, sans-serif; text-align: center; }
+        .boot span { width: 36px; height: 36px; border: 3px solid #1769aa; border-right-color: transparent; border-radius: 50%; animation: boot-spin 0.9s linear infinite; }
+        .boot p { max-width: 420px; margin: 0; visibility: hidden; animation: boot-show 0s 8s forwards; }
+        @keyframes boot-spin { to { transform: rotate(360deg); } }
+        @keyframes boot-show { to { visibility: visible; } }
+        @media (prefers-reduced-motion: reduce) { .boot span { animation-duration: 3s; } }
+      </style>
+      <div class="boot" role="status" aria-label="Loading">
+        <span></span>
+        <p>Your internet connection is slow. Still loading… If nothing happens, check your Wi-Fi or mobile data and reload the page.</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -1,7 +1,6 @@
 import { isOffline, isSlowConnection } from '../api/connection';
 
-// Connection error texts: `message` for snackbars, `title`/`detail` for full screens, `lead` starts a sentence.
-// Blame the internet or the server only when we are sure.
+// `message` is for snackbars, `title`/`detail` for full screens, `lead` starts a sentence.
 export const NETWORK_ISSUES = Object.freeze({
   offline: {
     title: "You're offline",
@@ -9,7 +8,7 @@ export const NETWORK_ISSUES = Object.freeze({
     detail: 'Check your Wi-Fi or mobile data. This page will retry by itself as soon as you are back online.',
     lead: "You're offline.",
   },
-  // Connected to a network, but nothing on the internet answers (no data balance, captive Wi-Fi, dead signal).
+  // Connected to a network, but without internet.
   noInternet: {
     title: 'No internet connection',
     message: "Couldn't reach the server because your internet isn't working. Check your Wi-Fi or mobile data and try again.",
@@ -22,14 +21,14 @@ export const NETWORK_ISSUES = Object.freeze({
     detail: "Your internet connection is too slow or unstable to reach the server right now. Try again, or move to a spot with a better signal.",
     lead: "Couldn't reach the server in time because your internet connection is slow or unstable.",
   },
-  // Checked: the internet is fine, the server is answering slowly.
+  // Internet is fine, the server is slow.
   serverSlow: {
     title: 'The server is taking longer than usual',
     message: 'Your internet is working, but the server is taking longer than usual to respond. Please try again in a moment.',
     detail: 'Your internet connection is working, but the server is taking longer than usual to respond. It may still be starting up; try again in a moment.',
     lead: 'The server is taking longer than usual to respond.',
   },
-  // Not checked (e.g. a page file): a timeout alone can't tell a slow link from a slow server, so blame neither.
+  // Cause unknown.
   timeout: {
     title: 'This is taking longer than usual',
     message: "This is taking longer than usual, so it didn't go through. Check your internet connection and try again.",
@@ -50,16 +49,16 @@ export const NETWORK_ISSUES = Object.freeze({
   },
 });
 
-/** A fetch/import that failed before any response: dropped connection, DNS, lazy chunk. */
+/** Request failed before any response. */
 const FETCH_FAILURE = /network error|failed to fetch|dynamically imported module|importing a module script failed|load failed|networkerror/i;
 
-/** Returns the connection problem, or null when the server sent a real error to show as is. */
+/** Returns the connection problem, or null if the server sent its own error. */
 export function getNetworkIssue(error) {
   if (!error) return null;
-  // Already checked against this site and the API (api/connection.js).
+  // Already checked in api/connection.js.
   if (error.networkIssue) return error.networkIssue;
   const status = error.response?.status;
-  // A gateway/proxy answered for the API: the internet works, the app server does not.
+  // A gateway answered: the app server is down.
   if (status === 502 || status === 503 || status === 504) return 'server';
   if (status) return null;
 
@@ -70,21 +69,29 @@ export function getNetworkIssue(error) {
   return timedOut ? 'timeout' : 'unreachable';
 }
 
-/** A request that changes data; sign-in and session calls are not saves. */
+/** A request that changes data, except sign-in and session calls. */
 const isSave = (config) => Boolean(config) && !['get', 'head', undefined].includes(config.method?.toLowerCase()) && !config.url?.includes('/auth/');
 
-/** Saves that carry an idempotency key are recorded once however often they are sent. */
-const isSafeToRepeat = (config) => typeof config?.data === 'string' && /"requestId"\s*:/.test(config.data);
+/** Saves with a request id are stored only once. */
+const isSafeToRepeat = ({ data }) => {
+  const body = data instanceof FormData ? data.get('data') : data;
+  return typeof body === 'string' && /"requestId"\s*:/.test(body);
+};
 
-/** A save with no answer may still have gone through; say whether saving again is safe. */
+/** A save without an answer may have worked, so say if it is safe to repeat. */
 function unconfirmedSaveMessage(issue, config) {
   const { lead } = NETWORK_ISSUES[issue];
+  const method = config.method?.toLowerCase();
+  // The server refuses outdated forms, even if this form's first try caused the change.
+  if (method === 'put') return `${lead} We couldn't confirm the change was saved. Please save again. If you are then told it was already changed, your first save went through.`;
+  // Repeating these has the same result.
+  if (method !== 'post') return `${lead} We couldn't confirm the change was saved. Please try again.`;
   return isSafeToRepeat(config)
     ? `${lead} We couldn't confirm it was saved. Please try again; it won't be saved twice.`
     : `${lead} We couldn't confirm it was saved, so check before entering it again.`;
 }
 
-/** Extracts a user-friendly message from an Axios/API error. */
+/** Returns a user-friendly message for an API error. */
 export function getErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
   if (!error) return fallback;
   const issue = getNetworkIssue(error);
@@ -94,10 +101,10 @@ export function getErrorMessage(error, fallback = 'Something went wrong. Please 
   return message || (error.response ? fallback : error.message) || fallback;
 }
 
-// No form input for the upload field, so its errors show as a message instead.
+// Upload errors show as a message, since they have no form input.
 const NON_FORM_FIELDS = new Set(['images', 'image', 'avatar']);
 
-/** Pushes field-level API validation errors into react-hook-form. */
+/** Shows the server's field errors in the form. */
 export function applyServerErrors(error, setError) {
   const errors = error?.response?.data?.errors;
   if (!Array.isArray(errors)) return false;

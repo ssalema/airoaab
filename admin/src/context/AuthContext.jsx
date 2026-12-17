@@ -9,18 +9,19 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const queryClient = useQueryClient();
-  // Last signed-in user in this tab, so the layout renders while the session is checked.
+  // Last user in this tab, shown while the session is checked.
   const [user, setUser] = useState(readSessionHint);
-  // loading | authenticated | guest | unreachable (server could not confirm the session)
+  // loading | authenticated | guest | unreachable (session could not be checked)
   const [status, setStatus] = useState('loading');
   const [sessionError, setSessionError] = useState(null);
   const [retrying, setRetrying] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
 
   const clearSession = useCallback(() => {
     tokenStore.clear();
     setUser(null);
     setStatus('guest');
-    // Drop cached private data; keep public settings for the login screen.
+    // Remove private data; keep the public settings for the login screen.
     queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'site' });
     clearPersistedQueries();
     clearSessionHint();
@@ -30,10 +31,10 @@ export function AuthProvider({ children }) {
     if (status === 'authenticated' && user) saveSessionHint(user);
   }, [status, user]);
 
-  /** Restores the session from the refresh cookie; only a server rejection signs out. */
+  /** Restores the session. Only a server rejection signs out. */
   const restoreSession = useCallback(() => {
     setRetrying(true);
-    // The first call picks up the refresh main.jsx started before rendering.
+    // The first call uses the refresh started in main.jsx.
     return takeSessionRestore()
       .then((data) => {
         setUser(data.user);
@@ -42,7 +43,7 @@ export function AuthProvider({ children }) {
       })
       .catch((error) => {
         setSessionError(error);
-        // A rejected session also drops the data restored from this tab's cache.
+        // Also removes the restored data.
         if (isSessionRejected(error)) clearSession();
         else setStatus('unreachable');
       })
@@ -53,7 +54,7 @@ export function AuthProvider({ children }) {
     restoreSession();
   }, [restoreSession]);
 
-  // Retry automatically when the device is back online.
+  // Retry when back online.
   useEffect(() => {
     if (status !== 'unreachable') return undefined;
     const retry = () => restoreSession();
@@ -66,19 +67,24 @@ export function AuthProvider({ children }) {
   }, [clearSession]);
 
   const login = useCallback(async (credentials) => {
-    const { data } = await authApi.login(credentials);
-    tokenStore.set(data.accessToken);
-    setUser(data.user);
-    setStatus('authenticated');
-    return data.user;
+    setSigningIn(true);
+    try {
+      const { data } = await authApi.login(credentials);
+      tokenStore.set(data.accessToken);
+      setUser(data.user);
+      setStatus('authenticated');
+      return data.user;
+    } finally {
+      setSigningIn(false);
+    }
   }, []);
 
-  /** Signs out only after the server revokes the cookie, or a reload would sign back in. */
+  /** Waits for the server, or a reload would sign back in. */
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
     } catch (error) {
-      // The server no longer knows this session: it is already over.
+      // The session is already over.
       if (!isSessionRejected(error)) throw error;
     }
     clearSession();
@@ -91,9 +97,9 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      user, status, isAuthenticated: status === 'authenticated', login, logout, applySession, restoreSession, sessionError, retrying,
+      user, status, isAuthenticated: status === 'authenticated', login, logout, applySession, restoreSession, sessionError, retrying, signingIn,
     }),
-    [user, status, login, logout, applySession, restoreSession, sessionError, retrying],
+    [user, status, login, logout, applySession, restoreSession, sessionError, retrying, signingIn],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

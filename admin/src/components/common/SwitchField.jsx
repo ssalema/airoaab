@@ -1,7 +1,7 @@
 import { Controller } from 'react-hook-form';
 import { Box, FormControlLabel, Switch, Typography } from '@mui/material';
 
-/** On / off setting with a short explanation, for react-hook-form. */
+/** On / off setting for react-hook-form. */
 export function SwitchField({ control, name, label, hint }) {
   return (
     <Controller

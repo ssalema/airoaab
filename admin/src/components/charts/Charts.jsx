@@ -8,12 +8,12 @@ import { cardPadding, control, radius } from '../../theme/theme';
 import { SectionHeader } from '../common/SectionHeader';
 import { formatNumber } from '../../utils/format';
 
-// Plain SVG: a chart library would add about 80 KB to the download.
+// Plain SVG, to avoid a large chart library.
 const MARGIN = { top: 10, right: 8, bottom: 26, left: 36 };
 const BAR_RADIUS = 4;
 const MIN_LABEL_BAND = 30;
 
-/** Axis top and step for ~4 gridlines at round values (1, 2, 5 × 10ⁿ). */
+/** Axis maximum and step for about 4 round gridlines. */
 function niceScale(max) {
   if (!(max > 0)) return { top: 4, step: 1 };
   const rough = Math.max(1, max / 4);
@@ -43,11 +43,11 @@ function useWidth() {
   return [ref, width];
 }
 
-/** Resolves a colour name from the theme, such as 'chart.services'. */
+/** Gets a theme colour by name, e.g. 'chart.services'. */
 const colorOf = (palette, color) => color.split('.').reduce((o, k) => o?.[k], palette) ?? color;
 
-/** Grouped bar chart. points = [{ label, [series.key]: number }], series = [{ key, label, color }] */
-export function BarChart({ title, points, series, height = 280, format = formatNumber }) {
+/** points = [{ label, [series.key]: number }], series = [{ key, label, color }] */
+export function BarChart({ title, points, series, height = 280 }) {
   const { palette, typography } = useTheme();
   const [ref, width] = useWidth();
   const [active, setActive] = useState(null);
@@ -62,7 +62,7 @@ export function BarChart({ title, points, series, height = 280, format = formatN
   const barW = groupW / series.length;
   const labelEvery = band < MIN_LABEL_BAND ? 2 : 1;
   const text = { fontSize: typography.caption.fontSize, fill: palette.text.secondary, fontFamily: typography.fontFamily };
-  const describe = (p) => `${p.label}: ${series.map((s) => `${s.label} ${format(p[s.key] ?? 0)}`).join(' · ')}`;
+  const describe = (p) => `${p.label}: ${series.map((s) => `${s.label} ${formatNumber(p[s.key] ?? 0)}`).join(' · ')}`;
 
   return (
     <Box ref={ref} sx={{ flexGrow: 1, minHeight: height }}>
@@ -110,7 +110,6 @@ export function BarChart({ title, points, series, height = 280, format = formatN
   );
 }
 
-/** Names the colours of a chart. */
 export function ChartLegend({ series }) {
   return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2.5, rowGap: 0.5, mt: 1.5, pl: 1 }}>
@@ -124,8 +123,8 @@ export function ChartLegend({ series }) {
   );
 }
 
-/** Chart card with a Chart / Table toggle. `columns` = [{ key, label, format?, align? }] for the table view. */
-export function ChartCard({ title, subtitle, loading, action, chart, rows = [], columns = [], height = 280 }) {
+/** Card with a Chart / Table toggle. columns = [{ key, label, format?, align? }] */
+export function ChartCard({ title, subtitle, loading, chart, rows = [], columns = [], height = 280 }) {
   const [view, setView] = useState('chart');
 
   return (
@@ -134,15 +133,12 @@ export function ChartCard({ title, subtitle, loading, action, chart, rows = [], 
         title={title}
         subtitle={subtitle && (loading ? <Skeleton width={180} /> : subtitle)}
         action={
-          <>
-            {action}
-            {columns.length > 0 && (
-              <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, v) => v && setView(v)} aria-label={`${title} view`} sx={{ '& .MuiToggleButton-root': { px: 1, height: control.md } }}>
-                <ToggleButton value="chart" aria-label="Chart view"><ChartColumn size={18} /></ToggleButton>
-                <ToggleButton value="table" aria-label="Table view"><TableProperties size={18} /></ToggleButton>
-              </ToggleButtonGroup>
-            )}
-          </>
+          columns.length > 0 && (
+            <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, v) => v && setView(v)} aria-label={`${title} view`} sx={{ '& .MuiToggleButton-root': { px: 1, height: control.md } }}>
+              <ToggleButton value="chart" aria-label="Chart view"><ChartColumn size={18} /></ToggleButton>
+              <ToggleButton value="table" aria-label="Table view"><TableProperties size={18} /></ToggleButton>
+            </ToggleButtonGroup>
+          )
         }
       />
       {loading ? (

@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { ChevronsLeft as FirstPageRoundedIcon, ChevronsRight as LastPageRoundedIcon, ChevronLeft as ChevronLeftRoundedIcon, ChevronRight as ChevronRightRoundedIcon } from 'lucide-react';
 import { Box, IconButton, MenuItem, Select, Tooltip, Typography } from '@mui/material';
-import { brand, control, radius } from '../../theme/theme';
+import { brand, cardPadding, control, radius, TOUCH, touchTarget } from '../../theme/theme';
 import { ROWS_PER_PAGE_OPTIONS } from '../../config/constants';
 
 const navButton = {
@@ -34,7 +34,7 @@ export function PaginationBar({ page, limit, total, onPageChange, onLimitChange,
   const end = Math.min(page * limit, total);
   const isFirst = page <= 1;
   const isLast = page >= totalPages;
-  const selectId = useId();
+  const labelId = useId();
 
   return (
     <Box
@@ -44,18 +44,18 @@ export function PaginationBar({ page, limit, total, onPageChange, onLimitChange,
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 2,
-        px: { xs: 2, sm: 2.5 },
+        px: cardPadding,
         py: 1.5,
         borderTop: 1,
         borderColor: 'divider',
       }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <Typography variant="body2" color="text.secondary" component="label" htmlFor={selectId}>
+        <Typography variant="body2" color="text.secondary" id={labelId}>
           Rows per page:
         </Typography>
         <Select
-          id={selectId}
+          labelId={labelId}
           value={limit}
           disabled={disabled}
           onChange={(e) => onLimitChange(Number(e.target.value))}
@@ -75,7 +75,7 @@ export function PaginationBar({ page, limit, total, onPageChange, onLimitChange,
         </Typography>
       </Box>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
         <Typography variant="body2" color="text.secondary" sx={{ mr: 0.5, whiteSpace: 'nowrap' }}>
           Page{' '}
           <Box component="strong" sx={{ color: 'text.primary' }}>
@@ -97,6 +97,7 @@ export function PaginationBar({ page, limit, total, onPageChange, onLimitChange,
           sx={{
             width: control.sm,
             height: control.sm,
+            [TOUCH]: touchTarget,
             borderRadius: radius.md,
             display: 'grid',
             placeItems: 'center',

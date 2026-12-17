@@ -1,4 +1,3 @@
-import { Headset, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { z } from 'zod';
@@ -11,16 +10,18 @@ import { ErrorBox, ReadOnlyDetails, RequestPage, SectionTitle, SubmitButton } fr
 import { UploadBox } from '../components/forms/UploadBox.jsx';
 import { useFormOptions } from '../hooks/queries.js';
 import { useCustomer } from '../hooks/useCustomer.js';
+import { usePreload } from '../hooks/usePreload.js';
 import { useRequestForm } from '../hooks/useRequestForm.js';
 import { api } from '../lib/api.js';
 import { dateInput } from '../utils/date.js';
 import { productRows } from '../utils/details.js';
 import { choice, optional, required } from '../utils/validation.js';
 
+const loadSuccessPage = () => import('./RequestSuccessPage.jsx');
 const MAX_DAYS = 180;
 const TYPES = [
-  { key: 'installation', label: 'Installation Request', text: 'Get your product installed', Icon: Wrench },
-  { key: 'service', label: 'Service Request', text: 'Report a problem with your product', Icon: Headset },
+  { key: 'installation', label: 'Installation Request', text: 'Get your product installed', icon: 'fa-wrench' },
+  { key: 'service', label: 'Service Request', text: 'Report a problem with your product', icon: 'fa-headset' },
 ];
 
 const installationSchema = z.object({
@@ -34,17 +35,18 @@ const installationSchema = z.object({
 const INSTALLATION_EMPTY = { preferredDate: '', availability: '', instructions: '', additionalDetails: '' };
 
 function InstallationForm({ product, onDone }) {
-  const { data: options, isError, refetch } = useFormOptions();
+  const { data: options, error: loadError, refetch } = useFormOptions();
   const { form, onSubmit, error, sending } = useRequestForm({
     schema: installationSchema,
     defaultValues: INSTALLATION_EMPTY,
+    draft: `installation.${product._id}`,
     submit: (values) => api.requestInstallation({ ...values, registration: product._id }),
     onDone,
   });
   const { register, formState: { errors } } = form;
   const field = (name) => ({ registration: register(name), error: errors[name]?.message });
 
-  if (isError && !options) return <LoadError what="The form" onRetry={refetch} />;
+  if (loadError && !options) return <LoadError what="The form" error={loadError} onRetry={refetch} />;
   return (
     <form onSubmit={onSubmit} noValidate>
       <SectionTitle>Installation Details</SectionTitle>
@@ -67,17 +69,18 @@ const serviceSchema = z.object({
 const SERVICE_EMPTY = { issueCategory: '', description: '', additionalDetails: '', photos: [] };
 
 function ServiceForm({ product, onDone }) {
-  const { data: options, isError, refetch } = useFormOptions();
-  const { form, onSubmit, error, progress, sending } = useRequestForm({
+  const { data: options, error: loadError, refetch } = useFormOptions();
+  const { form, onSubmit, error, progress, reading, setReading, sending } = useRequestForm({
     schema: serviceSchema,
     defaultValues: SERVICE_EMPTY,
+    draft: `service.${product._id}`,
     submit: ({ photos, ...values }, onProgress) => api.requestService({ ...values, registration: product._id }, photos, photos.length ? onProgress : undefined),
     onDone,
   });
   const { register, setValue, watch, formState: { errors } } = form;
   const field = (name) => ({ registration: register(name), error: errors[name]?.message });
 
-  if (isError && !options) return <LoadError what="The form" onRetry={refetch} />;
+  if (loadError && !options) return <LoadError what="The form" error={loadError} onRetry={refetch} />;
   return (
     <form onSubmit={onSubmit} noValidate>
       <SectionTitle>Service Details</SectionTitle>
@@ -91,12 +94,13 @@ function ServiceForm({ product, onDone }) {
         maxFiles={5}
         value={watch('photos')}
         onChange={(files) => setValue('photos', files)}
+        onReading={setReading}
         error={errors.photos?.message}
         disabled={sending}
       />
       <Field label="Additional Remarks" as="textarea" rows={2} {...field('additionalDetails')} />
       <ErrorBox>{error}</ErrorBox>
-      <SubmitButton sending={sending} progress={progress}>Submit Service Request</SubmitButton>
+      <SubmitButton sending={sending} reading={reading} progress={progress}>Submit Service Request</SubmitButton>
     </form>
   );
 }
@@ -123,10 +127,10 @@ function RequestForm({ customer, type, onType, onDone }) {
       <CustomerDetails customer={customer} />
       <SectionTitle>What Do You Need?</SectionTitle>
       <div className="request-types" role="radiogroup" aria-label="Type of request">
-        {TYPES.map(({ key, label, text, Icon }) => (
+        {TYPES.map(({ key, label, text, icon }) => (
           <label key={key} className={`product-option is-choice${type === key ? ' is-selected' : ''}`}>
             <input type="radio" className="visually-hidden" name="type" checked={type === key} onChange={() => onType(key)} />
-            <Icon size={30} className="text-primary flex-shrink-0" aria-hidden="true" />
+            <i className={`fas ${icon}`} aria-hidden="true"></i>
             <span className="product-option__text">
               <strong>{label}</strong>
               <span>{text}</span>
@@ -161,6 +165,8 @@ export default function CustomerRequestsPage() {
   const [params, setParams] = useSearchParams();
   const { customer, loading, refresh } = useCustomer();
   const type = TYPES.find((t) => t.key === params.get('type'))?.key ?? '';
+
+  usePreload(loadSuccessPage);
 
   const done = (kind, result) => {
     refresh();

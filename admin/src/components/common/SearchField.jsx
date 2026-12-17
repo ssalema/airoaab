@@ -3,15 +3,15 @@ import { Search as SearchRoundedIcon, X as CloseRoundedIcon } from 'lucide-react
 import { Box, IconButton, InputAdornment, TextField } from '@mui/material';
 import { useDebounce } from '../../hooks/useDebounce';
 
-/** Debounced search input. Emits `onSearch` after the user stops typing. */
-export function SearchField({ value = '', onSearch, placeholder = 'Search…', sx }) {
+/** Calls `onSearch` after the user stops typing. */
+export function SearchField({ value = '', onSearch, placeholder = 'Search…' }) {
   const [text, setText] = useState(value);
   const debounced = useDebounce(text, 350);
-  // Last value sent or received, so our own search echo doesn't overwrite the input.
+  // Last value sent or received, so our own search does not overwrite the input.
   const synced = useRef(value);
 
   useEffect(() => {
-    // Only external changes (back/forward, reset) replace what is typed.
+    // Only outside changes (back/forward, reset) replace the text.
     if (value !== synced.current) {
       synced.current = value;
       setText(value);
@@ -32,7 +32,7 @@ export function SearchField({ value = '', onSearch, placeholder = 'Search…', s
       value={text}
       onChange={(e) => setText(e.target.value)}
       placeholder={placeholder}
-      sx={{ maxWidth: { sm: 340 }, ...sx }}
+      sx={{ maxWidth: { sm: 340 } }}
       slotProps={{
         htmlInput: { 'aria-label': placeholder, maxLength: 100 },
         input: {

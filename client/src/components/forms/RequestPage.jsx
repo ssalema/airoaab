@@ -1,21 +1,20 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, CheckCircle2, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { useSite } from '../../hooks/queries.js';
 import { PageMain } from '../layout/PageMain.jsx';
 
-/** Shared frame of the BlueAab forms. `step` names the visible part, for the change between them. */
+/** Shared layout of the BlueAab forms. `step` names the visible part. */
 export function RequestPage({ name, seo, title, subtitle, step, children }) {
   const { businessName } = useSite();
   return (
     <PageMain name={name} seo={seo}>
-      <section className="py-5 bg-light-gray" style={{ marginTop: '100px' }}>
+      <section className="page-section bg-light-gray">
         <div className="container">
-          <div className="request-card">
-            <div className="request-card__head">
-              <h1>{businessName}</h1>
-              <p className="fs-5">{title}</p>
-              <p className="small mt-1">{subtitle}</p>
+          <div className="request-card surface">
+            <div className="request-card__head on-dark">
+              <p>{businessName}</p>
+              <h1>{title}</h1>
+              <p>{subtitle}</p>
             </div>
             <div className="request-card__body">
               <AnimatePresence mode="wait" initial={false}>
@@ -31,15 +30,15 @@ export function RequestPage({ name, seo, title, subtitle, step, children }) {
   );
 }
 
-export const SectionTitle = ({ children }) => <h3 className="request-section">{children}</h3>;
+export const SectionTitle = ({ children }) => <h2 className="request-section">{children}</h2>;
 
 export const ErrorBox = ({ children }) => (children ? <div className="alert alert-danger" role="alert">{children}</div> : null);
 
-export function SubmitButton({ sending, progress = 0, children }) {
+export function SubmitButton({ sending, reading = false, progress = 0, children }) {
   return (
     <>
-      <button type="submit" className="request-submit mt-2" disabled={sending}>
-        {sending ? (progress > 0 && progress < 100 ? `Uploading ${progress}%` : 'Submitting…') : children}
+      <button type="submit" className="btn btn-primary btn-lg w-100 mt-2" disabled={sending || reading}>
+        {sending ? (progress > 0 && progress < 100 ? `Uploading ${progress}%` : 'Submitting…') : reading ? 'Preparing File…' : children}
       </button>
       {sending && progress > 0 && (
         <div className="progress mt-2" style={{ height: 6 }}>
@@ -63,7 +62,7 @@ export function ReadOnlyDetails({ rows }) {
   );
 }
 
-/** The end of a form: a number to keep, what was sent in and where to go next. */
+/** Shown after a form is sent. */
 export function SuccessPanel({ title, label, number, rows, note, emailSentTo, children }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -72,20 +71,19 @@ export function SuccessPanel({ title, label, number, rows, note, emailSentTo, ch
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Copying is not allowed in this browser; the number stays on screen.
+      // Copying is blocked; the number stays on screen.
     }
   };
-  const Icon = copied ? Check : Copy;
   return (
     <div className="text-center py-3" role="status">
-      <CheckCircle2 size={64} className="text-success tw:mx-auto" aria-hidden="true" />
+      <i className="fas fa-check-circle success-icon" aria-hidden="true"></i>
       <h2 className="fw-bold fs-3 mt-3">{title}</h2>
       {number && (
         <>
           <p className="text-muted mb-1">{label}</p>
           <p className="fs-3 fw-bold text-primary mb-2 tw:break-all">{number}</p>
           <button type="button" className="btn btn-sm btn-outline-secondary" onClick={copy}>
-            <Icon size={16} className="me-1" aria-hidden="true" /> {copied ? 'Copied' : 'Copy Number'}
+            <i className={`fas ${copied ? 'fa-check' : 'fa-copy'} me-1`} aria-hidden="true"></i> {copied ? 'Copied' : 'Copy Number'}
           </button>
         </>
       )}

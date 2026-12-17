@@ -5,7 +5,7 @@ import { queryKeys } from '../api/queryKeys';
 import { fileUrl, imageUrl } from '../utils/media';
 
 const DEFAULT_NAME = 'Airoaab Technologies';
-/** Last business details seen on this device, so the logo and name show at once. */
+/** Saved business details, so the logo and name show at once. */
 const CACHE_KEY = 'ab-admin.site';
 
 function readCache() {
@@ -22,7 +22,7 @@ export function useSiteSettings() {
     queryFn: () => settingsApi.site().then((r) => r.data),
     staleTime: 5 * 60 * 1000,
     initialData: readCache,
-    // Dated 0, so the saved copy is always refreshed on load.
+    // Always refresh the saved copy.
     initialDataUpdatedAt: 0,
   });
   return {
@@ -36,7 +36,7 @@ export function useSiteSettings() {
   };
 }
 
-/** Keeps the tab title and icon in step with Settings. Used once, in App. */
+/** Updates the tab title and icon. Used once, in App. */
 export function useDocumentBranding(signedIn) {
   const { data, dataUpdatedAt, siteName, faviconUrl } = useSiteSettings();
 
@@ -45,11 +45,11 @@ export function useDocumentBranding(signedIn) {
     try {
       localStorage.setItem(CACHE_KEY, JSON.stringify(data));
     } catch {
-      // Storage unavailable: the name and logo load with the request instead.
+      // Storage unavailable.
     }
   }, [data, dataUpdatedAt]);
 
-  // Before sign-in the tab says only "Admin", so the page tells a stranger nothing.
+  // Before sign-in the tab shows only "Admin".
   useEffect(() => {
     document.title = signedIn ? `${siteName} - Admin` : 'Admin';
   }, [signedIn, siteName]);

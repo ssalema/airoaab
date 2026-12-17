@@ -5,8 +5,8 @@ import { PageHeader } from './PageHeader';
 import { ErrorState } from './TableStates';
 import { getErrorMessage } from '../../utils/errors';
 
-/** Load error for detail/editor pages: keeps the header, offers Try again (not for 404) and a link back. */
-export function PageError({ title, breadcrumbs, error, fallbackMessage, onRetry, backTo, backLabel }) {
+/** Load error with Try again (not for 404) and a link back. */
+export function PageError({ title, breadcrumbs, error, onRetry, backTo, backLabel }) {
   const notFound = error?.response?.status === 404;
   return (
     <>
@@ -14,7 +14,7 @@ export function PageError({ title, breadcrumbs, error, fallbackMessage, onRetry,
       <Card>
         <ErrorState
           title={notFound ? 'Not found' : undefined}
-          message={getErrorMessage(error, fallbackMessage)}
+          message={getErrorMessage(error)}
           onRetry={notFound ? undefined : onRetry}
         />
         {backTo && (

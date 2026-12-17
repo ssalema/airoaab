@@ -1,10 +1,11 @@
 import mongoose from 'mongoose';
 import { DEFAULT_BUSINESS as D } from '../constants/index.js';
+import { holdField } from '../utils/concurrency.js';
 import { assetSchema } from './shared.js';
 
 const KEY = 'business';
 
-/** One document: business details, branding, map and social links shown on the website. */
+/** Single document with the business details shown on the website. */
 const businessSettingSchema = new mongoose.Schema(
   {
     key: { type: String, default: KEY, unique: true },
@@ -21,14 +22,19 @@ const businessSettingSchema = new mongoose.Schema(
     linkedin: { type: String, trim: true, maxlength: 300, default: '' },
     logo: { type: assetSchema, default: () => ({}) },
     favicon: { type: assetSchema, default: () => ({}) },
-    /** When each field was last saved in the panel ("Never updated" until then). */
+    /** When each field was last saved. */
     fieldUpdatedAt: { type: Map, of: Date, default: () => new Map() },
+    ...holdField,
   },
   { timestamps: true, versionKey: false, collection: 'business_settings' },
 );
 
-businessSettingSchema.statics.getSingleton = function getSingleton() {
-  return this.findOneAndUpdate({ key: KEY }, { $setOnInsert: { key: KEY } }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
+/** Read first: an upsert would change `updatedAt` every time. */
+businessSettingSchema.statics.getSingleton = async function getSingleton() {
+  return (
+    (await this.findOne({ key: KEY })) ??
+    this.findOneAndUpdate({ key: KEY }, { $setOnInsert: { key: KEY } }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true })
+  );
 };
 
 export const BusinessSetting = mongoose.model('BusinessSetting', businessSettingSchema);

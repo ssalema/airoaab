@@ -1,6 +1,6 @@
 import { BriefcaseBusiness } from 'lucide-react';
 import { ROUTES } from '../../config/constants';
-import { formatDate } from '../../utils/format';
+import { EMPTY_VALUE, formatDate } from '../../utils/format';
 import { ContentList } from '../../components/content/ContentList';
 import { ThumbCell } from '../../components/common/Thumb';
 
@@ -12,7 +12,7 @@ const SORTS = [
 ];
 const COLUMNS = [
   { key: 'title', label: 'Project', render: (p) => <ThumbCell url={p.image?.url} title={p.title} subtitle={p.description} /> },
-  { key: 'categories', label: 'Categories', render: (p) => p.categories.join(', ') || '—' },
+  { key: 'categories', label: 'Categories', render: (p) => p.categories.join(', ') || EMPTY_VALUE },
   { key: 'updatedAt', label: 'Changed', render: (p) => formatDate(p.updatedAt), sx: { color: 'text.secondary', whiteSpace: 'nowrap' } },
 ];
 

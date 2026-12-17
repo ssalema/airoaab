@@ -1,4 +1,3 @@
-import { PackagePlus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
@@ -10,7 +9,9 @@ import { LoadError } from '../components/common/LoadError.jsx';
 import { Field } from '../components/forms/Field.jsx';
 import { ErrorBox, RequestPage, SectionTitle, SubmitButton } from '../components/forms/RequestPage.jsx';
 import { useFormOptions } from '../hooks/queries.js';
+import { useCaptcha } from '../hooks/useCaptcha.js';
 import { useCustomer } from '../hooks/useCustomer.js';
+import { usePreload } from '../hooks/usePreload.js';
 import { useRequestForm } from '../hooks/useRequestForm.js';
 import { api } from '../lib/api.js';
 import { email, mobile, required } from '../utils/validation.js';
@@ -23,21 +24,24 @@ const newSchema = z.object({
   address: required('Installation address', 500, 10),
   ...productShape,
 });
-const submit = ({ invoice, ...values }, onProgress) => api.registerProduct(values, invoice[0], onProgress);
+const loadSuccessPage = () => import('./RegistrationSuccessPage.jsx');
+const submit = ({ invoice, ...values }, onProgress, captcha) => api.registerProduct(values, invoice[0], onProgress, captcha);
 
-/** First product of a new mobile number: customer details, then product details. */
+/** First product of a new customer. */
 function NewCustomerForm({ mobile: number, onBack, onDone }) {
-  const { isError, data, refetch } = useFormOptions();
-  const { form, onSubmit, error, progress, sending } = useRequestForm({
+  const { error: loadError, data, refetch } = useFormOptions();
+  const captcha = useCaptcha();
+  const { form, onSubmit, error, progress, reading, setReading, sending } = useRequestForm({
     schema: newSchema,
     defaultValues: { name: '', mobile: number, email: '', address: '', ...PRODUCT_EMPTY },
-    submit,
+    draft: `registration.${number}`,
+    submit: async (values, onProgress) => submit(values, onProgress, await captcha.token()),
     onDone,
   });
   const { register, formState: { errors } } = form;
   const field = (name) => ({ registration: register(name), error: errors[name]?.message });
 
-  if (isError && !data) return <LoadError what="The form" onRetry={refetch} />;
+  if (loadError && !data) return <LoadError what="The form" error={loadError} onRetry={refetch} />;
   return (
     <form onSubmit={onSubmit} noValidate>
       <div className="text-center">
@@ -50,23 +54,24 @@ function NewCustomerForm({ mobile: number, onBack, onDone }) {
       <button type="button" className="btn btn-sm btn-outline-secondary mb-3" onClick={onBack} disabled={sending}>Change Mobile Number</button>
       <Field label="Email Address" required type="email" autoComplete="email" hint="We send your Customer ID and confirmations to this address." {...field('email')} />
       <Field label="Installation Address" required as="textarea" rows={3} autoComplete="street-address" {...field('address')} />
-      <ProductFields form={form} sending={sending} />
+      <ProductFields form={form} sending={sending} onReading={setReading} />
       <ErrorBox>{error}</ErrorBox>
-      <SubmitButton sending={sending} progress={progress}>Submit Warranty Registration</SubmitButton>
+      <div ref={captcha.ref} />
+      <SubmitButton sending={sending} reading={reading} progress={progress}>Submit Warranty Registration</SubmitButton>
     </form>
   );
 }
 
-/** Another product for a known customer, under the same Customer ID. */
+/** Another product for a known customer. */
 function AddProductForm({ onCancel, onDone }) {
-  const { isError, data, refetch } = useFormOptions();
-  const { form, onSubmit, error, progress, sending } = useRequestForm({ schema: addSchema, defaultValues: PRODUCT_EMPTY, submit, onDone });
-  if (isError && !data) return <LoadError what="The form" onRetry={refetch} />;
+  const { error: loadError, data, refetch } = useFormOptions();
+  const { form, onSubmit, error, progress, reading, setReading, sending } = useRequestForm({ schema: addSchema, defaultValues: PRODUCT_EMPTY, draft: 'product', submit, onDone });
+  if (loadError && !data) return <LoadError what="The form" error={loadError} onRetry={refetch} />;
   return (
     <form onSubmit={onSubmit} noValidate>
-      <ProductFields form={form} sending={sending} />
+      <ProductFields form={form} sending={sending} onReading={setReading} />
       <ErrorBox>{error}</ErrorBox>
-      <SubmitButton sending={sending} progress={progress}>Submit Warranty Registration</SubmitButton>
+      <SubmitButton sending={sending} reading={reading} progress={progress}>Submit Warranty Registration</SubmitButton>
       <button type="button" className="btn btn-outline-secondary w-100 mt-2" onClick={onCancel} disabled={sending}>Cancel</button>
     </form>
   );
@@ -83,8 +88,8 @@ function ExistingCustomer({ customer, addOnOpen, onDone }) {
         <AddProductForm onCancel={() => setAdding(false)} onDone={onDone} />
       ) : (
         <>
-          <button type="button" className="request-submit mt-4" onClick={() => setAdding(true)}>
-            <PackagePlus size={18} className="me-2" aria-hidden="true" />
+          <button type="button" className="btn btn-primary btn-lg w-100 mt-4" onClick={() => setAdding(true)}>
+            <i className="fas fa-plus-circle me-2" aria-hidden="true"></i>
             Add New Product
           </button>
           <Link to="/blueaab/requests" className="btn btn-outline-primary w-100 mt-3">Installation / Service Requests</Link>
@@ -99,8 +104,10 @@ export default function ProductRegistrationPage() {
   const navigate = useNavigate();
   const { customer, loading, signIn, refresh } = useCustomer();
   const [newMobile, setNewMobile] = useState('');
-  // Sent here from the requests page with a Customer ID: the customer is looked up with it.
+  // Opened from the requests page with a Customer ID.
   const [byId, setById] = useState(Boolean(state?.customerId));
+
+  usePreload(loadSuccessPage);
 
   const done = ({ token, ...result }) => {
     if (token) signIn(token);

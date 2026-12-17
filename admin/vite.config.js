@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto';
-import tailwindcss from '@tailwindcss/postcss';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 
-/** Added to the built page: only this site's own scripts may run, and it may only talk to the API. */
+/** Allows only this site's scripts and calls to the API. */
 const contentSecurityPolicy = (apiUrl) => ({
   name: 'content-security-policy',
   apply: 'build',
@@ -21,9 +20,9 @@ const contentSecurityPolicy = (apiUrl) => ({
         "style-src 'self' 'unsafe-inline'",
         `img-src 'self' data: blob: https: ${apiOrigin}`,
         "font-src 'self' data:",
-        // https: because the API address can also come from config.js.
+        // https: because config.js can change the API address.
         `connect-src 'self' https: ${apiOrigin}`,
-        // The map preview in Settings.
+        // Map preview in Settings.
         'frame-src https://www.google.com',
         "object-src 'none'",
         "base-uri 'self'",
@@ -37,7 +36,7 @@ const contentSecurityPolicy = (apiUrl) => ({
   },
 });
 
-/** Same headers as vercel.json and public/_headers, for the development and preview servers. */
+/** Keep the same as vercel.json and public/_headers. */
 const headers = {
   'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet, noimageindex',
   'X-Content-Type-Options': 'nosniff',
@@ -61,9 +60,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), contentSecurityPolicy(env.VITE_API_URL)],
-    // The PostCSS version: on Windows the Vite plugin makes the development server load edited files twice.
-    css: { postcss: { plugins: [tailwindcss()] } },
-    // Data saved in the browser by an older build is discarded (api/queryPersistence.js).
+    // Data cached by an older build is discarded.
     define: { __APP_BUILD__: JSON.stringify(String(Date.now())) },
     optimizeDeps: { entries: ['index.html', 'src/**/*.{js,jsx}'] },
     server: { port: 5174, strictPort: true, headers, proxy },

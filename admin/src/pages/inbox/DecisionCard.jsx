@@ -3,6 +3,7 @@ import { Box, Button, Card, TextField, Typography } from '@mui/material';
 import { Check, X } from 'lucide-react';
 import { inboxApi } from '../../api/services';
 import { useApiMutation } from '../../hooks/useApiMutation';
+import { useReportDirty } from '../../hooks/useDirtyForms';
 import { cardPadding } from '../../theme/theme';
 import { formatDateTime } from '../../utils/format';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
@@ -13,11 +14,12 @@ const ACTIONS = {
   rejected: { label: 'Reject', tone: 'error', icon: X, title: 'Reject this change?', message: 'The customer profile stays as it is, and the customer is told by email.' },
 };
 
-/** Approves or rejects a customer update request. Each request is decided once. */
-export function DecisionCard({ record }) {
+/** Approves or rejects an update request, once. */
+export function DecisionCard({ record, onDirty }) {
   const [note, setNote] = useState('');
   const [choice, setChoice] = useState(null);
   const save = useApiMutation((status) => inboxApi.setStatus('updates', record._id, { status, note }));
+  useReportDirty(onDirty, 'decision', record.status === 'pending' && Boolean(note.trim()) && !save.isPending);
 
   if (record.status !== 'pending') {
     return (

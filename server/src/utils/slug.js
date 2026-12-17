@@ -1,4 +1,4 @@
-export const slugify = (text) =>
+const slugify = (text) =>
   text
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
@@ -9,7 +9,7 @@ export const slugify = (text) =>
     .slice(0, 80)
     .replace(/-+$/, '') || 'item';
 
-/** A slug no other document of the model uses: "title", then "title-2", "title-3"… */
+/** Returns an unused slug: "title", "title-2", "title-3"… */
 export async function uniqueSlug(Model, text, excludeId = null) {
   const base = slugify(text);
   const used = new Set(

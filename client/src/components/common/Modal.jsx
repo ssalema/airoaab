@@ -1,5 +1,4 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -12,7 +11,7 @@ export function Modal({ open, onClose, label, children }) {
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
       if (e.key !== 'Tab') return;
-      // Keeps keyboard focus inside the dialog.
+      // Keep keyboard focus inside the dialog.
       const items = [...panel.current.querySelectorAll('a[href],button:not([disabled])')];
       const edge = e.shiftKey ? items[0] : items.at(-1);
       if (document.activeElement === edge || !panel.current.contains(document.activeElement)) {
@@ -46,14 +45,14 @@ export function Modal({ open, onClose, label, children }) {
             aria-modal="true"
             aria-label={label}
             tabIndex={-1}
-            className="tw:relative tw:max-h-[90vh] tw:w-full tw:max-w-[900px] tw:overflow-y-auto tw:rounded-lg tw:bg-white tw:p-5 tw:shadow-2xl tw:outline-none tw:md:p-8"
+            className="tw:relative tw:max-h-[90dvh] tw:w-full tw:max-w-[900px] tw:overflow-y-auto tw:overscroll-contain tw:rounded-lg tw:bg-white tw:p-5 tw:shadow-2xl tw:outline-none tw:md:p-8"
             initial={{ y: 24 }}
             animate={{ y: 0 }}
             exit={{ y: 24 }}
             transition={{ duration: 0.2 }}
           >
             <button type="button" className="modal-x" onClick={onClose} aria-label="Close">
-              <X size={22} />
+              <i className="fas fa-times" aria-hidden="true"></i>
             </button>
             {children}
           </motion.div>

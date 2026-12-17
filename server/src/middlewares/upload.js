@@ -4,7 +4,7 @@ import { sanitizeBody } from './sanitize.js';
 
 const MB = 1024 * 1024;
 
-/** File type from its first bytes: the type a browser reports can be spoofed. */
+/** Checks the file's first bytes, since the browser's type can be faked. */
 function detectMime(buffer) {
   if (!buffer || buffer.length < 12) return null;
   const starts = (...bytes) => bytes.every((b, i) => buffer[i] === b);
@@ -16,10 +16,7 @@ function detectMime(buffer) {
   return null;
 }
 
-/**
- * Reads a multipart form: a `data` field holding the form as JSON, plus files under `field`.
- * Files end up in req.files (and the first in req.file). With `required`, at least one is needed.
- */
+/** Reads a form with JSON in `data` and files in `field`. Files go to req.files, the first to req.file. */
 export function formData(field, rules, { required = false } = {}) {
   const fail = (message) => ApiError.badRequest(message, [{ field, message }]);
 

@@ -1,5 +1,5 @@
-import { Search } from 'lucide-react';
 import { useState } from 'react';
+import { useCaptcha } from '../../hooks/useCaptcha.js';
 import { useCustomer } from '../../hooks/useCustomer.js';
 import { api } from '../../lib/api.js';
 import { Field } from '../forms/Field.jsx';
@@ -14,8 +14,8 @@ const ASK = {
 };
 
 /**
- * First step of every BlueAab form: finds the customer by mobile number or Customer ID.
- * A new mobile number goes to `onNew`, or shows `newError`.
+ * Finds a customer by mobile number or Customer ID.
+ * A new mobile number calls `onNew`, or shows `newError`.
  */
 export function IdentifyCustomer({ by, initial = '', help, onNew, newError, children }) {
   const { signIn, expired } = useCustomer();
@@ -23,6 +23,7 @@ export function IdentifyCustomer({ by, initial = '', help, onNew, newError, chil
   const [value, setValue] = useState(initial);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const captcha = useCaptcha();
 
   async function submit(e) {
     e.preventDefault();
@@ -31,7 +32,7 @@ export function IdentifyCustomer({ by, initial = '', help, onNew, newError, chil
     setBusy(true);
     setError('');
     try {
-      const { exists, token, profile } = await api.lookupCustomer({ [by]: typed });
+      const { exists, token, profile } = await api.lookupCustomer({ [by]: typed }, await captcha.token());
       if (exists) return signIn(token, profile);
       if (newError) setError(newError);
       return onNew?.(typed);
@@ -46,8 +47,9 @@ export function IdentifyCustomer({ by, initial = '', help, onNew, newError, chil
     <form onSubmit={submit} noValidate>
       {expired && <div className="alert alert-info" role="status">Your session has ended. Please enter your details again to continue.</div>}
       <Field label={ask.label} required hint={help} value={value} onChange={(e) => setValue(e.target.value)} error={error} {...ask.props} />
-      <button type="submit" className="request-submit" disabled={busy}>
-        <Search size={18} className="me-2" aria-hidden="true" />
+      <div ref={captcha.ref} />
+      <button type="submit" className="btn btn-primary btn-lg w-100" disabled={busy}>
+        <i className="fas fa-search me-2" aria-hidden="true"></i>
         {busy ? 'Checking…' : 'Continue'}
       </button>
       {typeof children === 'function' ? children(value.trim()) : children}

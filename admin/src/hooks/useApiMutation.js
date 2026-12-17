@@ -1,10 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
-import { getErrorMessage } from '../utils/errors';
+import { getErrorMessage, getNetworkIssue } from '../utils/errors';
+
+/** Longer, so there is time to read it. */
+const NETWORK_ERROR_MS = 12_000;
 
 /**
- * API write: shows the server's message, refreshes all data on screen and shows errors.
- * `onSuccess(response)` runs after the refresh starts. `gone`: query key of a deleted record, not refreshed.
+ * Runs an API write, shows the result and refreshes the data.
+ * `gone`: query key of a deleted record, not refreshed.
  */
 export function useApiMutation(mutationFn, { onSuccess, successMessage, errorMessage, silent = false, gone } = {}) {
   const queryClient = useQueryClient();
@@ -18,7 +21,7 @@ export function useApiMutation(mutationFn, { onSuccess, successMessage, errorMes
       onSuccess?.(response, variables);
     },
     onError: (error) => {
-      enqueueSnackbar(getErrorMessage(error, errorMessage), { variant: 'error' });
+      enqueueSnackbar(getErrorMessage(error, errorMessage), { variant: 'error', ...(getNetworkIssue(error) && { autoHideDuration: NETWORK_ERROR_MS }) });
     },
   });
 }

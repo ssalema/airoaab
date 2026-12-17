@@ -1,36 +1,24 @@
-import { Box, Button, Card, CircularProgress, Typography } from '@mui/material';
+import { Box, Button, Card, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
-import { Save } from 'lucide-react';
-import { shadow } from '../../theme/theme';
+import { cardPadding, shadow } from '../../theme/theme';
+import { SaveButton } from './SaveButton';
 
-/** `onKeyDown` for editor forms: stops Enter in a text field from submitting the whole form by accident. */
+/** `onKeyDown` handler: stops Enter from submitting the form by accident. */
 export function preventEnterSubmit(e) {
-  // Portalled dialogs (e.g. "Add category") bubble through React, not the DOM: leave their Enter alone.
+  // Ignore Enter from dialogs opened by this form.
   if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.currentTarget.contains(e.target)) e.preventDefault();
 }
 
-/**
- * Sticky save bar at the bottom of full-page forms. Must sit inside the <form>.
- * Cancel is a link when `cancelTo` is given, otherwise a button calling `onCancel`.
- */
+/** Sticky save bar. Must be inside the <form>. `cancelTo` adds a Cancel link. */
 export function FormActionBar({
   message,
   saveLabel = 'Save changes',
   saving = false,
   disabled = false,
-  cancelLabel = 'Cancel',
   cancelTo,
-  onCancel,
-  sx,
-  // Passed by a wrapping transition (e.g. <Slide>), so the sticky card itself animates.
-  ref,
-  style,
 }) {
-  const cancelProps = cancelTo ? { component: RouterLink, to: cancelTo } : { onClick: onCancel };
   return (
     <Card
-      ref={ref}
-      style={style}
       role="region"
       aria-label="Save"
       sx={{
@@ -38,7 +26,7 @@ export function FormActionBar({
         bottom: { xs: 'calc(12px + var(--safe-bottom))', sm: 16 },
         zIndex: (t) => t.zIndex.appBar - 1,
         mt: 2.5,
-        px: { xs: 2, sm: 2.5 },
+        px: cardPadding,
         py: 1.5,
         display: 'flex',
         alignItems: 'center',
@@ -46,26 +34,18 @@ export function FormActionBar({
         flexWrap: 'wrap',
         gap: 1.5,
         boxShadow: shadow.floating,
-        ...sx,
       }}
     >
       <Typography variant="body2" color="text.secondary" component="div" aria-live="polite" sx={{ minWidth: 0 }}>
         {message}
       </Typography>
       <Box sx={{ display: 'flex', gap: 1.5, ml: 'auto', flex: { xs: '1 1 100%', sm: '0 0 auto' }, '& > *': { flex: { xs: 1, sm: 'none' } } }}>
-        {(cancelTo || onCancel) && (
-          <Button color="inherit" disabled={saving} {...cancelProps}>
-            {cancelLabel}
+        {cancelTo && (
+          <Button color="inherit" disabled={saving} component={RouterLink} to={cancelTo}>
+            Cancel
           </Button>
         )}
-        <Button
-          type="submit"
-          variant="contained"
-          disabled={saving || disabled}
-          startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <Save size={18} />}
-        >
-          {saveLabel}
-        </Button>
+        <SaveButton label={saveLabel} saving={saving} disabled={disabled} />
       </Box>
     </Card>
   );

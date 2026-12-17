@@ -1,23 +1,24 @@
 /**
- * Emails to customers, sent in the background over SMTP (Nodemailer).
- * An email is first saved in `email_logs`, then sent, so a slow or failing mail server never slows
- * down or fails a submission. Failed sends are retried with growing delays, then kept as "failed"
- * for the admin to send again.
+ * Customer emails, saved in `email_logs` and sent in the background.
+ * Failed emails are retried, then kept as "failed" for the admin to send again.
  */
+import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { EMAIL } from '../constants/index.js';
 import { renderEmail } from '../emails/layout.js';
-import { templates } from '../emails/templates.js';
+import { AUTOMATIC, templates } from '../emails/templates.js';
+import { countHit } from '../middlewares/rateLimitStore.js';
 import { BusinessSetting } from '../models/BusinessSetting.js';
 import { EmailLog } from '../models/EmailLog.js';
 import { ApiError } from '../utils/ApiError.js';
 
 const MIN = 60_000;
-/** An email still "sending" after this long belongs to a server that stopped; it is picked up again. */
+/** An email "sending" for longer than this is picked up again. */
 const SENDING_LEASE_MS = 5 * MIN;
 const NOT_CONFIGURED = 'Email is not set up yet (SMTP_HOST and MAIL_FROM)';
+const OVER_LIMIT = 'Not sent: this address already received too many automatic emails today';
 
 let transport;
 function getTransport() {
@@ -26,6 +27,8 @@ function getTransport() {
     host,
     port,
     secure: port === 465,
+    // Always use an encrypted connection.
+    requireTLS: port !== 465,
     ...(user && { auth: { user, pass } }),
     connectionTimeout: 15_000,
     greetingTimeout: 15_000,
@@ -34,26 +37,36 @@ function getTransport() {
   return transport;
 }
 
-/** Queues one email about a record, to its customer or to `to`. Does nothing without an address. Never throws. */
+/** Subject and content of one email, for sending and preview. */
+export function compose(business, template, record, context = {}) {
+  const content = templates[template](record, context);
+  return { subject: `${content.subject} - ${business.businessName}`, ...renderEmail(business, content) };
+}
+
+/** Limits automatic emails per address, since anyone can type any address. */
+const overDailyLimit = async (template, to) =>
+  AUTOMATIC.has(template) && (await countHit('email-to', crypto.createHash('sha256').update(to).digest('hex'), 24 * 60 * MIN)) > EMAIL.MAX_PER_RECIPIENT_DAY;
+
+/** Queues an email to the customer, or to `to`. Never throws. */
 export async function queueEmail(template, record, { entity, to = record.customer?.email, ...context } = {}) {
   if (!to) return null;
   try {
     const business = await BusinessSetting.getSingleton();
-    const content = templates[template](record, context);
-    const { html, text } = renderEmail(business, content);
+    const { subject, html, text } = compose(business, template, record, context);
+    const problem = !env.mail.enabled ? NOT_CONFIGURED : (await overDailyLimit(template, to)) ? OVER_LIMIT : '';
     const log = await EmailLog.create({
       to,
-      subject: `${content.subject} - ${business.businessName}`,
+      subject,
       template,
       html,
       text,
       entity,
       entityId: record._id,
       reference: record.number ?? record.customerId,
-      ...(!env.mail.enabled && { status: 'failed', lastError: NOT_CONFIGURED }),
+      ...(problem && { status: 'failed', lastError: problem }),
     });
-    if (env.mail.enabled) kick();
-    else logger.warn('Email not sent: email is not set up', { reference: record.number ?? record.customerId });
+    if (problem) logger.warn('Email not sent', { reference: record.number ?? record.customerId, reason: problem });
+    else kick();
     return log;
   } catch (err) {
     logger.error('Could not queue an email', { template, reference: record.number ?? record.customerId, error: err.message });
@@ -97,8 +110,8 @@ async function deliver(log) {
 let running = null;
 let again = false;
 
-/** Sends everything that is due. One run at a time per server. */
-export function processQueue() {
+/** Sends all due emails, one run at a time. */
+function processQueue() {
   if (running) {
     again = true;
     return running;
@@ -134,7 +147,7 @@ export async function stopEmailWorker() {
   transport = undefined;
 }
 
-/** Admin "Send again" button. */
+/** "Send again" button. */
 export async function resendEmail(id) {
   if (!env.mail.enabled) throw ApiError.unavailable(NOT_CONFIGURED);
   const log = await EmailLog.findOneAndUpdate(
@@ -150,9 +163,9 @@ export async function resendEmail(id) {
   return presentEmail(log);
 }
 
-export const presentEmail = ({ _id, to, subject, template, status, attempts, lastError, sentAt, createdAt }) => ({
+const presentEmail = ({ _id, to, subject, template, status, attempts, lastError, sentAt, createdAt }) => ({
   _id, to, subject, template, status, attempts, lastError, sentAt, createdAt,
 });
-/** Latest emails about one record, or about several. */
+/** Latest emails about one or more records. */
 export const listEmails = async (entityId) =>
   (await EmailLog.find({ entityId: { $in: [entityId].flat() } }).sort({ createdAt: -1 }).limit(20).select('-html -text').lean()).map(presentEmail);

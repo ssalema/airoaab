@@ -1,13 +1,6 @@
 /**
- * Admin account CLI. The password is typed at a hidden prompt and only its bcrypt hash is stored:
- * it never lives in the code, an env file or a log.
- *
- *   npm run admin:create                     The one admin account. Refuses once it exists.
- *   npm run admin:reset-password             Lost password or locked out: sets a new one, signs out
- *                                            every session and lifts the login block.
- *
- * Non-interactive (CI / containers): set ADMIN_USERNAME and ADMIN_PASSWORD for that one command
- * only, and remove them afterwards.
+ * Admin account tool: npm run admin:create | npm run admin:reset-password
+ * Asks for the password, or reads ADMIN_USERNAME and ADMIN_PASSWORD (remove them afterwards).
  */
 import readline from 'node:readline';
 import { connectDatabase, disconnectDatabase } from '../config/db.js';
@@ -32,12 +25,12 @@ function ask(question, { hidden = false } = {}) {
       if (hidden) process.stdout.write('\n');
       resolve(answer);
     });
-    // The prompt is already written; from here keystrokes are not echoed.
+    // Hide what is typed from here on.
     if (hidden) rl._writeToOutput = () => {};
   });
 }
 
-/** Parses with a Zod rule, turning the first issue into a readable error. */
+/** Validates a value and throws a readable error. */
 function check(rule, value) {
   const result = rule.safeParse(value);
   if (!result.success) throw new CliError(result.error.issues[0].message);
@@ -84,7 +77,7 @@ async function createAdmin() {
   try {
     await AdminUser.create({ username, password });
   } catch (err) {
-    // Two runs at once: the unique index lets only one through.
+    // Two runs at once: only one can create the admin.
     if (err?.code === 11000) throw new CliError('The admin was created at the same moment by another run.');
     throw err;
   }
@@ -99,7 +92,7 @@ async function resetPassword() {
   const password = await readPassword(user.username);
   if (await user.comparePassword(password)) throw new CliError('New password must be different from the current one');
 
-  // Saving sets passwordChangedAt, which also rejects access tokens issued before now.
+  // Also signs out older sessions, through passwordChangedAt.
   user.password = password;
   await user.save();
   const { modifiedCount } = await RefreshToken.updateMany({ user: user._id, revokedAt: null }, { revokedAt: new Date() });

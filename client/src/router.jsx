@@ -2,10 +2,28 @@ import { createBrowserRouter, Navigate } from 'react-router';
 import { Layout } from './components/layout/Layout.jsx';
 import { RouteError } from './components/common/RouteError.jsx';
 import { ROUTES } from './config/routes.js';
+import { isOffline } from './lib/connection.js';
 
-const page = (load) => async () => ({ Component: (await load()).default });
+/** Keeps the header on screen while the first page downloads. */
+const Loading = () => <main className="page-main vh-100" aria-busy="true" />;
 
-/** Each page is its own download, fetched when first opened. */
+/** Waiting times before retrying a page download. */
+const RETRY_AFTER_MS = [1000, 2500];
+
+async function download(load, attempt = 0) {
+  try {
+    return await load();
+  } catch (err) {
+    // Retrying does not help when offline or when a style sheet failed.
+    if (attempt >= RETRY_AFTER_MS.length || isOffline() || /unable to preload css/i.test(err?.message)) throw err;
+    await new Promise((r) => { setTimeout(r, RETRY_AFTER_MS[attempt]); });
+    return download(load, attempt + 1);
+  }
+}
+
+const page = (load) => ({ lazy: async () => ({ Component: (await download(load)).default }), HydrateFallback: Loading });
+
+/** Each page is downloaded when opened. seo/seoPlugin.js reads this list. */
 const PAGES = {
   '/': () => import('./pages/HomePage.jsx'),
   '/about': () => import('./pages/AboutPage.jsx'),
@@ -33,7 +51,7 @@ const PAGES = {
   '/blueaab/warranty': () => import('./pages/WarrantyPage.jsx'),
 };
 
-/** Addresses these pages had before they moved into the BlueAab section. */
+/** Old addresses of pages now under BlueAab. */
 const MOVED = {
   '/product-registration': '/blueaab/product-registration',
   '/installation-request': '/blueaab/requests?type=installation',
@@ -44,15 +62,19 @@ export const router = createBrowserRouter([
   {
     element: <Layout />,
     errorElement: <RouteError />,
-    // Keeps the header on screen while the first page downloads.
-    HydrateFallback: () => null,
     children: [
-      ...Object.entries(PAGES).map(([path, load]) => ({ path, lazy: page(load) })),
-      { path: '/blog/:slug', lazy: page(() => import('./pages/BlogPostPage.jsx')) },
-      // Links to the old website ("/split-ac.html") keep working.
-      ...ROUTES.map(({ path }) => ({ path: path === '/' ? '/index.html' : `${path}.html`, element: <Navigate to={path} replace /> })),
-      ...Object.entries(MOVED).flatMap(([from, to]) => [from, `${from}.html`].map((path) => ({ path, element: <Navigate to={to} replace /> }))),
-      { path: '*', lazy: page(() => import('./pages/NotFoundPage.jsx')) },
+      {
+        // Inside the layout, so the header and footer stay.
+        errorElement: <RouteError />,
+        children: [
+          ...Object.entries(PAGES).map(([path, load]) => ({ path, ...page(load) })),
+          { path: '/blog/:slug', ...page(() => import('./pages/BlogPostPage.jsx')) },
+          // Keeps old website links ("/split-ac.html") working.
+          ...ROUTES.map(({ path }) => ({ path: path === '/' ? '/index.html' : `${path}.html`, element: <Navigate to={path} replace /> })),
+          ...Object.entries(MOVED).flatMap(([from, to]) => [from, `${from}.html`].map((path) => ({ path, element: <Navigate to={to} replace /> }))),
+          { path: '*', ...page(() => import('./pages/NotFoundPage.jsx')) },
+        ],
+      },
     ],
   },
 ]);

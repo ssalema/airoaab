@@ -11,7 +11,7 @@ import { warrantyText } from './warranty';
 
 const LongText = ({ children }) => <Box component="span" sx={{ whiteSpace: 'pre-wrap', fontWeight: 400 }}>{children || EMPTY_VALUE}</Box>;
 
-/** Card of label / value pairs. fields = [[label, value, wide?]]; empty entries are skipped. */
+/** fields = [[label, value, wide?]]. Empty ones are skipped. */
 function Facts({ title, action, fields }) {
   return (
     <Card sx={{ p: cardPadding }}>
@@ -36,7 +36,7 @@ export function InvoiceLink({ file, label }) {
   );
 }
 
-/** `profile`: id of the customer, for a button to everything they registered and requested. */
+/** `profile`: customer id for the profile button. */
 export function CustomerCard({ person, customerId = person.customerId, profile, withAddress = true }) {
   const phone = toLocalContact(person.mobile);
   return (
@@ -44,9 +44,9 @@ export function CustomerCard({ person, customerId = person.customerId, profile, 
       title="Customer"
       action={
         <>
-          {profile && <Button size="small" component={RouterLink} to={ROUTES.customer(profile)} startIcon={<UserRound size={15} />}>Profile</Button>}
-          <Button size="small" href={`tel:+91${phone}`} startIcon={<Phone size={15} />}>Call</Button>
-          <Button size="small" color="secondary" href={`https://wa.me/91${phone}`} target="_blank" rel="noopener noreferrer" startIcon={<MessageCircle size={15} />}>WhatsApp</Button>
+          {profile && <Button size="small" component={RouterLink} to={ROUTES.customer(profile)} startIcon={<UserRound size={16} />}>Profile</Button>}
+          <Button size="small" href={`tel:+91${phone}`} startIcon={<Phone size={16} />}>Call</Button>
+          <Button size="small" color="secondary" href={`https://wa.me/91${phone}`} target="_blank" rel="noopener noreferrer" startIcon={<MessageCircle size={16} />}>WhatsApp</Button>
         </>
       }
       fields={[
@@ -109,7 +109,7 @@ function InstallationCard({ installation }) {
   );
 }
 
-/** Details on record when the request came in, next to what the customer wants instead. */
+/** Old and requested details side by side. */
 function ComparisonCard({ r }) {
   const rows = [['Email', 'email'], ['Installation address', 'address']];
   return (
@@ -135,7 +135,7 @@ function ComparisonCard({ r }) {
   );
 }
 
-/** What the customer sent, most important card first. `r` is the record. */
+/** What the customer sent. `r` is the record. */
 export function Submission({ type, r }) {
   if (type === 'enquiries') {
     return (

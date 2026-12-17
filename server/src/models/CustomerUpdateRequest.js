@@ -10,20 +10,20 @@ const detailsSchema = new mongoose.Schema(
   { _id: false },
 );
 
-/** A customer's request to change their email or address. Applied only when the admin approves it. */
+/** A request to change email or address. Applied when the admin approves it. */
 const customerUpdateRequestSchema = new mongoose.Schema(
   {
     customerRef: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true, immutable: true },
     customerId: { type: String, required: true, immutable: true },
     customer: { type: customerSchema, required: true },
-    /** Details on record when the request was made. */
+    /** Details at the time of the request. */
     current: { type: detailsSchema, required: true, immutable: true },
-    /** Requested details. An empty field was not asked to change. */
+    /** Empty fields stay unchanged. */
     requested: { type: detailsSchema, required: true, immutable: true },
     reason: { type: String, trim: true, maxlength: 500, default: '' },
     decidedAt: { type: Date, default: null },
     decidedBy: { type: String, default: '' },
-    /** True until decided: one open request per customer. */
+    /** True until decided. Only one open request per customer. */
     active: { type: Boolean, default: true },
     ...inboxFields(INBOX.updates.statuses),
   },

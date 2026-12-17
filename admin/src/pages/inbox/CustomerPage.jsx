@@ -8,14 +8,15 @@ import { queryKeys } from '../../api/queryKeys';
 import { INBOX, ROUTES } from '../../config/constants';
 import { useApiMutation } from '../../hooks/useApiMutation';
 import { cardPadding } from '../../theme/theme';
-import { formatDate, formatDateTime } from '../../utils/format';
+import { EMPTY_VALUE, formatDate, formatDateTime } from '../../utils/format';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { DataTable } from '../../components/common/DataTable';
 import { PageError } from '../../components/common/PageError';
 import { PageHeader } from '../../components/common/PageHeader';
 import { SectionHeader } from '../../components/common/SectionHeader';
-import { DetailPageSkeleton } from '../../components/common/Skeletons';
+import { CustomerPageSkeleton } from '../../components/common/Skeletons';
 import { StatusChip } from '../../components/common/StatusChip';
+import { RefreshWarning } from '../../components/common/TableStates';
 import { EmailsCard } from './RecordCards';
 import { CustomerCard, InvoiceLink } from './Submission';
 import { warrantyText } from './warranty';
@@ -25,40 +26,37 @@ const status = { key: 'status', label: 'Status', render: (r) => <StatusChip stat
 const received = { key: 'createdAt', label: 'Received', sx: { ...nowrap, color: 'text.secondary' }, render: (r) => formatDateTime(r.createdAt) };
 const number = { key: 'number', label: 'Number', sx: { ...nowrap, fontWeight: 600, color: 'primary.main' } };
 const product = { key: 'product', label: 'Product', render: (r) => `${r.product.modelNumber} · ${r.product.serialNumber}` };
-const visit = { key: 'scheduledDate', label: 'Scheduled', sx: nowrap, render: (r) => formatDate(r.scheduledDate) };
+const visit = { key: 'scheduledDate', label: 'Visit date', sx: nowrap, render: (r) => formatDate(r.scheduledDate) };
 
 const SECTIONS = [
   {
     type: 'registrations',
-    title: 'Registered products',
     none: 'No product is registered.',
     minWidth: 900,
     columns: [
       { key: 'modelNumber', label: 'Product model', sx: { fontWeight: 600, color: 'primary.main' } },
       { key: 'serialNumber', label: 'Serial number' },
       { key: 'purchaseDate', label: 'Purchased', sx: nowrap, render: (r) => formatDate(r.purchaseDate) },
-      { key: 'dealerName', label: 'Dealer', render: (r) => r.dealerName || '—' },
+      { key: 'dealerName', label: 'Dealer', render: (r) => r.dealerName || EMPTY_VALUE },
       { key: 'warranty', label: 'Warranty', sx: nowrap, render: (r) => warrantyText(r.warranty) },
       { key: 'invoice', label: 'Invoice', render: (r) => <Box component="span" onClick={(e) => e.stopPropagation()}><InvoiceLink file={r.invoice} label="Open" /></Box> },
       status,
     ],
   },
-  { type: 'installations', title: 'Installation history', none: 'No installation requests.', columns: [number, product, { key: 'preferredDate', label: 'Preferred date', sx: nowrap, render: (r) => formatDate(r.preferredDate) }, visit, status, received] },
-  { type: 'services', title: 'Service history', none: 'No service requests.', columns: [number, product, { key: 'issueCategory', label: 'Issue' }, visit, status, received] },
+  { type: 'installations', none: 'No installation requests.', columns: [number, product, { key: 'preferredDate', label: 'Preferred date', sx: nowrap, render: (r) => formatDate(r.preferredDate) }, visit, status, received] },
+  { type: 'services', none: 'No service requests.', columns: [number, product, { key: 'issueCategory', label: 'Issue' }, visit, status, received] },
   {
     type: 'updates',
-    title: 'Details update history',
     none: 'No update requests.',
     columns: [
       { key: 'requested', label: 'Requested change', render: (r) => [r.requested.email, r.requested.address].filter(Boolean).join(' · ') },
-      { key: 'decidedBy', label: 'Decided by', render: (r) => (r.decidedAt ? `${r.decidedBy}, ${formatDateTime(r.decidedAt)}` : '—') },
+      { key: 'decidedBy', label: 'Decided by', render: (r) => (r.decidedAt ? `${r.decidedBy}, ${formatDateTime(r.decidedAt)}` : EMPTY_VALUE) },
       status,
       received,
     ],
   },
 ];
 
-/** One customer: details, every registered product and the full history of requests and changes. */
 export default function CustomerPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -67,7 +65,7 @@ export default function CustomerPage() {
     queryKey: queryKeys.customer(id),
     queryFn: () => customerApi.get(id).then((r) => r.data),
     staleTime: 15_000,
-    // Links to the invoices work for 10 minutes.
+    // Invoice links expire after 10 minutes.
     refetchInterval: 8 * 60_000,
     refetchOnWindowFocus: true,
   });
@@ -76,11 +74,11 @@ export default function CustomerPage() {
     onSuccess: () => navigate(ROUTES.inbox('registrations'), { replace: true }),
   });
 
-  const breadcrumbs = [{ label: 'Inbox', to: ROUTES.inbox('registrations') }, { label: INBOX.registrations.tab, to: ROUTES.inbox('registrations') }];
+  const breadcrumbs = [{ label: 'Inbox', to: ROUTES.inbox('registrations') }, { label: customer?.customerId ?? 'Customer' }];
   if (error && !customer) {
     return <PageError title="Customer" breadcrumbs={breadcrumbs} error={error} onRetry={refetch} backTo={ROUTES.inbox('registrations')} backLabel="Back to Inbox" />;
   }
-  if (!customer) return <DetailPageSkeleton />;
+  if (!customer) return <CustomerPageSkeleton />;
   // Only a customer without records can be deleted.
   const empty = SECTIONS.every(({ type }) => !customer[type].length);
 
@@ -92,23 +90,25 @@ export default function CustomerPage() {
         breadcrumbs={breadcrumbs}
         actions={empty && <Button color="error" variant="outlined" startIcon={<Trash2 size={18} />} onClick={() => setDeleting(true)}>Delete</Button>}
       />
-      <Box sx={{ display: 'grid', gap: 2 }}>
+      {error && <RefreshWarning error={error} onRetry={refetch} sx={{ mb: 2 }} />}
+      {/* minmax(0,1fr) keeps wide tables inside their card. */}
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0,1fr)' }}>
         <CustomerCard person={customer} />
-        {SECTIONS.map(({ type, title, none, columns, minWidth = 760 }) => (
+        {SECTIONS.map(({ type, none, columns, minWidth = 760 }) => (
           <Box key={type}>
             {customer[type].length ? (
               <DataTable
-                ariaLabel={title}
+                ariaLabel={INBOX[type].tab}
                 columns={columns}
                 rows={customer[type]}
                 minWidth={minWidth}
                 onRowClick={(r) => navigate(ROUTES.inboxRecord(type, r._id))}
                 rowLabel={(r) => `Open ${r.number ?? r.modelNumber ?? 'update request'}`}
-                toolbar={<SectionHeader title={`${title} (${customer[type].length})`} sx={{ p: cardPadding, mb: 0 }} />}
+                toolbar={<SectionHeader title={`${INBOX[type].tab} (${customer[type].length})`} sx={{ p: cardPadding, mb: 0 }} />}
               />
             ) : (
               <Card sx={{ p: cardPadding }}>
-                <SectionHeader title={title} />
+                <SectionHeader title={INBOX[type].tab} />
                 <Typography variant="body2" color="text.secondary">{none}</Typography>
               </Card>
             )}

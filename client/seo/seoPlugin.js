@@ -2,11 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { businessSchema, pageSchema, ROUTES, SITE_NAME } from '../src/config/routes.js';
 import { SITE_DEFAULTS } from '../src/config/site.js';
+import { localImage } from '../src/utils/images.js';
 
 const escape = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-/** Head tags of one page. The browser keeps them up to date afterwards (hooks/useSeo.js). */
-export function headTags(route, siteUrl) {
+/** Head tags of one page. hooks/useSeo.js updates them in the browser. */
+function headTags(route, siteUrl) {
   const url = `${siteUrl}${route.path}`;
   const tags = [
     `<title>${escape(route.title)}</title>`,
@@ -26,7 +27,59 @@ export function headTags(route, siteUrl) {
   return tags.join('\n    ');
 }
 
-/** Published articles, so they are in the sitemap. Skipped when the API cannot be reached. */
+/** Fonts of the first screen. */
+const FIRST_FONTS = /^assets\/(open-sans-latin-400|poppins-latin-700)-normal-.*\.woff2$/;
+
+/** Preloads a page's code, fonts and top picture. Page files come from src/router.jsx. */
+function preloadTags(route, bundle, root, apiUrl) {
+  const router = fs.readFileSync(path.join(root, 'src/router.jsx'), 'utf8');
+  const page = [...router.matchAll(/'([^']+)': \(\) => import\('\.\/(pages\/[^']+)'\)/g)].find(([, p]) => p === route.path)?.[2];
+  const chunks = Object.values(bundle);
+  const chunk = page && chunks.find((c) => c.facadeModuleId?.replaceAll('\\', '/').endsWith(`/src/${page}`));
+  if (!chunk) throw new Error(`No page found for ${route.path}: check src/router.jsx and config/routes.js`);
+
+  const files = new Set();
+  const styles = new Set();
+  const collect = (c) => {
+    if (!c || files.has(c.fileName)) return;
+    files.add(c.fileName);
+    c.viteMetadata?.importedCss.forEach((f) => styles.add(f));
+    c.imports.forEach((f) => collect(bundle[f]));
+  };
+  collect(chunk);
+  // The main script and its imports are already in the page.
+  const main = new Set();
+  const mark = (c) => {
+    if (!c || main.has(c.fileName)) return;
+    main.add(c.fileName);
+    c.viteMetadata?.importedCss.forEach((f) => main.add(f));
+    c.imports.forEach((f) => mark(bundle[f]));
+  };
+  mark(chunks.find((c) => c.isEntry));
+
+  const source = fs.readFileSync(path.join(root, 'src', page), 'utf8');
+  const hero = route.path === '/' ? route.image : source.match(/<PageHero[^>]*\simage="([^"]+)"/)?.[1];
+  const image = hero && localImage(hero);
+  const fonts = Object.keys(bundle).filter((f) => FIRST_FONTS.test(f));
+  return [
+    /^https?:/.test(apiUrl) ? `<link rel="preconnect" href="${new URL(apiUrl).origin}" crossorigin />` : '',
+    // Must match PageHero.jsx and the slider in HomePage.jsx.
+    image ? `<link rel="preload" as="image" imagesrcset="${image.srcSet}" imagesizes="max(100vw, ${route.path === '/' ? 80 : 50}vh)" fetchpriority="high" />` : '',
+    ...fonts.map((f) => `<link rel="preload" as="font" type="font/woff2" href="/${f}" crossorigin />`),
+    ...[...files].filter((f) => !main.has(f)).map((f) => `<link rel="modulepreload" crossorigin href="/${f}" />`),
+    ...[...styles].filter((f) => !main.has(f)).map((f) => `<link rel="stylesheet" crossorigin href="/${f}" />`),
+  ].filter(Boolean).join('\n    ');
+}
+
+/** Moves the style sheets below the loading screen, so it shows at once on slow connections. */
+function stylesAfterLoadingScreen(html) {
+  const styles = html.match(/<link rel="stylesheet"[^>]*>/g) ?? [];
+  const script = html.match(/ *<script type="module"[^>]*><\/script>\n/)?.[0] ?? '';
+  const head = html.replace(/ *<link rel="stylesheet"[^>]*>\n/g, '').replace(script, '');
+  return head.replace(/ *<\/body>/, (end) => `    ${[...styles, script.trim()].join('\n    ')}\n${end}`);
+}
+
+/** Articles for the sitemap. Skipped when the API is unreachable. */
 async function blogUrls(apiUrl) {
   if (!/^https?:/.test(apiUrl)) return [];
   const found = [];
@@ -44,23 +97,30 @@ async function blogUrls(apiUrl) {
   return found;
 }
 
-/** One HTML file per page with its own head tags, so search engines and link previews need no JavaScript. */
-export function seoPlugin({ siteUrl, apiUrl }) {
+/** Builds one HTML file per page with its own head tags, for search engines and link previews. */
+export function seoPlugin({ siteUrl, apiUrl, browserApi = '' }) {
   let outDir;
+  let root;
+  let bundle;
   return {
     name: 'seo',
     configResolved(config) {
+      root = config.root;
       outDir = path.resolve(config.root, config.build.outDir);
     },
     transformIndexHtml: { order: 'post', handler: (html, ctx) => (ctx.server ? html.replace('<!--seo-->', headTags(ROUTES[0], siteUrl)) : html) },
+    writeBundle(_options, output) {
+      bundle = output;
+    },
     async closeBundle() {
       const template = path.join(outDir, 'index.html');
-      if (!fs.existsSync(template)) return;
+      if (!bundle || !fs.existsSync(template)) return;
       const html = fs.readFileSync(template, 'utf8');
       for (const route of ROUTES) {
         const file = route.path === '/' ? 'index.html' : `${route.path.slice(1)}.html`;
         fs.mkdirSync(path.dirname(path.join(outDir, file)), { recursive: true });
-        fs.writeFileSync(path.join(outDir, file), html.replace('<!--seo-->', () => headTags(route, siteUrl)));
+        const page = html.replace('<!--seo-->', () => headTags(route, siteUrl)).replace('  </head>', (end) => `    ${preloadTags(route, bundle, root, browserApi)}\n${end}`);
+        fs.writeFileSync(path.join(outDir, file), stylesAfterLoadingScreen(page));
       }
       const urls = [...ROUTES, ...(await blogUrls(apiUrl))].map(
         ({ path: p, date }) => `  <url><loc>${siteUrl}${p}</loc>${date ? `<lastmod>${date}</lastmod>` : ''}</url>`,

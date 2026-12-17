@@ -1,11 +1,11 @@
 import { Box, Card, Skeleton, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { iconStroke, radius } from '../../theme/theme';
+import { cardPadding, iconStroke, radius } from '../../theme/theme';
 
-/** KPI tile: label, value, optional helper text and icon badge (`tone` sets its colour). */
+/** Figure with a label. `tone` sets the icon colour. */
 export function StatCard({ label, value, helper, icon: Icon, tone = 'primary', loading = false }) {
   return (
-    <Card sx={{ p: { xs: 2, sm: 2.5 }, height: '100%' }}>
+    <Card sx={{ p: cardPadding, height: '100%' }}>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }} noWrap>
@@ -36,7 +36,7 @@ export function StatCard({ label, value, helper, icon: Icon, tone = 'primary', l
           </Box>
         )}
       </Box>
-      {/* Helper spans the full card width (not squeezed beside the icon) and wraps to 2 lines max. */}
+      {/* Full card width, 2 lines at most. */}
       {helper && (
         <Typography
           variant="caption"
@@ -58,7 +58,7 @@ export function StatCard({ label, value, helper, icon: Icon, tone = 'primary', l
   );
 }
 
-/** Responsive grid for stat cards: 1 → 2 → 4 columns (`columns={6}`: 1 → 2 → 3 → 6). */
+/** Responsive grid: 1 → 2 → 4 columns, or up to 6 with `columns={6}`. */
 export function StatGrid({ children, columns = 4 }) {
   return (
     <Box

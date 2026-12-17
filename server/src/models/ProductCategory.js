@@ -1,8 +1,9 @@
 import mongoose from 'mongoose';
+import { holdField } from '../utils/concurrency.js';
 
 /**
- * Top-level categories match a website page and are created by the seed. BlueAab also has its own
- * categories, stored here with `parent` set.
+ * Main categories match website pages and are created on server start.
+ * BlueAab's own categories have `parent` set.
  */
 const productCategorySchema = new mongoose.Schema(
   {
@@ -12,6 +13,7 @@ const productCategorySchema = new mongoose.Schema(
     parent: { type: mongoose.Schema.Types.ObjectId, ref: 'ProductCategory', default: null },
     sortOrder: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true },
+    ...holdField,
   },
   { timestamps: true, versionKey: false, collection: 'product_categories' },
 );

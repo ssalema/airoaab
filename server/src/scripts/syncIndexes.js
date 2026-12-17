@@ -1,4 +1,4 @@
-/** Syncs schema indexes with the database. Run after schema changes: `npm run db:indexes` */
+/** Updates the database indexes. Run after schema changes: `npm run db:indexes` */
 import { connectDatabase, disconnectDatabase } from '../config/db.js';
 import * as models from '../models/index.js';
 

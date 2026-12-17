@@ -2,9 +2,9 @@ import axios from 'axios';
 import { API_BASE_URL } from '../config/constants';
 import { diagnoseNetworkError, recordTiming } from './connection';
 
-// Access token lives only in memory (limits XSS exposure); refresh token is an httpOnly cookie.
+// Kept in memory only, for safety against XSS. The refresh token is an httpOnly cookie.
 let accessToken = null;
-// Expiry on this device's clock, from the token's lifetime (exp - iat), so clock skew doesn't matter.
+// Uses the token's lifetime, so a wrong device clock does not matter.
 let accessExpiresAt = null;
 let onSessionExpired = () => {};
 
@@ -42,53 +42,52 @@ export const http = axios.create({
 
 const AUTH_ENDPOINTS = ['/auth/login', '/auth/refresh', '/auth/logout'];
 const isAuthEndpoint = (url) => AUTH_ENDPOINTS.some((p) => url?.includes(p));
-// Endpoints that never need a session, so they never wait for one.
+// Endpoints that need no session.
 const isPublicEndpoint = (url) => isAuthEndpoint(url) || url?.includes('/public/site');
 
-/** Refresh this long before expiry, so requests don't hit a 401 first. */
+/** Refresh the token this long before it expires. */
 const EXPIRY_MARGIN_MS = 30_000;
 
 http.interceptors.request.use(async (config) => {
-  // While the session is being restored, wait for the new token instead of risking a 401.
+  // Wait for the session to be restored.
   if (!accessToken && refreshPromise && !isPublicEndpoint(config.url)) {
     await refreshPromise.catch(() => {});
   }
-  // About to expire: renew first. If that fails, send as is and let a 401 take the path below.
+  // About to expire: refresh first. If that fails, the 401 handling below takes over.
   if (accessToken && accessExpiresAt && accessExpiresAt - Date.now() < EXPIRY_MARGIN_MS && !isPublicEndpoint(config.url)) {
     await refreshSession().catch(() => {});
   }
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
-  // Started after any session wait, so only the request itself is timed.
+  // Set last, so waiting for the session is not counted.
   config.sentAt = performance.now();
   return config;
 });
 
-/** Feeds the slow-connection check with how long this call spent on the internet. */
+/** Feeds the slow-connection check. */
 const timeResponse = (response) => {
   if (response?.config?.sentAt) recordTiming(performance.now() - response.config.sentAt, response.headers);
 };
 
-/** Only a 401 means the session is gone; timeouts, network errors and 5xx must not sign out. */
+/** Only a 401 ends the session, not timeouts or server errors. */
 export const isSessionRejected = (error) => error?.response?.status === 401;
 
-// One shared refresh for all requests that get 401 at the same time.
+// Requests that get a 401 together share one refresh.
 let refreshPromise = null;
 
-// A server woken from sleep (cold start) can take well over 15s to answer its first request.
+// Restoring gets longer, because a sleeping server takes time to wake up.
 const REFRESH_TIMEOUT_MS = 15_000;
 const RESTORE_TIMEOUT_MS = 45_000;
 
-// Tabs share the refresh cookie, so refresh one tab at a time; otherwise a tab
-// may resend a token another tab just rotated.
+// Tabs share the refresh cookie, so only one may refresh at a time.
 const oneTabAtATime = (run) => (navigator.locks?.request ? navigator.locks.request('ab-admin.session-refresh', run) : run());
 
 const postRefresh = (timeout) =>
   oneTabAtATime(() => axios.post(`${API_BASE_URL}/auth/refresh`, null, { withCredentials: true, timeout }));
 
-/** Quick failure: a waking server's proxy (502-504) or a dropped connection. */
+/** Server waking up, or a dropped connection. */
 const isFastFailure = (error) => [502, 503, 504].includes(error?.response?.status) || error?.code === 'ERR_NETWORK';
 
-/** Page-load / "Try again" restore: longer timeout, one retry if the server is waking. */
+/** Restore on page load: longer timeout and one retry. */
 const restoreSession = () =>
   postRefresh(RESTORE_TIMEOUT_MS).catch((error) => {
     if (!isFastFailure(error)) throw error;
@@ -97,13 +96,13 @@ const restoreSession = () =>
 
 function refreshSession(restore = false) {
   if (!refreshPromise) {
-    // Own timeout: this call gates the whole app on start, so it must fail rather than hang.
+    // The app waits for this call, so it needs its own timeout.
     refreshPromise = (restore ? restoreSession() : postRefresh(REFRESH_TIMEOUT_MS))
       .then(({ data }) => {
         tokenStore.set(data.data.accessToken);
         return data.data;
       })
-      // No answer: find out whether the internet or the server is at fault, for the message shown.
+      // Find out if the internet or the server is at fault.
       .catch((error) => diagnoseNetworkError(error).then(() => Promise.reject(error)))
       .finally(() => {
         refreshPromise = null;
@@ -112,16 +111,16 @@ function refreshSession(restore = false) {
   return refreshPromise;
 }
 
-// Page-load restore, started in main.jsx before React renders so it overlaps code loading.
+// Started in main.jsx before React renders.
 let startupRefresh = null;
 
 export function beginSessionRestore() {
   startupRefresh ??= refreshSession(true);
-  // Avoids an "unhandled rejection" warning until someone takes it.
+  // Avoids an "unhandled rejection" warning.
   startupRefresh.catch(() => {});
 }
 
-/** Returns the early restore on first call, then a new refresh on each retry. */
+/** Returns the early restore first, then a new refresh on each retry. */
 export function takeSessionRestore() {
   const early = startupRefresh;
   startupRefresh = null;
@@ -147,15 +146,15 @@ http.interceptors.response.use(
           tokenStore.clear();
           onSessionExpired();
         }
-        // A failed refresh on a bad connection just fails this request; the session is kept.
+        // Only this request fails; the session is kept.
         return Promise.reject(refreshError);
       }
     }
-    // No answer: find out whether the internet or the server is at fault, for the message shown.
+    // Find out if the internet or the server is at fault.
     await diagnoseNetworkError(error);
     return Promise.reject(error);
   },
 );
 
-/** Unwraps the standard `{ success, message, data, meta }` envelope. */
+/** Returns the response body: { success, message, data, meta }. */
 export const unwrap = (promise) => promise.then(({ data }) => data);

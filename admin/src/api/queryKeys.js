@@ -1,4 +1,4 @@
-/** React Query keys. A record's key starts with its list's key, so one refresh covers both. */
+/** React Query keys. Record keys start with their list's key, so one refresh covers both. */
 export const queryKeys = {
   site: ['site'],
   settings: ['settings'],

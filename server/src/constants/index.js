@@ -3,18 +3,18 @@ export const API_PREFIX = '/api/v1';
 export const REFRESH_COOKIE_NAME = 'ab_refresh';
 export const REFRESH_COOKIE_PATH = `${API_PREFIX}/auth`;
 
-/** Marks a browser that has signed in before (see utils/deviceTrust.js). */
+/** Marks a browser that has signed in before (utils/deviceTrust.js). */
 export const DEVICE_COOKIE_NAME = 'ab_device';
 export const DEVICE_TRUST_MS = 180 * 24 * 60 * 60 * 1000;
 
 export const PAGINATION = Object.freeze({ DEFAULT_PAGE: 1, DEFAULT_LIMIT: 10, MAX_LIMIT: 100 });
 
 const MB = 1024 * 1024;
-// SVG is intentionally excluded: it can carry executable script.
+// No SVG: it can contain scripts.
 const IMAGES = ['image/png', 'image/jpeg', 'image/webp'];
 const ICONS = ['image/x-icon', 'image/vnd.microsoft.icon'];
 
-/** Upload rules by purpose: accepted types, size per file and number of files. */
+/** Accepted types, size per file and number of files. */
 export const UPLOADS = Object.freeze({
   image: { mimes: IMAGES, label: 'PNG, JPG or WEBP', maxSize: 5 * MB, maxFiles: 1 },
   branding: { mimes: [...IMAGES, ...ICONS], label: 'PNG, JPG, WEBP or ICO', maxSize: 2 * MB, maxFiles: 1 },
@@ -23,8 +23,8 @@ export const UPLOADS = Object.freeze({
   photos: { mimes: IMAGES, label: 'PNG, JPG or WEBP', maxSize: 5 * MB, maxFiles: 5 },
 });
 
-/** Product categories managed in the admin panel. `slug` ties a category to its page on the website. */
-export const CATEGORY_SEED = Object.freeze([
+/** `slug` links a category to its website page. */
+export const PRODUCT_CATEGORIES = Object.freeze([
   { slug: 'split-ac', name: 'Split AC', sortOrder: 1 },
   { slug: 'commercial-ac', name: 'Commercial AC', sortOrder: 2 },
   { slug: 'water-coolers', name: 'Water Coolers', sortOrder: 3 },
@@ -34,14 +34,14 @@ export const CATEGORY_SEED = Object.freeze([
   { slug: 'blueaab', name: 'BlueAab', sortOrder: 7 },
 ]);
 
-/** Filter buttons of the Portfolio page, in display order. Projects may also use new names. */
+/** Filter buttons of the Portfolio page, in order. Projects may add new ones. */
 export const PORTFOLIO_CATEGORIES = Object.freeze([
   'AC Installation', 'Ducted AC', 'Cold Rooms', 'Deep Freezers', 'Water Coolers', 'Refrigeration', 'Residential AC', 'Water Purifier',
 ]);
 
 export const AVAILABILITY_SLOTS = Object.freeze(['Any time', 'Morning (9 AM - 12 PM)', 'Afternoon (12 PM - 4 PM)', 'Evening (4 PM - 8 PM)']);
 
-/** Service issues of BlueAab RO and UV purifiers. */
+/** Service issues of BlueAab purifiers. */
 export const ISSUE_CATEGORIES = Object.freeze([
   'No Water or Low Water Flow',
   'Water Leakage',
@@ -54,8 +54,8 @@ export const ISSUE_CATEGORIES = Object.freeze([
 ]);
 
 /**
- * Inbox record types. `open` statuses count as pending work on the dashboard; the first status is the
- * one a new submission gets. `final` statuses release the record's "one at a time" lock.
+ * The first status is for new records. `open` counts as unfinished work.
+ * `released` statuses allow a new request or registration for the same product.
  */
 export const INBOX = Object.freeze({
   registrations: {
@@ -95,7 +95,7 @@ export const STATUS_LABELS = Object.freeze({
   completed: 'Completed', resolved: 'Resolved', cancelled: 'Cancelled', new: 'New', closed: 'Closed',
 });
 
-/** Reference numbers: one independent counter per module. */
+/** Reference numbers, one counter per module. */
 export const NUMBERING = Object.freeze({
   customer: { label: 'Customer ID', prefix: 'CUST' },
   installation: { label: 'Installation Request Number', prefix: 'INST' },
@@ -103,12 +103,12 @@ export const NUMBERING = Object.freeze({
 });
 export const FY_FORMATS = Object.freeze(['YY-YY', 'YYYY-YY', 'YYYY-YYYY', 'NONE']);
 
-export const EMAIL = Object.freeze({ MAX_ATTEMPTS: 5, RETRY_DELAYS_MIN: [1, 5, 30, 120], WORKER_INTERVAL_MS: 30_000 });
+export const EMAIL = Object.freeze({ MAX_ATTEMPTS: 5, RETRY_DELAYS_MIN: [1, 5, 30, 120], WORKER_INTERVAL_MS: 30_000, MAX_PER_RECIPIENT_DAY: 20 });
 
-/** How long a customer can keep using the BlueAab forms after a lookup. */
+/** How long a customer can use the BlueAab forms after a lookup. */
 export const CUSTOMER_SESSION = '2h';
 
-/** Starting business details: what the website shows today. Editable in Settings. */
+/** Default business details, editable in Settings. */
 export const DEFAULT_BUSINESS = Object.freeze({
   businessName: 'Airoaab Technologies',
   tagline: 'For Your Health & Comfort',

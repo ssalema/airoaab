@@ -14,7 +14,7 @@ function Summary({ product, note }) {
   );
 }
 
-/** Registered products of a customer. With `onSelect` one of them can be chosen; `blocked` gives the reason why not. */
+/** `onSelect` makes products selectable. `blocked` returns why a product cannot be chosen. */
 export function ProductList({ products, selected, onSelect, blocked = () => '' }) {
   return (
     <div className="tw:grid tw:gap-3" role={onSelect ? 'radiogroup' : undefined} aria-label={onSelect ? 'Registered products' : undefined}>

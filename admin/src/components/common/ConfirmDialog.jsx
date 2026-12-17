@@ -36,7 +36,7 @@ export function ConfirmDialog({
         {title}
       </DialogTitle>
       <DialogCloseButton onClose={onClose} disabled={loading} />
-      {/* The close button between title and content defeats MUI's title+content rule, so trim the padding here. */}
+      {/* Trims the extra padding MUI adds here. */}
       <DialogContent sx={{ pt: '0 !important', pb: 1 }}>
         <Typography color="text.secondary">{message}</Typography>
       </DialogContent>

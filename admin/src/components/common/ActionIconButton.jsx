@@ -1,10 +1,7 @@
 import { CircularProgress, IconButton, Stack, Tooltip } from '@mui/material';
 import { control } from '../../theme/theme';
 
-/**
- * Outlined icon button with tooltip (`disabledReason` when disabled). Clicks don't bubble to the row.
- * `size="sm"` for tables, `size="md"` next to fields/buttons.
- */
+/** Icon button with a tooltip (`disabledReason` when disabled). Clicks do not reach the row. */
 export function ActionIconButton({
   title,
   ariaLabel,
@@ -42,7 +39,7 @@ export function ActionIconButton({
   );
 }
 
-/** Right-aligned group of ActionIconButtons for a table's Actions column. */
+/** Buttons of a table's Actions column. */
 export function RowActions({ children }) {
   return (
     <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>

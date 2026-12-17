@@ -1,7 +1,7 @@
 import { Controller } from 'react-hook-form';
 import { Autocomplete, TextField } from '@mui/material';
 
-/** Text with suggestions; new values can be typed. `multiple` keeps a list (Enter or comma adds one). */
+/** Text field with suggestions. `multiple` keeps a list (Enter or comma adds one). */
 export function ChipsField({ control, name, label, options = [], multiple = false, error, helperText, required, maxLength = 60 }) {
   return (
     <Controller
@@ -35,7 +35,7 @@ export function ChipsField({ control, name, label, options = [], multiple = fals
                   if (multiple && e.key === ',') {
                     e.preventDefault();
                     add(e.target.value);
-                    // Clears what was typed, the way the field does after Enter.
+                    // Clear the typed text.
                     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
                     setter.call(e.target, '');
                     e.target.dispatchEvent(new Event('input', { bubbles: true }));

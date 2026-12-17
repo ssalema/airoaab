@@ -6,7 +6,7 @@ import { CUSTOMER_SESSION, REFRESH_COOKIE_NAME, REFRESH_COOKIE_PATH } from '../c
 const ISSUER = 'airoaab-api';
 const ALGORITHM = 'HS256';
 
-/** `sid` ties the token to its session, so revoking the session also invalidates the token. */
+/** `sid` links the token to its session, so ending the session ends the token. */
 export function signAccessToken(user, sessionId) {
   return jwt.sign({ username: user.username, sid: sessionId }, env.JWT_ACCESS_SECRET, {
     subject: String(user._id),
@@ -36,18 +36,19 @@ export function verifyRefreshToken(token) {
   return jwt.verify(token, env.JWT_REFRESH_SECRET, { issuer: ISSUER, audience: 'refresh', algorithms: [ALGORITHM] });
 }
 
-/** Session of a BlueAab customer. `masked`: found by Customer ID, so personal details stay partly hidden. The audience keeps it apart from admin tokens. */
-export const signCustomerToken = (customerId, { masked = false } = {}) =>
-  jwt.sign({ masked }, env.JWT_ACCESS_SECRET, {
+/** Keeps customer tokens apart from admin tokens. */
+const CUSTOMER_AUDIENCE = 'customer-verified';
+export const signCustomerToken = (customerId) =>
+  jwt.sign({}, env.JWT_ACCESS_SECRET, {
     subject: String(customerId),
     expiresIn: CUSTOMER_SESSION,
     issuer: ISSUER,
-    audience: 'customer',
+    audience: CUSTOMER_AUDIENCE,
     algorithm: ALGORITHM,
   });
 
 export const verifyCustomerToken = (token) =>
-  jwt.verify(token, env.JWT_ACCESS_SECRET, { issuer: ISSUER, audience: 'customer', algorithms: [ALGORITHM] });
+  jwt.verify(token, env.JWT_ACCESS_SECRET, { issuer: ISSUER, audience: CUSTOMER_AUDIENCE, algorithms: [ALGORITHM] });
 
 export const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
@@ -58,7 +59,7 @@ export function refreshCookieOptions() {
     httpOnly: true,
     secure: env.isProduction || crossSite,
     sameSite,
-    // Partitioned (CHIPS) keeps a cross-site cookie working where third-party cookies are blocked.
+    // Keeps the cookie working where third-party cookies are blocked.
     partitioned: crossSite,
     path: REFRESH_COOKIE_PATH,
     maxAge: env.refreshTokenMs,

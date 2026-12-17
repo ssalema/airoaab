@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
-import { Box, Card, Tab, Tabs } from '@mui/material';
+import { Card } from '@mui/material';
 import { Building2, Hash, ShieldCheck, UserRound } from 'lucide-react';
 import { settingsApi } from '../../api/services';
 import { queryKeys } from '../../api/queryKeys';
 import { getErrorMessage } from '../../utils/errors';
 import { PageHeader } from '../../components/common/PageHeader';
+import { PageTabs } from '../../components/common/PageTabs';
 import { SettingsFormSkeleton } from '../../components/common/Skeletons';
 import { ErrorState } from '../../components/common/TableStates';
 import { BusinessSettings } from './BusinessSettings';
@@ -13,7 +14,6 @@ import { NumberingSettings } from './NumberingSettings';
 import { ProfileSettings } from './ProfileSettings';
 import { WarrantySettings } from './WarrantySettings';
 
-/** Loads a tab's data, then shows `content`. */
 function Loaded({ queryKey, load, content: Content }) {
   const { data, error, refetch } = useQuery({ queryKey, queryFn: () => load().then((r) => r.data) });
   if (data) return <Content data={data} />;
@@ -34,13 +34,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" subtitle="Business details, your sign-in, reference numbers and warranty periods." />
-      <Box sx={{ borderBottom: 1, borderColor: 'divider', mt: { xs: -1, sm: -1.5 }, mb: { xs: 2, sm: 3 } }}>
-        <Tabs value={current.value} onChange={(_, tab) => setSearchParams({ tab }, { replace: true })} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label="Settings sections">
-          {TABS.map(({ value, label, icon: Icon }) => (
-            <Tab key={value} value={value} label={label} icon={<Icon size={18} />} iconPosition="start" sx={{ minHeight: 48, fontWeight: 600 }} />
-          ))}
-        </Tabs>
-      </Box>
+      <PageTabs value={current.value} onChange={(tab) => setSearchParams({ tab })} ariaLabel="Settings sections" tabs={TABS} />
       {current.element}
     </>
   );

@@ -1,8 +1,10 @@
 /** Products and product categories. */
+import { PRODUCT_CATEGORIES } from '../constants/index.js';
 import { Product } from '../models/Product.js';
 import { ProductCategory } from '../models/ProductCategory.js';
 import { ProductRegistration } from '../models/ProductRegistration.js';
 import { ApiError } from '../utils/ApiError.js';
+import { assertUnchanged, hold, inTransaction } from '../utils/concurrency.js';
 import { buildPaginationMeta, escapeRegex, sortSpec } from '../utils/query.js';
 import { uniqueSlug } from '../utils/slug.js';
 import { logActivity } from './activity.service.js';
@@ -12,7 +14,11 @@ export const MAX_PRODUCT_IMAGES = 6;
 
 /* ---------- categories ---------- */
 
-export const listMainCategories = () => ProductCategory.find({ parent: null }).sort({ sortOrder: 1 }).lean();
+/** Creates missing main categories when the server starts. */
+export const ensureMainCategories = () =>
+  ProductCategory.bulkWrite(
+    PRODUCT_CATEGORIES.map(({ slug, ...rest }) => ({ updateOne: { filter: { slug }, update: { $setOnInsert: rest }, upsert: true } })),
+  );
 
 export async function getMainCategory(slug) {
   const category = await ProductCategory.findOne({ slug, parent: null }).lean();
@@ -30,39 +36,49 @@ export async function listSubCategories(slug) {
   return items.map((item) => ({ ...item, productCount: countOf.get(String(item._id)) ?? 0 }));
 }
 
-async function assertNameFree(parent, name, excludeId = null) {
-  const taken = await ProductCategory.exists({ parent, name: { $regex: `^${escapeRegex(name)}$`, $options: 'i' }, _id: { $ne: excludeId } });
+/** Locks the main category, so two categories cannot take the same name. */
+async function claimName(session, parent, name, excludeId = null) {
+  await hold(ProductCategory, { _id: parent }, session);
+  const taken = await ProductCategory.exists({ parent, name: { $regex: `^${escapeRegex(name)}$`, $options: 'i' }, _id: { $ne: excludeId } }).session(session);
   if (taken) throw ApiError.conflict('A category with this name already exists', [{ field: 'name', message: 'This name is already used' }]);
 }
 
-export async function createSubCategory(slug, input, actor) {
+export async function createSubCategory(slug, { updatedAt: _version, ...input }, actor) {
   const parent = await getMainCategory(slug);
-  await assertNameFree(parent._id, input.name);
-  const category = await ProductCategory.create({ ...input, parent: parent._id, slug: await uniqueSlug(ProductCategory, `${slug} ${input.name}`) });
+  const [category] = await inTransaction(async (session) => {
+    await claimName(session, parent._id, input.name);
+    return ProductCategory.create([{ ...input, parent: parent._id, slug: await uniqueSlug(ProductCategory, `${slug} ${input.name}`) }], { session });
+  });
   logActivity({ action: 'category.create', entity: 'products', entityId: category._id, label: category.name, summary: `${parent.name} category added`, actor });
   return category;
 }
 
-async function getSubCategory(id) {
-  const category = await ProductCategory.findOne({ _id: id, parent: { $ne: null } });
+async function getSubCategory(id, session) {
+  const category = await ProductCategory.findOne({ _id: id, parent: { $ne: null } }).session(session);
   if (!category) throw ApiError.notFound('Category not found');
   return category;
 }
 
-export async function updateSubCategory(id, input, actor) {
-  const category = await getSubCategory(id);
-  await assertNameFree(category.parent, input.name, category._id);
-  category.set(input);
-  await category.save();
+export async function updateSubCategory(id, { updatedAt, ...input }, actor) {
+  const category = await inTransaction(async (session) => {
+    const found = await getSubCategory(id, session);
+    assertUnchanged(found, updatedAt, 'category');
+    await claimName(session, found.parent, input.name, found._id);
+    found.set(input);
+    return found.save({ session });
+  });
   logActivity({ action: 'category.update', entity: 'products', entityId: category._id, label: category.name, summary: 'Category updated', actor });
   return category;
 }
 
 export async function deleteSubCategory(id, actor) {
-  const category = await getSubCategory(id);
-  const count = await Product.countDocuments({ subCategory: category._id });
-  if (count) throw ApiError.conflict(`${count} product(s) use this category. Move or delete them first.`);
-  await category.deleteOne();
+  const category = await inTransaction(async (session) => {
+    const found = await getSubCategory(id, session);
+    const count = await Product.countDocuments({ subCategory: found._id }).session(session);
+    if (count) throw ApiError.conflict(`${count} product(s) use this category. Move or delete them first.`);
+    await found.deleteOne({ session });
+    return found;
+  });
   logActivity({ action: 'category.delete', entity: 'products', label: category.name, summary: 'Category deleted', actor });
 }
 
@@ -84,24 +100,24 @@ export async function listProducts({ category: slug, subCategory, active, page, 
   return { items, meta: buildPaginationMeta({ page, limit, total }) };
 }
 
-async function findProduct(id) {
-  const product = await Product.findById(id);
+async function findProduct(id, session = null) {
+  const product = await Product.findById(id).session(session);
   if (!product) throw ApiError.notFound('Product not found');
   return product;
 }
 
 export const getProduct = async (id) => (await findProduct(id)).toObject();
 
-async function assertSubCategory(subCategory, categoryId) {
-  if (subCategory && !(await ProductCategory.exists({ _id: subCategory, parent: categoryId }))) {
+/** With a `session`, also locks the category until the product is saved. */
+async function assertSubCategory(subCategory, categoryId, session) {
+  if (!subCategory) return;
+  const filter = { _id: subCategory, parent: categoryId };
+  if (!(session ? await hold(ProductCategory, filter, session) : await ProductCategory.exists(filter))) {
     throw ApiError.badRequest('Select a category from the list', [{ field: 'subCategory', message: 'Select a category from the list' }]);
   }
 }
 
-/**
- * Final image list: `order` holds the ids of kept images and "new" for each uploaded file, in display
- * order. Only images already on the product can be kept, so an id from elsewhere is ignored.
- */
+/** `order` holds kept image ids and "new" for each upload. Unknown ids are ignored. */
 function arrangeImages(current, order, uploaded) {
   const kept = new Map(current.map((image) => [image.publicId, image]));
   const queue = [...uploaded];
@@ -118,44 +134,66 @@ const assertImageCount = (count) => {
   }
 };
 
-export async function createProduct({ category: slug, imageOrder, sortOrder, ...input }, files, actor) {
+/** Adds a product. If sent again, updates the one already added. */
+export async function createProduct({ category: slug, imageOrder, sortOrder, updatedAt: _version, ...input }, files, actor) {
+  const findRepeat = () => (input.requestId ? Product.exists({ requestId: input.requestId }) : null);
+  const updateRepeat = ({ _id }) => updateProduct(_id, { ...input, imageOrder, sortOrder }, files, actor);
+  const repeat = await findRepeat();
+  if (repeat) return updateRepeat(repeat);
   const category = await getMainCategory(slug);
   await assertSubCategory(input.subCategory, category._id);
   assertImageCount(files.length);
   const uploaded = await storeFiles(files, { folder: 'products' });
   try {
-    const product = await Product.create({
+    const details = {
       ...input,
       category: category._id,
       sortOrder: sortOrder ?? (await nextSortOrder(Product, { category: category._id })),
       images: arrangeImages([], imageOrder, uploaded),
+    };
+    const [product] = await inTransaction(async (session) => {
+      await assertSubCategory(input.subCategory, category._id, session);
+      return Product.create([details], { session });
     });
     logActivity({ action: 'product.create', entity: 'products', entityId: product._id, label: product.name, summary: `${category.name} product added`, actor });
     return product;
   } catch (err) {
     await removeAssets(uploaded);
+    const saved = err?.code === 11000 && (await findRepeat());
+    if (saved) return updateRepeat(saved);
     throw err;
   }
 }
 
-export async function updateProduct(id, { category: _category, imageOrder, sortOrder, ...input }, files, actor) {
-  const product = await findProduct(id);
-  await assertSubCategory(input.subCategory, product.category);
-  const before = product.images.map((image) => image.toObject());
-  const keptCount = before.filter((image) => imageOrder.includes(image.publicId)).length;
-  assertImageCount(keptCount + files.length);
-
+export async function updateProduct(id, { category: _category, imageOrder, sortOrder, updatedAt, ...input }, files, actor) {
+  const loadChecked = async (session) => {
+    const product = await findProduct(id, session);
+    assertUnchanged(product, updatedAt, 'product');
+    await assertSubCategory(input.subCategory, product.category, session);
+    const before = product.images.map((image) => image.toObject());
+    const keptCount = before.filter((image) => imageOrder.includes(image.publicId)).length;
+    assertImageCount(keptCount + files.length);
+    return { product, before };
+  };
+  // Check before uploading pictures, and again while saving.
+  await loadChecked();
   const uploaded = await storeFiles(files, { folder: 'products' });
-  const images = arrangeImages(before, imageOrder, uploaded);
+  let saved;
   try {
-    product.set({ ...input, images, ...(sortOrder !== undefined && { sortOrder }) });
-    await product.save();
+    saved = await inTransaction(async (session) => {
+      const { product, before } = await loadChecked(session);
+      const images = arrangeImages(before, imageOrder, uploaded);
+      product.set({ ...input, images, ...(sortOrder !== undefined && { sortOrder }) });
+      await product.save({ session });
+      const stillUsed = new Set(images.map((image) => image.publicId));
+      return { product, unused: before.filter((image) => !stillUsed.has(image.publicId)) };
+    });
   } catch (err) {
     await removeAssets(uploaded);
     throw err;
   }
-  const stillUsed = new Set(images.map((image) => image.publicId));
-  await removeAssets(before.filter((image) => !stillUsed.has(image.publicId)));
+  const { product, unused } = saved;
+  await removeAssets(unused);
   logActivity({ action: 'product.update', entity: 'products', entityId: product._id, label: product.name, summary: 'Product updated', actor });
   return product;
 }
@@ -164,13 +202,13 @@ export async function setProductActive(id, isActive, actor) {
   const product = await findProduct(id);
   product.isActive = isActive;
   await product.save();
-  logActivity({ action: 'product.status', entity: 'products', entityId: product._id, label: product.name, summary: isActive ? 'Product activated' : 'Product deactivated', actor });
+  logActivity({ action: 'product.status', entity: 'products', entityId: product._id, label: product.name, summary: isActive ? 'Product published' : 'Product unpublished', actor });
   return product;
 }
 
 export async function deleteProduct(id, actor) {
   const product = await findProduct(id);
-  // Registrations keep their own copy of the product details, so history stays complete.
+  // Registrations keep their own copy of the product details.
   await ProductRegistration.updateMany({ product: product._id }, { $set: { product: null } });
   await product.deleteOne();
   await removeAssets(product.images);
@@ -179,7 +217,7 @@ export async function deleteProduct(id, actor) {
 
 /* ---------- website ---------- */
 
-/** BlueAab products customers can register: active, and not in a hidden category. */
+/** Active BlueAab products that customers can register. */
 export async function listRegistrableProducts() {
   const category = await ProductCategory.findOne({ slug: 'blueaab', parent: null, isActive: true }).select('_id').lean();
   if (!category) return [];
@@ -205,7 +243,7 @@ export async function publicProducts(slug) {
     category: { name: category.name, slug: category.slug },
     subCategories,
     products: products
-      // Deactivating a category hides its products too.
+      // Hidden categories hide their products too.
       .filter((p) => !p.subCategory || visible.has(String(p.subCategory)))
       .map(({ _id, name, modelNumber, description, images, imageAlt, icon, specifications, subCategory }) => ({
         _id, name, modelNumber, description, images: images.map(publicImage), imageAlt, icon, specifications, subCategory,

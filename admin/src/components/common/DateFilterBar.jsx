@@ -24,7 +24,6 @@ function PeriodToggle({ value, onChange }) {
         borderRadius: radius.lg,
         overflow: 'hidden',
         bgcolor: 'background.paper',
-        maxWidth: '100%',
       }}
     >
       {OPTIONS.map((opt, idx) => {
@@ -36,6 +35,7 @@ function PeriodToggle({ value, onChange }) {
             onClick={() => onChange(opt.value)}
             sx={{
               px: { xs: 1.5, sm: 2 },
+              '@media (max-width: 359.95px)': { px: 0.75 },
               height: control.md,
               typography: 'body2',
               whiteSpace: 'nowrap',
@@ -57,10 +57,7 @@ function PeriodToggle({ value, onChange }) {
   );
 }
 
-/**
- * Period filter: Monthly | Yearly | All time | Custom.
- * value = { period, month: 'YYYY-MM', year: 'YYYY', from: 'YYYY-MM-DD', to: 'YYYY-MM-DD' }
- */
+/** value = { period, month: 'YYYY-MM', year: 'YYYY', from: 'YYYY-MM-DD', to: 'YYYY-MM-DD' } */
 export function DateFilterBar({ value, onChange, children }) {
   const { period, month, year, from, to } = value;
   const monthDate = appWall(`${month}-01`);

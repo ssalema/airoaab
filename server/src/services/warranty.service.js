@@ -1,4 +1,4 @@
-/** Warranty periods of BlueAab products, and the dates they give a registered product. */
+/** Warranty periods and dates of BlueAab products. */
 import { Product } from '../models/Product.js';
 import { WarrantySetting } from '../models/WarrantySetting.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -6,13 +6,13 @@ import { addMonths } from '../utils/timezone.js';
 import { logActivity } from './activity.service.js';
 import { getMainCategory } from './catalog.service.js';
 
-/** Months of cover for a product today, or null when Settings has no period for it. */
+/** Warranty months of a product, or null if not set. */
 export const monthsFor = (setting, productId) =>
   setting.products.find((p) => String(p.product) === String(productId))?.months ?? setting.defaultMonths ?? null;
 
 /**
- * Warranty dates of a registration. The period saved with it wins, so a later change in Settings never
- * shortens cover already given; today's period only fills in for registrations saved without one.
+ * Warranty dates of a registration. Its saved period is used first,
+ * so later changes in Settings do not affect it.
  */
 export function warrantyOf(registration, setting) {
   const months = registration.warrantyMonths ?? monthsFor(setting, registration.product?._id ?? registration.product);

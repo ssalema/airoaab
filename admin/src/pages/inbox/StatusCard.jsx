@@ -1,19 +1,26 @@
+import { useState } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
-import { Box, Button, Card, Checkbox, CircularProgress, FormControlLabel, MenuItem, TextField } from '@mui/material';
+import { Box, Card, Checkbox, FormControlLabel, MenuItem, TextField } from '@mui/material';
+import { Mail } from 'lucide-react';
 import { inboxApi } from '../../api/services';
 import { INBOX, STATUS_META } from '../../config/constants';
 import { useApiMutation } from '../../hooks/useApiMutation';
+import { useReportDirty } from '../../hooks/useDirtyForms';
 import { cardPadding } from '../../theme/theme';
 import { appTime } from '../../utils/appTime';
 import { applyServerErrors } from '../../utils/errors';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { LocalizedDatePicker } from '../../components/common/LocalizedDatePicker';
+import { SaveButton } from '../../components/common/SaveButton';
 import { SectionHeader } from '../../components/common/SectionHeader';
 
-/** Changes a record's status, with an optional message emailed to the customer. */
-export function StatusCard({ type, record }) {
+/** Changes the status, with an optional email to the customer. */
+export function StatusCard({ type, record, onDirty }) {
   const { statuses, scheduled } = INBOX[type];
   const email = type === 'enquiries' ? '' : record.customer.email;
-  const { register, control, handleSubmit, reset, setError, formState: { errors } } = useForm({
+  // Update waiting for confirmation, because it emails the customer.
+  const [confirming, setConfirming] = useState(null);
+  const { register, control, handleSubmit, reset, setError, formState: { errors, dirtyFields } } = useForm({
     defaultValues: { status: record.status, scheduledDate: record.scheduledDate ?? null, note: '', notify: Boolean(email) },
   });
   const notify = useWatch({ control, name: 'notify' });
@@ -21,10 +28,17 @@ export function StatusCard({ type, record }) {
   const save = useApiMutation((body) => inboxApi.setStatus(type, record._id, body), {
     onSuccess: ({ data }) => reset({ status: data.status, scheduledDate: data.scheduledDate ?? null, note: '', notify: Boolean(email) }),
   });
+  // The email checkbox alone is not a change.
+  const dirty = Boolean(dirtyFields.status || dirtyFields.scheduledDate || dirtyFields.note);
+  useReportDirty(onDirty, 'status', dirty && !save.isPending);
+
+  const send = (body) => save.mutateAsync(body).catch((error) => applyServerErrors(error, setError)).finally(() => setConfirming(null));
   const submit = handleSubmit(({ scheduledDate, ...values }) => {
     const body = { ...values, notify: Boolean(email) && values.notify };
     if (scheduled) body.scheduledDate = scheduledDate ? appTime(scheduledDate).format('YYYY-MM-DD') : null;
-    return save.mutateAsync(body).catch((error) => applyServerErrors(error, setError));
+    if (!body.notify) return send(body);
+    setConfirming(body);
+    return undefined;
   });
 
   return (
@@ -67,8 +81,19 @@ export function StatusCard({ type, record }) {
             )}
           />
         )}
-        <Button type="submit" variant="contained" disabled={save.isPending} startIcon={save.isPending ? <CircularProgress size={16} color="inherit" /> : null}>Update</Button>
+        <SaveButton saving={save.isPending} disabled={!dirty} />
       </Box>
+      <ConfirmDialog
+        open={Boolean(confirming)}
+        title="Save and email the customer?"
+        message={`The status will be "${STATUS_META[confirming?.status ?? record.status].label}", and the customer is told by email.`}
+        confirmLabel="Save and send"
+        tone="primary"
+        icon={Mail}
+        loading={save.isPending}
+        onConfirm={() => send(confirming)}
+        onClose={() => setConfirming(null)}
+      />
     </Card>
   );
 }

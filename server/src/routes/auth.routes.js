@@ -14,7 +14,6 @@ router.post('/login', requireTrustedOrigin, loginLimiter, accountLoginLimiter, v
 router.post('/refresh', requireTrustedOrigin, sessionLimiter, controller.refresh);
 router.post('/logout', requireTrustedOrigin, sessionLimiter, controller.logout);
 
-router.get('/profile', authenticate, controller.profile);
 router.put('/profile', authenticate, sensitiveLimiter, ...formData('avatar', UPLOADS.avatar), validate({ body: profileSchema }), controller.updateProfile);
 router.put('/password', requireTrustedOrigin, authenticate, sensitiveLimiter, validate({ body: changePasswordSchema }), controller.changePassword);
 

@@ -9,7 +9,7 @@ const present = (s) => {
 
 export const getSettings = async () => present(await BusinessSetting.getSingleton());
 
-/** Saves the given fields, noting the time on each one that really changed. */
+/** Saves the given fields and the time of each change. */
 export async function updateSettings(input, actor) {
   const settings = await BusinessSetting.getSingleton();
   const now = new Date();
@@ -25,7 +25,7 @@ export async function updateSettings(input, actor) {
   return present(settings);
 }
 
-/** Replaces (or with no file, removes) the logo or favicon. */
+/** Replaces the logo or favicon, or removes it when there is no file. */
 export async function updateBranding(field, file, actor) {
   const image = file ? await storeFile(file, { folder: 'branding', maxWidth: field === 'favicon' ? 256 : 800 }) : {};
   const { _id } = await BusinessSetting.getSingleton();
@@ -39,7 +39,7 @@ export async function updateBranding(field, file, actor) {
   return getSettings();
 }
 
-/** What every website page needs. */
+/** Settings used by every website page. */
 export async function publicSettings() {
   const { fieldUpdatedAt, createdAt, updatedAt, ...visible } = await getSettings();
   return visible;

@@ -1,0 +1,121 @@
+/* Styles for components/sections and components/products. */
+
+/* ---------- Hero ---------- */
+.page-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: max(50vh, 360px);
+    padding: var(--section-space) 0;
+    background: var(--dark-heading);
+    text-align: center;
+}
+.page-hero__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.45); }
+.page-hero .container { position: relative; }
+.page-hero--compact { min-height: max(32vh, 240px); }
+.page-hero h1 { margin: 0; font-size: var(--text-hero); text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5); overflow-wrap: break-word; }
+.page-hero .lead { margin: 1rem 0 0; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+
+.hero-carousel .carousel-item { height: 80vh; min-height: 480px; }
+.hero-carousel .carousel-item img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.5); }
+.hero-carousel .carousel-caption {
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 12%;
+}
+.hero-carousel .hero-title { margin-bottom: 1rem; font-size: var(--text-hero); text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5); }
+.hero-carousel .lead { margin-bottom: 1.5rem; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+
+/* ---------- Call to action ---------- */
+.cta-section {
+    padding: var(--section-space) 0;
+    background: linear-gradient(45deg, var(--primary-blue), var(--success-green));
+    text-align: center;
+}
+.cta-section h2 { margin-bottom: 1rem; font-size: var(--text-section); }
+.cta-section .lead { margin-bottom: 1.5rem; }
+
+/* ---------- Surfaces ---------- */
+/* White again inside dark areas. */
+.surface {
+    --heading-color: var(--dark-heading);
+    color: var(--dark-text);
+    border-radius: var(--radius);
+    background-color: var(--white);
+    box-shadow: var(--shadow-card);
+}
+.surface--padded { padding: 2rem; }
+/* Only clickable surfaces rise on hover. */
+.surface--link { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+/* Not on touch screens, where the card would stay raised. */
+@media (hover: hover) {
+    .surface--link:hover { transform: translateY(-5px); box-shadow: var(--shadow-raised); }
+}
+@media (max-width: 575.98px) {
+    .surface--padded { padding: 1.5rem 1.1rem; }
+}
+
+.content-image {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+}
+
+/* ---------- Cards ---------- */
+.info-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    padding: 2rem 1.5rem;
+    color: var(--dark-text);
+    text-align: center;
+    text-decoration: none;
+}
+.info-card__icon { margin-bottom: 1.25rem; color: var(--primary-blue); font-size: 2.75rem; line-height: 1; }
+.info-card__number { margin-bottom: 0.75rem; color: var(--primary-blue); font-family: 'Poppins', sans-serif; font-size: var(--text-2xl); font-weight: 700; line-height: 1; }
+.info-card__image { width: 100%; height: 160px; margin-bottom: 1.25rem; object-fit: contain; }
+.info-card__title { margin-bottom: 0.5rem; font-size: var(--text-xl); }
+.info-card p { margin-bottom: 0; }
+.info-card p:has(+ .btn) { margin-bottom: 1.25rem; }
+.info-card .btn { margin-top: auto; }
+
+.check-list { width: 100%; margin: 1rem 0 1.5rem; padding: 0; list-style: none; text-align: left; }
+.check-list li { display: flex; gap: 0.75rem; align-items: baseline; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+.check-list li:last-child { border-bottom: 0; }
+.check-list i { color: var(--success-green); }
+
+.media-card { display: flex; flex-direction: column; height: 100%; overflow: hidden; text-decoration: none; }
+.media-card__image { width: 100%; height: 200px; object-fit: cover; }
+.media-card__body { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: 1.5rem; }
+.media-card__title { margin-bottom: 0.5rem; font-size: var(--text-xl); }
+.media-card__title a { color: inherit; text-decoration: none; }
+.media-card__title a:hover { color: var(--primary-blue); }
+.media-card__body .btn { margin-top: auto; }
+.media-card__label { margin: 0; padding: 1rem; background: var(--primary-blue); font-size: var(--text-lg); text-align: center; }
+
+/* ---------- Icon with text, in a list ---------- */
+.icon-list { margin: 0; padding: 0; list-style: none; }
+.icon-list li { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 1.5rem; }
+.icon-list i { flex: 0 0 2.5rem; color: var(--success-green); font-size: 1.75rem; line-height: 1.2; text-align: center; }
+.icon-list h3 { margin-bottom: 0.25rem; font-size: var(--text-lg); }
+.icon-list p { margin-bottom: 0; overflow-wrap: anywhere; }
+.icon-list--columns { display: grid; gap: 0 3rem; }
+@media (min-width: 992px) {
+    .icon-list--columns { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------- Privacy policy and warranty terms ---------- */
+.legal h2 { margin-bottom: 1.5rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--primary-blue); color: var(--primary-blue); font-size: var(--text-2xl); }
+.legal h3 { margin: 2rem 0 1rem; font-size: var(--text-xl); }
+.legal h4 { font-size: var(--text-lg); }
+.legal p, .legal li { line-height: 1.8; }
+.legal ul, .legal ol { padding-left: 1.25rem; }
+.legal li { margin-bottom: 0.5rem; }
+.legal a { overflow-wrap: anywhere; }
+.legal__logo { display: block; width: min(320px, 80%); height: auto; margin: 0 auto 2rem; }
+.legal .legal__contact { margin-bottom: 2rem; padding: 1.25rem; border-radius: var(--radius); background: var(--light-gray); list-style: none; }

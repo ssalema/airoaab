@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt';
 import { env } from '../config/env.js';
 import { assetSchema } from './shared.js';
 
-/** The business owner's account. The unique `slot` allows exactly one admin. */
+/** The unique `slot` allows only one admin. */
 const adminUserSchema = new mongoose.Schema(
   {
     slot: { type: String, default: 'owner', enum: ['owner'], unique: true, immutable: true },

@@ -3,9 +3,9 @@ import { useSearchParams } from 'react-router';
 import { PERIODS, ROWS_PER_PAGE_OPTIONS } from '../config/constants';
 import { now } from '../utils/appTime';
 
-/** List filters kept in the URL so they survive refresh and can be shared. */
+/** List filters kept in the URL, so they survive a refresh and can be shared. */
 
-/** One string query param restricted to `allowed` values; the default stays out of the URL. */
+/** Param limited to `allowed` values. The default is left out of the URL. */
 export function useQueryParam(name, allowed, fallback) {
   const [searchParams, setSearchParams] = useSearchParams();
   const raw = searchParams.get(name);
@@ -27,7 +27,7 @@ export function useQueryParam(name, allowed, fallback) {
   return [value, set];
 }
 
-/** Free-form query param (ids, dates). */
+/** Param with any value (ids, dates). */
 export function useRawParam(name) {
   const [searchParams, setSearchParams] = useSearchParams();
   const value = searchParams.get(name) ?? '';
@@ -48,7 +48,7 @@ export function useRawParam(name) {
   return [value, set];
 }
 
-/** Period filter (monthly | yearly | all | custom) kept in the URL, shaped for DateFilterBar. */
+/** Period filter for DateFilterBar. */
 export function usePeriodParams(defaultPeriod = PERIODS.MONTHLY) {
   const [searchParams, setSearchParams] = useSearchParams();
   const value = useMemo(() => {
@@ -81,7 +81,7 @@ const positiveInt = (v, fallback) => {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 };
 
-/** Search, page and rows-per-page kept in the URL (q, page, limit). */
+/** Search, page and rows per page (q, page, limit). */
 export function useListState(limits = ROWS_PER_PAGE_OPTIONS) {
   const [searchParams, setSearchParams] = useSearchParams();
   const limit = positiveInt(searchParams.get('limit'), limits[0]);
@@ -121,7 +121,7 @@ export function useClampPage(meta, page, setPage) {
   }, [meta, page, setPage]);
 }
 
-/** Clears the given filters in one step, so they reset together. Rows per page is kept. */
+/** Clears the given filters together. */
 export function useResetParams(names) {
   const [, setSearchParams] = useSearchParams();
   return () =>

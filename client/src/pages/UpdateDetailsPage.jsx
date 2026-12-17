@@ -20,7 +20,7 @@ const schema = z
 const EMPTY = { email: '', address: '', reason: '' };
 
 function UpdateForm({ onDone }) {
-  const { form, onSubmit, error, sending } = useRequestForm({ schema, defaultValues: EMPTY, submit: api.requestDetailsUpdate, onDone });
+  const { form, onSubmit, error, sending } = useRequestForm({ schema, defaultValues: EMPTY, draft: 'update', submit: api.requestDetailsUpdate, onDone });
   const { register, formState: { errors } } = form;
   const field = (name) => ({ registration: register(name), error: errors[name]?.message });
   return (

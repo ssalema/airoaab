@@ -2,15 +2,17 @@ import { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Alert, Box, Button, Card, CircularProgress, MenuItem, TextField, Typography } from '@mui/material';
-import { Save } from 'lucide-react';
+import { Alert, Box, Card, MenuItem, TextField, Typography } from '@mui/material';
 import { settingsApi } from '../../api/services';
 import { useApiMutation } from '../../hooks/useApiMutation';
+import { useDirtyForms, useReportDirty } from '../../hooks/useDirtyForms';
 import { cardPadding, radius } from '../../theme/theme';
 import { applyServerErrors } from '../../utils/errors';
+import { SaveButton } from '../../components/common/SaveButton';
 import { SectionHeader } from '../../components/common/SectionHeader';
+import { UnsavedChangesDialog } from '../../components/common/UnsavedChangesDialog';
 
-/** How the financial year starting in `year` is written. Same as the server (services/numbering.service.js). */
+/** Must match services/numbering.service.js on the server. */
 const YEAR_FORMATS = {
   'YY-YY': (year) => `${String(year).slice(2)}-${String(year + 1).slice(2)}`,
   'YYYY-YY': (year) => `${year}-${String(year + 1).slice(2)}`,
@@ -30,7 +32,7 @@ const schema = z
 
 const toForm = (n) => ({ prefix: n.prefix, fyFormat: n.fyFormat, digits: n.digits, nextSequence: String(n.nextSequence) });
 
-function ModuleCard({ item }) {
+function ModuleCard({ item, onDirty }) {
   const { register, control, handleSubmit, reset, setError, formState: { errors, isDirty, dirtyFields } } = useForm({ resolver: zodResolver(schema), defaultValues: toForm(item) });
   const key = JSON.stringify(toForm(item));
   useEffect(() => reset(JSON.parse(key)), [key, reset]);
@@ -41,8 +43,9 @@ function ModuleCard({ item }) {
     .join('/');
 
   const save = useApiMutation(({ nextSequence, ...body }) =>
-    // Sent only when changed: new requests may have moved it on since this page opened.
+    // Send only if changed: new requests may have moved the number.
     settingsApi.updateNumbering(item.module, dirtyFields.nextSequence ? { ...body, nextSequence: Number(nextSequence) } : body));
+  useReportDirty(onDirty, item.module, isDirty && !save.isPending);
   const submit = handleSubmit((values) => save.mutateAsync(values).catch((error) => applyServerErrors(error, setError)));
 
   const select = (name, label, options) => (
@@ -59,7 +62,7 @@ function ModuleCard({ item }) {
 
   return (
     <Card sx={{ p: cardPadding }}>
-      <SectionHeader title={item.label} sx={{ mb: 2 }} />
+      <SectionHeader title={item.label} />
       <Box component="form" noValidate onSubmit={submit} sx={{ display: 'grid', gap: 2 }}>
         <Box sx={{ p: 1.5, borderRadius: radius.md, bgcolor: 'surface.muted', textAlign: 'center' }}>
           <Typography variant="caption" color="text.secondary">Next number</Typography>
@@ -75,21 +78,23 @@ function ModuleCard({ item }) {
           {...register('nextSequence')}
           slotProps={{ htmlInput: { inputMode: 'numeric' } }}
         />
-        <Button type="submit" variant="contained" disabled={!isDirty || save.isPending} startIcon={save.isPending ? <CircularProgress size={16} color="inherit" /> : <Save size={18} />}>Save</Button>
+        <SaveButton saving={save.isPending} disabled={!isDirty} />
       </Box>
     </Card>
   );
 }
 
 export function NumberingSettings({ data }) {
+  const [dirty, onDirty] = useDirtyForms();
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
       <Alert severity="info" variant="outlined">
         Changes apply to new customers and requests; existing numbers stay as they are. While the financial year is shown, counting starts again at 1 every 1 April.
       </Alert>
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'repeat(3, minmax(0,1fr))' }, alignItems: 'start' }}>
-        {data.map((item) => <ModuleCard key={item.module} item={item} />)}
+        {data.map((item) => <ModuleCard key={item.module} item={item} onDirty={onDirty} />)}
       </Box>
+      <UnsavedChangesDialog when={dirty} />
     </Box>
   );
 }

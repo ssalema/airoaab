@@ -1,14 +1,11 @@
 import mongoose from 'mongoose';
 
-/**
- * A stored file. `access: private` files (invoices, service photographs) have no usable URL of their
- * own: the API signs a short-lived one for the admin (see services/storage.service.js).
- */
+/** A stored file. Private files are opened with short-lived signed links. */
 export const assetSchema = new mongoose.Schema(
   {
     url: { type: String, default: '' },
     publicId: { type: String, default: '' },
-    provider: { type: String, enum: ['', 'cloudinary', 'local', 'site'], default: '' },
+    provider: { type: String, enum: ['', 'cloudinary', 'local'], default: '' },
     resourceType: { type: String, default: 'image' },
     format: { type: String, default: '' },
     access: { type: String, enum: ['public', 'private'], default: 'public' },
@@ -19,13 +16,13 @@ export const assetSchema = new mongoose.Schema(
   { _id: false },
 );
 
-/** Links a record to its customer: the reference, and the Customer ID for lists and search. */
+/** Links a record to its customer. */
 export const customerRefFields = () => ({
   customerRef: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true, immutable: true },
   customerId: { type: String, required: true, immutable: true },
 });
 
-/** Customer details at the time of the request, so each record reads on its own. */
+/** Copy of the customer's details at the time of the request. */
 export const customerSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 100 },
@@ -50,6 +47,8 @@ const remarkSchema = new mongoose.Schema({
   text: { type: String, required: true, trim: true, maxlength: 1000 },
   byName: { type: String, default: '' },
   at: { type: Date, default: Date.now },
+  // Prevents duplicates when a remark is sent again.
+  requestId: { type: String, select: false },
 });
 
 const statusChangeSchema = new mongoose.Schema(
@@ -62,16 +61,16 @@ const statusChangeSchema = new mongoose.Schema(
   { _id: false },
 );
 
-/** Fields every inbox record has: status, its history, internal remarks and the retry-safe request id. */
+/** Fields shared by all inbox records. */
 export const inboxFields = (statuses) => ({
   status: { type: String, enum: statuses, default: statuses[0], required: true },
   statusHistory: { type: [statusChangeSchema], default: [] },
   remarks: { type: [remarkSchema], default: [] },
-  // Sent by the form, so a submission repeated after a lost response is saved once.
+  // Prevents duplicates when a form is sent again.
   requestId: { type: String, default: undefined },
 });
 
-/** Indexes every inbox list uses: newest first, optionally by status, and the retry-safe request id. */
+/** Indexes shared by all inbox lists. */
 export function addInboxIndexes(schema) {
   schema.index({ createdAt: -1, _id: -1 });
   schema.index({ status: 1, createdAt: -1, _id: -1 });

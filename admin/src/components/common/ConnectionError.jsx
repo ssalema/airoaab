@@ -4,7 +4,7 @@ import { fullViewportHeight, iconStroke } from '../../theme/theme';
 import { useOnline } from '../../hooks/useOnline';
 import { getNetworkIssue, NETWORK_ISSUES } from '../../utils/errors';
 
-// Internet problems are warnings the user can act on; a failing server is an error.
+// Internet problems are warnings; server problems are errors.
 const ICONS = {
   offline: { Icon: WifiOffRoundedIcon, color: 'warning' },
   noInternet: { Icon: WifiOffRoundedIcon, color: 'warning' },
@@ -15,11 +15,11 @@ const ICONS = {
   server: { Icon: CloudOffRoundedIcon, color: 'error' },
 };
 
-/** Full-screen state when the session could not be checked (offline, slow or down server). */
+/** Full-screen message when the session could not be checked. */
 export function ConnectionError({ error, onRetry, retrying = false }) {
   const online = useOnline();
   const kind = online ? getNetworkIssue(error) ?? 'unreachable' : 'offline';
-  // The server sent its own error (e.g. 429), so the internet is fine: show its message.
+  // The server sent its own message, so show it.
   const serverMessage = online && !getNetworkIssue(error) ? error?.response?.data?.message : null;
   const issue = serverMessage
     ? { title: "Couldn't restore your session", detail: `${serverMessage} Then try again.` }

@@ -6,7 +6,6 @@ const installationRequestSchema = new mongoose.Schema(
   {
     number: { type: String, required: true, unique: true, immutable: true },
     ...customerRefFields(),
-    /** The exact registered product. */
     registration: { type: mongoose.Schema.Types.ObjectId, ref: 'ProductRegistration', required: true, immutable: true },
     customer: { type: customerSchema, required: true },
     product: { type: productSnapshotSchema, required: true },
@@ -15,7 +14,7 @@ const installationRequestSchema = new mongoose.Schema(
     instructions: { type: String, trim: true, maxlength: 1000, default: '' },
     additionalDetails: { type: String, trim: true, maxlength: 1000, default: '' },
     scheduledDate: { type: Date, default: null },
-    /** True until completed or cancelled: one open request per registered product. */
+    /** True until completed or cancelled. Only one open request per product. */
     active: { type: Boolean, default: true },
     ...inboxFields(INBOX.installations.statuses),
   },

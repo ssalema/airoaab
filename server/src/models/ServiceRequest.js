@@ -6,7 +6,6 @@ const serviceRequestSchema = new mongoose.Schema(
   {
     number: { type: String, required: true, unique: true, immutable: true },
     ...customerRefFields(),
-    /** The exact registered product. */
     registration: { type: mongoose.Schema.Types.ObjectId, ref: 'ProductRegistration', required: true, immutable: true },
     customer: { type: customerSchema, required: true },
     product: { type: productSnapshotSchema, required: true },

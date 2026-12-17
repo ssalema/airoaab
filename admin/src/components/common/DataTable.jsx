@@ -1,21 +1,16 @@
-import { Alert, Box, Button, Card, LinearProgress, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import { Card, LinearProgress, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import { RotateCcw } from 'lucide-react';
 import { ActionIconButton } from './ActionIconButton';
 import { ClickableRow } from './ClickableRow';
-import { ErrorState, TableMessageRow, TableSkeletonRows } from './TableStates';
+import { ErrorState, RefreshWarning, TableMessageRow, TableSkeletonRows } from './TableStates';
 import { cardPadding } from '../../theme/theme';
 import { getErrorMessage } from '../../utils/errors';
 
-/** Shared list-page parts: table card and toolbar row. */
-
 const numeric = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
 
-/**
- * Table card. columns = [{ key, label, align, render(row), sx }].
- * On phones it scrolls sideways below `minWidth`. `selectedIds` highlights rows for bulk actions.
- */
+/** columns = [{ key, label, align, render(row), sx }]. Scrolls sideways below `minWidth`. */
 export function DataTable({
-  columns, rows, loading, fetching, error, onRetry, onRowClick, rowLabel, empty, minWidth = 760, skeletonRows = 6, ariaLabel, toolbar, footer, selectedIds,
+  columns, rows, loading, fetching, error, onRetry, onRowClick, rowLabel, empty, minWidth = 760, ariaLabel, toolbar, footer,
 }) {
   const count = columns.length;
   const hasRows = rows.length > 0;
@@ -33,21 +28,15 @@ export function DataTable({
             </TableRow>
           </TableHead>
           <TableBody>
-            {loading && <TableSkeletonRows rows={skeletonRows} columns={count} />}
+            {loading && <TableSkeletonRows rows={6} columns={count} />}
             {!loading && error && !hasRows && (
               <TableMessageRow columns={count}><ErrorState message={getErrorMessage(error)} onRetry={onRetry} /></TableMessageRow>
             )}
-            {/* A failed refresh keeps the rows already on screen, with a notice above them. */}
+            {/* If a refresh fails, keep the old rows and show a notice. */}
             {!loading && error && hasRows && (
               <TableRow>
                 <TableCell colSpan={count} sx={{ p: 1 }}>
-                  <Alert
-                    severity="warning"
-                    variant="outlined"
-                    action={onRetry ? <Button color="inherit" size="small" onClick={() => onRetry()}>Retry</Button> : undefined}
-                  >
-                    Couldn't refresh. {getErrorMessage(error)} Showing the last loaded list.
-                  </Alert>
+                  <RefreshWarning error={error} onRetry={onRetry} />
                 </TableCell>
               </TableRow>
             )}
@@ -59,9 +48,9 @@ export function DataTable({
                 </TableCell>
               ));
               return onRowClick ? (
-                <ClickableRow key={row._id} onOpen={() => onRowClick(row)} label={rowLabel?.(row)} selected={selectedIds?.has(row._id) ?? false}>{cells}</ClickableRow>
+                <ClickableRow key={row._id} onOpen={() => onRowClick(row)} label={rowLabel?.(row)}>{cells}</ClickableRow>
               ) : (
-                <TableRow key={row._id} selected={selectedIds?.has(row._id) ?? false}>{cells}</TableRow>
+                <TableRow key={row._id}>{cells}</TableRow>
               );
             })}
           </TableBody>
@@ -72,7 +61,7 @@ export function DataTable({
   );
 }
 
-/** Toolbar row above a table: search on the left, filters on the right; wraps on phones. */
+/** Row above a table: search on the left, filters on the right. */
 export function ListToolbar({ children }) {
   return (
     <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} useFlexGap sx={{ p: cardPadding, justifyContent: 'space-between', alignItems: { md: 'center' }, flexWrap: { md: 'wrap' } }}>
@@ -81,7 +70,7 @@ export function ListToolbar({ children }) {
   );
 }
 
-/** Toolbar icon button that clears search, filters and sort. Render it only while something has changed. */
+/** Clears search, filters and sort. Show it only when something is set. */
 export function ResetFiltersButton({ onClick }) {
   return (
     <ActionIconButton title="Reset filters" size="md" onClick={onClick}>

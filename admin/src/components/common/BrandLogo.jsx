@@ -1,16 +1,15 @@
 import { Box, Skeleton } from '@mui/material';
 import { useSiteSettings } from '../../hooks/useSiteSettings';
 
-/** Built-in logo, used until a logo is uploaded in Settings. */
+/** Used until a logo is uploaded in Settings. */
 const DEFAULT_LOGO = '/logo.png';
 
-/** Logo from settings, falling back to the bundled logo. */
-export function BrandLogo({ height, sx }) {
+export function BrandLogo({ height }) {
   const { siteName, logoUrl, isLoading, data } = useSiteSettings();
 
-  // Only a first visit with nothing cached waits; afterwards the cached logo shows at once.
+  // Only the first visit waits; later the cached logo shows at once.
   if (isLoading && !data) {
-    return <Skeleton variant="rounded" width={height * 3} height={height} sx={{ maxWidth: '100%', ...sx }} />;
+    return <Skeleton variant="rounded" width={height * 3} height={height} sx={{ maxWidth: '100%' }} />;
   }
   return (
     <Box
@@ -18,10 +17,10 @@ export function BrandLogo({ height, sx }) {
       src={logoUrl || DEFAULT_LOGO}
       alt={siteName}
       onError={(e) => {
-        // A broken uploaded image falls back to the bundled logo (once).
+        // Use the default logo if the uploaded one fails to load.
         if (!e.currentTarget.src.endsWith(DEFAULT_LOGO)) e.currentTarget.src = DEFAULT_LOGO;
       }}
-      sx={{ maxHeight: height, maxWidth: '100%', objectFit: 'contain', display: 'block', ...sx }}
+      sx={{ maxHeight: height, maxWidth: '100%', objectFit: 'contain', display: 'block' }}
     />
   );
 }

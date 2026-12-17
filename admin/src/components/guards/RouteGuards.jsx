@@ -8,7 +8,7 @@ export function ProtectedRoute() {
   const { status, user, restoreSession, sessionError, retrying } = useAuth();
   const location = useLocation();
 
-  // On reload a signed-in tab renders at once from cache; a failed refresh then redirects to login.
+  // After a reload, a known user sees the page while the session is checked.
   if (status === 'loading' && !user) return <AppShellSkeleton />;
   if (status === 'unreachable') return <ConnectionError error={sessionError} onRetry={restoreSession} retrying={retrying} />;
   if (status === 'guest') return <Navigate to={ROUTES.LOGIN} replace state={{ from: location }} />;
@@ -20,7 +20,7 @@ export function GuestRoute() {
   const location = useLocation();
 
   if (status === 'loading') return <LoginSkeleton />;
-  // Signing in needs the same server, and a valid session may still exist.
+  // The session may still be valid, so do not send the user to login.
   if (status === 'unreachable') return <ConnectionError error={sessionError} onRetry={restoreSession} retrying={retrying} />;
   if (status === 'authenticated') {
     const from = location.state?.from;

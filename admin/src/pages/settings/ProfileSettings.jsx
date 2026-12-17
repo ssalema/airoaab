@@ -2,16 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Box, Button, Card, CircularProgress, TextField } from '@mui/material';
-import { Circle, CircleCheck, KeyRound, Save } from 'lucide-react';
+import { Box, Card, TextField } from '@mui/material';
+import { Circle, CircleCheck, KeyRound } from 'lucide-react';
 import { authApi } from '../../api/services';
 import { useAuth } from '../../context/AuthContext';
 import { useApiMutation } from '../../hooks/useApiMutation';
+import { useDirtyForms, useReportDirty } from '../../hooks/useDirtyForms';
 import { cardPadding } from '../../theme/theme';
 import { applyServerErrors } from '../../utils/errors';
 import { imageUrl } from '../../utils/media';
 import { AvatarField, revokeAvatarPreview } from '../../components/common/AvatarField';
 import { PasswordField } from '../../components/common/PasswordField';
+import { SaveButton } from '../../components/common/SaveButton';
 import { SectionHeader } from '../../components/common/SectionHeader';
 import { UnsavedChangesDialog } from '../../components/common/UnsavedChangesDialog';
 
@@ -19,9 +21,9 @@ const profileSchema = z.object({
   username: z.string().trim().toLowerCase().min(3, 'At least 3 characters').max(50, 'Username is too long').regex(/^[a-z0-9._@-]+$/, 'Use letters, numbers, dots, hyphens or underscores only'),
 });
 
-function ProfileCard() {
+function ProfileCard({ onDirty }) {
   const { user, applySession } = useAuth();
-  // null, { file, preview } or 'remove'
+  // null | { file, preview } | 'remove'
   const [avatar, setAvatar] = useState(null);
   const [progress, setProgress] = useState(null);
   const latest = useRef(null);
@@ -51,11 +53,12 @@ function ProfileCard() {
   );
   const submit = handleSubmit((values) => save.mutateAsync(values).catch((error) => applyServerErrors(error, setError)));
   const dirty = isDirty || Boolean(avatar);
+  useReportDirty(onDirty, 'profile', dirty && !save.isPending);
 
   return (
     <Card sx={{ p: cardPadding }}>
-      <SectionHeader title="Profile" subtitle="Your picture and the username you sign in with." sx={{ mb: 2 }} />
-      <Box component="form" noValidate onSubmit={submit} sx={{ display: 'grid', gap: 2.5 }}>
+      <SectionHeader title="Profile" subtitle="Your picture and the username you sign in with." />
+      <Box component="form" noValidate onSubmit={submit} sx={{ display: 'grid', gap: 2 }}>
         <AvatarField
           photo={imageUrl(user.avatar?.url, 96)}
           username={user.username}
@@ -74,16 +77,13 @@ function ProfileCard() {
           {...register('username')}
           slotProps={{ htmlInput: { autoCapitalize: 'none', spellCheck: false } }}
         />
-        <Button type="submit" variant="contained" disabled={!dirty || save.isPending} startIcon={save.isPending ? <CircularProgress size={16} color="inherit" /> : <Save size={18} />} sx={{ justifySelf: { sm: 'start' } }}>
-          Save profile
-        </Button>
+        <SaveButton saving={save.isPending} disabled={!dirty} />
       </Box>
-      <UnsavedChangesDialog when={dirty && !save.isPending} />
     </Card>
   );
 }
 
-/** The same rules as the server (validators/auth.validator.js). */
+/** Must match validators/auth.validator.js on the server. */
 const RULES = [
   { label: 'At least 8 characters', test: (v) => v.length >= 8 },
   { label: 'Contains a letter', test: (v) => /[A-Za-z]/.test(v) },
@@ -101,9 +101,9 @@ const passwordSchema = z
   .refine((v) => v.newPassword === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' });
 const EMPTY = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
-function PasswordCard() {
+function PasswordCard({ onDirty }) {
   const { user, applySession } = useAuth();
-  const { register, control, handleSubmit, reset, setError, formState: { errors } } = useForm({ resolver: zodResolver(passwordSchema), defaultValues: EMPTY });
+  const { register, control, handleSubmit, reset, setError, formState: { errors, isDirty } } = useForm({ resolver: zodResolver(passwordSchema), defaultValues: EMPTY });
   const typed = useWatch({ control, name: 'newPassword' });
   const save = useApiMutation((body) => authApi.changePassword(body), {
     onSuccess: ({ data }) => {
@@ -112,9 +112,10 @@ function PasswordCard() {
     },
   });
   const submit = handleSubmit((values) => save.mutateAsync(values).catch((error) => applyServerErrors(error, setError)));
+  useReportDirty(onDirty, 'password', isDirty && !save.isPending);
   return (
     <Card sx={{ p: cardPadding }}>
-      <SectionHeader title="Change password" subtitle="Other devices are signed out when you change it." sx={{ mb: 2 }} />
+      <SectionHeader title="Change password" subtitle="Other devices are signed out when you change it." />
       <Box component="form" noValidate onSubmit={submit} sx={{ display: 'grid', gap: 2 }}>
         {/* Tells password managers whose password this is. */}
         <input type="text" autoComplete="username" value={user.username} readOnly hidden />
@@ -132,19 +133,19 @@ function PasswordCard() {
           })}
         </Box>
         <PasswordField label="Confirm new password" autoComplete="new-password" registration={register('confirmPassword')} error={errors.confirmPassword} />
-        <Button type="submit" variant="contained" disabled={save.isPending} startIcon={save.isPending ? <CircularProgress size={16} color="inherit" /> : <KeyRound size={18} />} sx={{ justifySelf: { sm: 'start' } }}>
-          Change password
-        </Button>
+        <SaveButton label="Change password" icon={KeyRound} saving={save.isPending} disabled={!isDirty} />
       </Box>
     </Card>
   );
 }
 
 export function ProfileSettings() {
+  const [dirty, onDirty] = useDirtyForms();
   return (
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'minmax(0,1fr) minmax(0,1fr)' }, alignItems: 'start' }}>
-      <ProfileCard />
-      <PasswordCard />
+      <ProfileCard onDirty={onDirty} />
+      <PasswordCard onDirty={onDirty} />
+      <UnsavedChangesDialog when={dirty} />
     </Box>
   );
 }

@@ -1,9 +1,9 @@
-import { Box, Card, Divider, Skeleton } from '@mui/material';
+import { Box, Card, Skeleton } from '@mui/material';
 import { brand, cardPadding, control, fullViewportHeight, onBrand, radius } from '../../theme/theme';
 import { SIDEBAR_WIDTH } from '../layout/Sidebar';
 import { StatGrid } from './StatCard';
 
-/** Page-shaped loading placeholders so content doesn't jump when it loads. */
+/** Loading placeholders shaped like the pages. */
 
 function Status({ children, sx }) {
   return (
@@ -43,7 +43,7 @@ function PageHeaderSkeleton({ breadcrumbs = false, actions = 1, subtitle = true 
 
 function StatCardSkeleton() {
   return (
-    <Card sx={{ p: { xs: 2, sm: 2.5 }, height: '100%' }}>
+    <Card sx={{ p: cardPadding, height: '100%' }}>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Skeleton width="60%" height={20} />
@@ -56,9 +56,9 @@ function StatCardSkeleton() {
   );
 }
 
-function StatGridSkeleton({ count = 4 }) {
+function StatGridSkeleton({ count }) {
   return (
-    <StatGrid>
+    <StatGrid columns={count}>
       {Array.from({ length: count }, (_, i) => (
         <StatCardSkeleton key={i} />
       ))}
@@ -66,18 +66,15 @@ function StatGridSkeleton({ count = 4 }) {
   );
 }
 
-/** Card with a toolbar row, table rows and a pagination footer. */
-function TableCardSkeleton({ rows = 8, columns = 5, toolbar = true }) {
+function TableCardSkeleton({ rows = 8, columns }) {
   return (
     <Card>
-      {toolbar && (
-        <Box sx={{ p: { xs: 2, sm: 2.5 }, display: 'flex', gap: 1.5, flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Skeleton variant="rounded" height={40} sx={{ width: '100%', maxWidth: { sm: 420 }, borderRadius: radius.md }} />
-          <Skeleton variant="rounded" width={220} height={40} sx={{ borderRadius: radius.md }} />
-        </Box>
-      )}
+      <Box sx={{ p: cardPadding, display: 'flex', gap: 1.5, flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Skeleton variant="rounded" height={40} sx={{ width: '100%', maxWidth: { sm: 420 }, borderRadius: radius.md }} />
+        <Skeleton variant="rounded" width={220} height={40} sx={{ borderRadius: radius.md }} />
+      </Box>
       <Box sx={{ borderTop: 1, borderColor: 'divider' }}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: 3, px: 2.5, py: 1.5, bgcolor: 'surface.subtle' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: 3, px: 2, py: 1.5, bgcolor: 'surface.subtle' }}>
           {Array.from({ length: columns }, (_, c) => (
             <Skeleton key={c} width="55%" height={18} />
           ))}
@@ -85,7 +82,7 @@ function TableCardSkeleton({ rows = 8, columns = 5, toolbar = true }) {
         {Array.from({ length: rows }, (_, r) => (
           <Box
             key={r}
-            sx={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: 3, px: 2.5, py: 1.5, borderTop: 1, borderColor: 'divider' }}
+            sx={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: 3, px: 2, py: 1.5, borderTop: 1, borderColor: 'divider' }}
           >
             {Array.from({ length: columns }, (__, c) => (
               <Skeleton key={c} width={c === 0 ? '60%' : '80%'} height={22} />
@@ -93,7 +90,7 @@ function TableCardSkeleton({ rows = 8, columns = 5, toolbar = true }) {
           </Box>
         ))}
       </Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap', px: { xs: 2, sm: 2.5 }, py: 1.5, borderTop: 1, borderColor: 'divider' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap', px: cardPadding, py: 1.5, borderTop: 1, borderColor: 'divider' }}>
         <Skeleton width={220} height={38} />
         <Box sx={{ display: 'flex', gap: 1 }}>
           {Array.from({ length: 5 }, (_, i) => (
@@ -105,9 +102,9 @@ function TableCardSkeleton({ rows = 8, columns = 5, toolbar = true }) {
   );
 }
 
-function ChartCardSkeleton({ height = 300 }) {
+function ChartCardSkeleton() {
   return (
-    <Card sx={{ p: { xs: 2, sm: 2.5 }, height: '100%' }}>
+    <Card sx={{ p: cardPadding, height: '100%' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, mb: 1.5 }}>
         <Box sx={{ flex: 1 }}>
           <Skeleton width={160} height={26} />
@@ -115,32 +112,74 @@ function ChartCardSkeleton({ height = 300 }) {
         </Box>
         <Skeleton variant="rounded" width={72} height={32} sx={{ borderRadius: radius.md }} />
       </Box>
-      <Skeleton variant="rounded" height={height} />
+      <Skeleton variant="rounded" height={300} />
     </Card>
   );
 }
 
-/** Two-column form cards, used by the Settings page. */
+function TabsSkeleton({ count }) {
+  return (
+    <Box sx={{ display: 'flex', gap: 3, overflow: 'hidden', height: 49, alignItems: 'center', borderBottom: 1, borderColor: 'divider', mt: { xs: -1, sm: -1.5 }, mb: 2 }}>
+      {Array.from({ length: count }, (_, i) => (
+        <Skeleton key={i} width={150} height={22} sx={{ flexShrink: 0 }} />
+      ))}
+    </Box>
+  );
+}
+
+/** `fields` are the heights of the form fields. */
+function FormCardSkeleton({ fields, button = false }) {
+  return (
+    <Card sx={{ p: cardPadding }}>
+      <Skeleton width={160} height={28} sx={{ mb: 2 }} />
+      <Box sx={{ display: 'grid', gap: 2 }}>
+        {fields.map((height, i) => (
+          <Skeleton key={i} variant="rounded" height={height} sx={{ borderRadius: radius.md }} />
+        ))}
+        {button && <Skeleton variant="rounded" height={control.md} sx={{ width: { xs: '100%', sm: 150 }, borderRadius: radius.md }} />}
+      </Box>
+    </Card>
+  );
+}
+
+function FactsCardSkeleton({ count }) {
+  return (
+    <Card sx={{ p: cardPadding }}>
+      <Skeleton width={140} height={28} sx={{ mb: 2 }} />
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(3, 1fr)' } }}>
+        {Array.from({ length: count }, (_, i) => (
+          <Box key={i}>
+            <Skeleton width={70} height={18} />
+            <Skeleton width="75%" height={22} />
+          </Box>
+        ))}
+      </Box>
+    </Card>
+  );
+}
+
+function RowsCardSkeleton({ rows }) {
+  return (
+    <Card sx={{ p: cardPadding }}>
+      <Skeleton width={150} height={28} sx={{ mb: 2 }} />
+      {Array.from({ length: rows }, (_, i) => (
+        <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', py: 1.25 }}>
+          <Skeleton width="45%" />
+          <Skeleton width={70} />
+        </Box>
+      ))}
+    </Card>
+  );
+}
+
+const stack = { display: 'grid', gap: 2 };
+const twoColumns = { ...stack, gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'minmax(0,2fr) minmax(0,1fr)' }, alignItems: 'start' };
+
 export function SettingsFormSkeleton() {
   return (
-    <Status sx={{ display: 'grid', gap: { xs: 2, sm: 2.5 }, gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 2fr) minmax(0, 1fr)' } }}>
-      <Card sx={{ p: cardPadding }}>
-        <Skeleton width={180} height={28} />
-        <Skeleton width="70%" height={20} sx={{ mb: 2 }} />
-        <Box sx={{ display: 'grid', gap: 2.5 }}>
-          {[40, 40, 40, 40, 96].map((h, i) => (
-            <Skeleton key={i} variant="rounded" height={h} sx={{ borderRadius: radius.md }} />
-          ))}
-        </Box>
-      </Card>
-      <Card sx={{ p: cardPadding, display: 'flex', flexDirection: 'column' }}>
-        <Skeleton width={110} height={28} />
-        <Skeleton width="80%" height={20} sx={{ mb: 2 }} />
-        <Skeleton width={60} height={22} sx={{ mb: 1 }} />
-        <Skeleton variant="rounded" height={120} sx={{ borderRadius: radius.md, mb: 2 }} />
-        <Skeleton width={70} height={22} sx={{ mb: 1 }} />
-        <Skeleton variant="rounded" sx={{ borderRadius: radius.md, flex: 1, minHeight: 110 }} />
-      </Card>
+    <Status sx={{ ...stack, gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'minmax(0,1fr) minmax(0,1fr)' }, alignItems: 'start' }}>
+      <FormCardSkeleton fields={[40, 40, 40, 40, 96]} button />
+      <FormCardSkeleton fields={[150, 130]} button />
     </Status>
   );
 }
@@ -148,90 +187,83 @@ export function SettingsFormSkeleton() {
 export function DashboardSkeleton() {
   return (
     <Status>
-      <PageHeaderSkeleton />
-      <StatGridSkeleton />
-      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: '1fr', lg: '1.6fr 1fr' }, mb: 2 }}>
+      <PageHeaderSkeleton actions={0} />
+      <StatGridSkeleton count={6} />
+      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'minmax(0,1.7fr) minmax(0,1fr)' }, mb: 2 }}>
         <ChartCardSkeleton />
-        <ChartCardSkeleton />
+        <RowsCardSkeleton rows={5} />
       </Box>
-      <TableCardSkeleton rows={5} columns={4} toolbar={false} />
+      <RowsCardSkeleton rows={5} />
     </Status>
   );
 }
 
-/** List page: header, KPI cards and a table card. */
 export function ListPageSkeleton() {
   return (
     <Status>
       <PageHeaderSkeleton />
-      <StatGridSkeleton />
       <TableCardSkeleton columns={5} />
     </Status>
   );
 }
 
-/** Detail page: header, profile strip, KPI cards and a table. */
+export function InboxPageSkeleton() {
+  return (
+    <Status>
+      <PageHeaderSkeleton actions={0} />
+      <TabsSkeleton count={5} />
+      <TableCardSkeleton columns={7} />
+    </Status>
+  );
+}
+
 export function DetailPageSkeleton() {
   return (
     <Status>
-      <PageHeaderSkeleton breadcrumbs actions={2} subtitle={false} />
-      <Card sx={{ p: cardPadding, mb: 2, display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: '1 1 260px' }}>
-          <Skeleton variant="circular" width={52} height={52} />
-          <Box>
-            <Skeleton width={90} height={18} />
-            <Skeleton width={130} height={28} />
-          </Box>
+      <PageHeaderSkeleton breadcrumbs />
+      <Box sx={twoColumns}>
+        <Box sx={stack}>
+          <FactsCardSkeleton count={6} />
+          <FactsCardSkeleton count={6} />
+          <RowsCardSkeleton rows={2} />
         </Box>
-        <Box sx={{ display: 'flex', gap: { xs: 2.5, sm: 5 } }}>
-          {[0, 1, 2].map((i) => (
-            <Box key={i}>
-              <Skeleton width={70} height={18} />
-              <Skeleton width={90} height={28} />
-            </Box>
-          ))}
+        <Box sx={stack}>
+          <FormCardSkeleton fields={[40, 96]} button />
+          <FormCardSkeleton fields={[64]} button />
+          <RowsCardSkeleton rows={3} />
         </Box>
-      </Card>
-      <StatGridSkeleton />
-      <TableCardSkeleton columns={5} />
+      </Box>
     </Status>
   );
 }
 
-/** Editor page: form cards beside an image and options card. */
+export function CustomerPageSkeleton() {
+  return (
+    <Status>
+      <PageHeaderSkeleton breadcrumbs actions={0} />
+      <Box sx={stack}>
+        <FactsCardSkeleton count={5} />
+        {[0, 1, 2].map((i) => (
+          <RowsCardSkeleton key={i} rows={2} />
+        ))}
+      </Box>
+    </Status>
+  );
+}
+
 export function EditorPageSkeleton() {
   return (
     <Status>
-      <PageHeaderSkeleton breadcrumbs />
-      <Box sx={{ display: 'grid', gap: { xs: 2, sm: 2.5 }, gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'minmax(0,7fr) minmax(0,5fr)' }, alignItems: 'start' }}>
-        <Box sx={{ display: 'grid', gap: { xs: 2, sm: 2.5 } }}>
-          <Card sx={{ p: { xs: 2, sm: 2.5 } }}>
-            <Skeleton width={140} height={28} sx={{ mb: 2 }} />
-            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
-              <Skeleton variant="rounded" height={40} sx={{ borderRadius: radius.md }} />
-              <Skeleton variant="rounded" height={40} sx={{ borderRadius: radius.md }} />
-              <Skeleton variant="rounded" height={40} sx={{ borderRadius: radius.md, gridColumn: { sm: '1 / -1' } }} />
-            </Box>
-          </Card>
-          <Card sx={{ p: { xs: 2, sm: 2.5 } }}>
-            <Skeleton width={80} height={28} sx={{ mb: 2 }} />
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} variant="rounded" height={40} sx={{ borderRadius: radius.md, mb: 1.5 }} />
-            ))}
-            <Divider sx={{ my: 2.5 }} />
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
-              <Skeleton width="45%" />
-              <Box>
-                <Skeleton width={90} sx={{ ml: 'auto' }} />
-                <Skeleton width={150} height={40} />
-              </Box>
-            </Box>
-          </Card>
+      <PageHeaderSkeleton breadcrumbs subtitle={false} />
+      <Box sx={twoColumns}>
+        <Box sx={stack}>
+          <FormCardSkeleton fields={[40, 40, 110]} />
+          <FormCardSkeleton fields={[40, 40, 40]} />
         </Box>
-        <Card sx={{ p: { xs: 1.5, sm: 2 }, bgcolor: 'surface.muted' }}>
-          <Skeleton width={120} height={24} sx={{ mb: 1.5 }} />
-          <Skeleton variant="rounded" sx={{ aspectRatio: '4 / 3', height: 'auto', width: '100%' }} />
-        </Card>
+        <Box sx={stack}>
+          <FormCardSkeleton fields={[200, 40]} />
+          <FormCardSkeleton fields={[40, 40]} />
+        </Box>
       </Box>
     </Status>
   );
@@ -241,6 +273,7 @@ export function SettingsPageSkeleton() {
   return (
     <Status>
       <PageHeaderSkeleton actions={0} />
+      <TabsSkeleton count={4} />
       <SettingsFormSkeleton />
     </Status>
   );
@@ -261,13 +294,13 @@ export function SimplePageSkeleton() {
 
 const onDark = onBrand.placeholder;
 
-/** Sidebar + top bar + dashboard content, shown while the session is being restored. */
+/** Shown while the session is being restored. */
 export function AppShellSkeleton() {
   return (
     <Status sx={{ display: 'flex', ...fullViewportHeight, bgcolor: 'background.default' }}>
       <Box sx={{ display: { xs: 'none', lg: 'flex' }, flexDirection: 'column', width: SIDEBAR_WIDTH, flexShrink: 0, bgcolor: brand.dark, px: 2.5, pt: 2.5 }}>
-        <Skeleton variant="rounded" height={52} sx={{ bgcolor: onDark, borderRadius: radius.lg, mb: 3 }} />
-        {Array.from({ length: 5 }, (_, i) => (
+        <Skeleton variant="rounded" height={64} sx={{ bgcolor: onDark, borderRadius: radius.lg, mb: 2.5 }} />
+        {Array.from({ length: 13 }, (_, i) => (
           <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 0.5, py: 1.25 }}>
             <Skeleton variant="rounded" width={20} height={20} sx={{ bgcolor: onDark }} />
             <Skeleton width={i % 2 ? 90 : 110} height={20} sx={{ bgcolor: onDark }} />
@@ -290,12 +323,12 @@ export function AppShellSkeleton() {
   );
 }
 
-/** Split login layout, shown while checking whether a session already exists. */
+/** Shown while checking for an existing session. */
 export function LoginSkeleton() {
   return (
     <Status sx={{ ...fullViewportHeight, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1.05fr 1fr' }, bgcolor: 'background.default' }}>
       <Box sx={{ display: { xs: 'none', md: 'flex' }, flexDirection: 'column', justifyContent: 'space-between', p: 6, bgcolor: brand.dark }}>
-        <Skeleton variant="rounded" width={220} height={64} sx={{ bgcolor: onDark, borderRadius: radius.lg }} />
+        <Skeleton variant="rounded" width={240} height={84} sx={{ bgcolor: onDark, borderRadius: radius.lg }} />
         <Box sx={{ maxWidth: 460 }}>
           <Skeleton height={56} sx={{ bgcolor: onDark }} />
           <Skeleton width="70%" height={56} sx={{ bgcolor: onDark, mb: 2 }} />

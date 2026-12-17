@@ -1,7 +1,7 @@
-/** Random id sent with a form, so sending it twice (bad connection) saves it once. */
+/** Random id sent with a form, so a repeated submit is saved only once. */
 export function newRequestId() {
   if (crypto.randomUUID) return crypto.randomUUID();
-  // Browsers only offer randomUUID on https or localhost.
+  // randomUUID only works on https or localhost.
   const b = crypto.getRandomValues(new Uint8Array(16));
   b[6] = (b[6] & 0x0f) | 0x40;
   b[8] = (b[8] & 0x3f) | 0x80;

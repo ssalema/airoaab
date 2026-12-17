@@ -12,9 +12,7 @@ export const formatDate = (value) => (value ? appTime(value).format('DD MMM YYYY
 
 export const formatDateTime = (value) => (value ? appTime(value).format('DD MMM YYYY, hh:mm A') : EMPTY_VALUE);
 
-export const formatTime = (value) => (value ? appTime(value).format('hh:mm A') : EMPTY_VALUE);
-
-/** Past time in words, e.g. "Just now", "5 minutes ago", "Yesterday", "3 days ago", or a date after a month. */
+/** e.g. "Just now", "5 minutes ago", "Yesterday", or a date after a month. */
 export const formatRelativeTime = (value) => {
   if (!value) return EMPTY_VALUE;
   const seconds = Math.max(0, Math.floor(now().diff(dayjs(value)) / 1000));
@@ -30,7 +28,7 @@ export const formatRelativeTime = (value) => {
   return formatDate(value);
 };
 
-// Symbols are skipped: "Hardware & Tools Traders" → "HT", "(India) Paints" → "IP".
+// Skips symbols: "Hardware & Tools Traders" → "HT".
 export const initials = (name = '') =>
   name
     .split(/\s+/)
@@ -40,7 +38,7 @@ export const initials = (name = '') =>
     .map((w) => w[0]?.toUpperCase())
     .join('') || '?';
 
-/** 10-digit contact number without +91 / 0 prefix, e.g. "9820011223". */
+/** 10 digits without +91 or 0, e.g. "9820011223". */
 export const toLocalContact = (value = '') => {
   const digits = String(value).replace(/\D/g, '');
   if (digits.length > 10 && digits.startsWith('91')) return digits.slice(2);
@@ -48,7 +46,7 @@ export const toLocalContact = (value = '') => {
   return digits;
 };
 
-/** Display form of a contact number, e.g. "+91 98200 11223". */
+/** e.g. "+91 98200 11223" */
 export const formatPhone = (value) => {
   const local = toLocalContact(value);
   if (!local) return '';

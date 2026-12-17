@@ -1,55 +1,62 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useSnackbar } from 'notistack';
 import { Avatar, Box, IconButton, Tooltip, Typography } from '@mui/material';
 import { Camera, Trash2 } from 'lucide-react';
 import { initials } from '../../utils/format';
 import { radius } from '../../theme/theme';
+import { IMAGE_TYPES, prepareImage } from '../../utils/prepareImage';
 
-const AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
-const AVATAR_MAX_SIZE = 2 * 1024 * 1024;
+/** Same limit as the server. */
+const MAX_MB = 2;
+/** In pixels. */
+const AVATAR_SIZE = 96;
 
 export const revokeAvatarPreview = (p) => p?.preview && URL.revokeObjectURL(p.preview);
 
-/**
- * Profile photo picker. Changes are staged (`pending`: null | { file, preview } | 'remove')
- * and saved by the parent form.
- */
-export function AvatarField({ photo, username, pending, busy, progress, onPick, onRemove, size = 96, sx }) {
+/** Profile photo picker, saved by the parent form. `pending`: null | { file, preview } | 'remove' */
+export function AvatarField({ photo, username, pending, busy: saving, progress, onPick, onRemove }) {
   const { enqueueSnackbar } = useSnackbar();
   const inputRef = useRef(null);
+  const [reading, setReading] = useState(false);
+  const busy = saving || reading;
   const shown = pending === 'remove' ? null : pending?.preview || photo;
 
-  const handleFile = (event) => {
+  const handleFile = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    if (!AVATAR_TYPES.includes(file.type)) {
-      enqueueSnackbar('Use a PNG, JPG or WEBP image', { variant: 'warning' });
-      return;
+    setReading(true);
+    try {
+      onPick(await prepareImage(file, MAX_MB));
+    } catch (e) {
+      enqueueSnackbar(e.message, { variant: 'warning' });
+    } finally {
+      setReading(false);
     }
-    if (file.size > AVATAR_MAX_SIZE) {
-      enqueueSnackbar('File must be 2 MB or smaller', { variant: 'warning' });
-      return;
-    }
-    onPick(file);
   };
 
   const openPicker = () => !busy && inputRef.current?.click();
 
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, ...sx }}>
-      <input ref={inputRef} type="file" hidden accept={AVATAR_TYPES.join(',')} onChange={handleFile} />
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5 }}>
+      <input ref={inputRef} type="file" hidden accept={IMAGE_TYPES.join(',')} onChange={handleFile} />
       <Tooltip title={shown ? 'Change photo' : 'Upload photo'} placement="top">
         <Box
           role="button"
           tabIndex={0}
           aria-label={shown ? 'Change profile photo' : 'Upload profile photo'}
           onClick={openPicker}
-          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openPicker())}
+          onKeyDown={(e) => {
+            // Ignore keys pressed on the remove button inside.
+            if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              openPicker();
+            }
+          }}
           sx={{
             position: 'relative',
-            width: size,
-            height: size,
+            width: AVATAR_SIZE,
+            height: AVATAR_SIZE,
             flexShrink: 0,
             borderRadius: radius.round,
             cursor: busy ? 'default' : 'pointer',
@@ -57,7 +64,7 @@ export function AvatarField({ photo, username, pending, busy, progress, onPick, 
             '&:hover .avatar-overlay': { opacity: busy ? 0 : 1 },
           }}
         >
-          <Avatar src={shown || undefined} alt={username} sx={{ width: '100%', height: '100%', bgcolor: 'primary.main', fontSize: size / 3, fontWeight: 700 }}>
+          <Avatar src={shown || undefined} alt={username} sx={{ width: '100%', height: '100%', bgcolor: 'primary.main', fontSize: AVATAR_SIZE / 3, fontWeight: 700 }}>
             {initials(username || '?')}
           </Avatar>
           <Box
@@ -76,7 +83,7 @@ export function AvatarField({ photo, username, pending, busy, progress, onPick, 
           >
             {busy ? (
               <Typography component="span" variant="h6" aria-live="polite" sx={{ fontWeight: 700, color: 'inherit' }}>
-                {/* Hold at 99% until the server responds. */}
+                {/* Stay at 99% until the server responds. */}
                 {progress !== null && progress !== undefined ? `${Math.min(progress, 99)}%` : '…'}
               </Typography>
             ) : (
@@ -111,7 +118,7 @@ export function AvatarField({ photo, username, pending, busy, progress, onPick, 
       <Box sx={{ minWidth: 0 }}>
         <Typography variant="subtitle2">Profile photo</Typography>
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-          PNG, JPG or WEBP · max 2 MB
+          PNG, JPG or WEBP. Large photos are made smaller automatically.
         </Typography>
         {pending && (
           <Typography variant="caption" color="warning.main" sx={{ display: 'block', fontWeight: 600 }}>

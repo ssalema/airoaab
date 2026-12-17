@@ -1,20 +1,38 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { clearDrafts, readDraft, saveDraft } from '../lib/formDraft.js';
 import { newRequestId } from '../utils/requestId.js';
 
-/** A validated form that shows the server's field errors and is safe to send again after a lost connection. */
-export function useRequestForm({ schema, defaultValues, submit, onDone }) {
-  const form = useForm({ resolver: zodResolver(schema), defaultValues });
+/**
+ * Form with validation, server errors and safe retries.
+ * `draft` names the saved copy of the typed text.
+ */
+export function useRequestForm({ schema, defaultValues, draft, submit, onDone }) {
+  const [initial] = useState(() => readDraft(draft, defaultValues));
+  const form = useForm({ resolver: zodResolver(schema), defaultValues: initial });
   const [requestId] = useState(newRequestId);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState(0);
+  // Wait while a photo is being resized, or it would be left out.
+  const [reading, setReading] = useState(false);
+  // Stay busy after success, while the next page opens.
+  const [sent, setSent] = useState(false);
+
+  const { watch } = form;
+  useEffect(() => {
+    const subscription = watch((values) => saveDraft(draft, values));
+    return () => subscription.unsubscribe();
+  }, [watch, draft]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     setError('');
     setProgress(0);
     try {
-      onDone(await submit({ ...values, requestId }, setProgress));
+      const result = await submit({ ...values, requestId }, setProgress);
+      setSent(true);
+      clearDrafts(draft);
+      onDone(result);
     } catch (err) {
       const known = (err.fields ?? []).filter(({ field }) => field in defaultValues);
       known.forEach(({ field, message }, i) => form.setError(field, { message }, { shouldFocus: i === 0 }));
@@ -22,5 +40,5 @@ export function useRequestForm({ schema, defaultValues, submit, onDone }) {
     }
   });
 
-  return { form, onSubmit, error, progress, sending: form.formState.isSubmitting };
+  return { form, onSubmit, error, progress, reading, setReading, sending: sent || form.formState.isSubmitting };
 }

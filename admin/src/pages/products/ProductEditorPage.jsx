@@ -12,6 +12,7 @@ import { CATEGORIES, ROUTES } from '../../config/constants';
 import { useApiMutation } from '../../hooks/useApiMutation';
 import { useSavedRedirect } from '../../hooks/useSavedRedirect';
 import { applyServerErrors } from '../../utils/errors';
+import { newRequestId } from '../../utils/requestId';
 import { EditorCard, EditorFrame } from '../../components/common/EditorFrame';
 import { PageError } from '../../components/common/PageError';
 import { EditorPageSkeleton } from '../../components/common/Skeletons';
@@ -56,15 +57,20 @@ function ProductForm({ category, product, subCategories }) {
   const specs = useFieldArray({ control, name: 'specifications' });
   const [savedImages] = useState(() => toImages(product));
   const [images, setImages] = useState(savedImages);
+  const [reading, setReading] = useState(false);
+  // Lets the server refuse the save if the product changed meanwhile.
+  const [updatedAt] = useState(product?.updatedAt);
+  // Same id on every attempt, so a retry does not add it twice.
+  const [requestId] = useState(newRequestId);
   const [progress, setProgress] = useState(null);
   const { saved, leaveTo } = useSavedRedirect();
 
   const save = useApiMutation(
     (values) => {
       const files = images.filter((i) => i.file).map((i) => i.file);
-      const body = { ...values, subCategory: values.subCategory || null, imageOrder: images.map((i) => (i.file ? 'new' : i.publicId)) };
+      const body = { ...values, subCategory: values.subCategory || null, imageOrder: images.map((i) => (i.file ? 'new' : i.publicId)), updatedAt };
       setProgress(files.length ? 0 : null);
-      return product ? productApi.update(product._id, body, files, setProgress) : productApi.create({ ...body, category }, files, setProgress);
+      return product ? productApi.update(product._id, body, files, setProgress) : productApi.create({ ...body, category, requestId }, files, setProgress);
     },
     { onSuccess: () => leaveTo(backTo) },
   );
@@ -80,6 +86,7 @@ function ProductForm({ category, product, subCategories }) {
       onSubmit={submit}
       dirty={!saved && (isDirty || images !== savedImages)}
       saving={save.isPending}
+      reading={reading}
       progress={progress}
       saveLabel={product ? 'Save changes' : 'Add product'}
       backTo={backTo}
@@ -120,12 +127,12 @@ function ProductForm({ category, product, subCategories }) {
       side={
         <>
           <EditorCard title="Pictures">
-            <ProductImages value={images} onChange={setImages} disabled={save.isPending} error={errors.images} />
+            <ProductImages value={images} onChange={setImages} reading={reading} onReading={setReading} disabled={save.isPending} error={errors.images} />
             <TextField label="Picture description" {...field('imageAlt')} helperText={errors.imageAlt?.message ?? 'For search engines and screen readers. Uses the product name when empty.'} />
             {category === 'purifier' && <TextField label="Website icon" placeholder="fa-wind" {...field('icon')} helperText={errors.icon?.message ?? 'Font Awesome name, shown when there is no picture.'} />}
           </EditorCard>
-          <EditorCard title="Website">
-            <SwitchField control={control} name="isActive" label="Show on the website" hint="Turn off to hide this product without deleting it." />
+          <EditorCard title="Publishing">
+            <SwitchField control={control} name="isActive" label="Published" hint="Turn off to hide this product without deleting it." />
             <TextField label="Position in the list" {...field('sortOrder')} helperText={errors.sortOrder?.message ?? 'Lower numbers come first. Leave empty to add it at the end.'} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
           </EditorCard>
         </>
@@ -147,7 +154,7 @@ export default function ProductEditorPage() {
   const error = product.error ?? subCategories.error;
   if (error) {
     const retry = () => Promise.all([id && product.refetch(), hasSubCategories && subCategories.refetch()]);
-    return <PageError title="Product" error={error} onRetry={retry} backTo={ROUTES.products(category)} backLabel={`Back to ${name}`} />;
+    return <PageError title="Product" breadcrumbs={[{ label: name, to: ROUTES.products(category) }, { label: 'Product' }]} error={error} onRetry={retry} backTo={ROUTES.products(category)} backLabel={`Back to ${name}`} />;
   }
   if ((id && !product.data) || (hasSubCategories && !subCategories.data)) return <EditorPageSkeleton />;
   return <ProductForm category={category} product={product.data} subCategories={subCategories.data ?? []} />;

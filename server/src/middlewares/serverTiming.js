@@ -1,7 +1,4 @@
-/**
- * Adds `Server-Timing: app;dur=<ms>` (server time after the body arrived).
- * The panel uses it to tell a slow connection from a slow server.
- */
+/** Sends the server's time in a header, so the panel can tell a slow connection from a slow server. */
 export function serverTiming(_req, res, next) {
   const start = process.hrtime.bigint();
   const { writeHead } = res;

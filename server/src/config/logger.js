@@ -27,10 +27,9 @@ export const logger = winston.createLogger({
   level: env.isProduction ? 'http' : 'debug',
   format: combine(timestamp(), errors({ stack: true }), json()),
   transports,
-  silent: env.NODE_ENV === 'test',
 });
 
-/** Stream used by morgan so HTTP logs flow through winston. */
+/** Sends morgan's HTTP logs to winston. */
 export const httpLogStream = {
   write: (message) => logger.http(message.trim()),
 };

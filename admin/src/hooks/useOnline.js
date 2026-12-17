@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 
-/** Whether the device reports a network connection, updated live. */
 export function useOnline() {
   const [online, setOnline] = useState(() => navigator.onLine);
   useEffect(() => {

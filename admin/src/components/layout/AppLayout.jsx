@@ -4,7 +4,6 @@ import { Box, Drawer, useMediaQuery, useTheme } from '@mui/material';
 import { fullViewportHeight } from '../../theme/theme';
 import { Sidebar, SIDEBAR_WIDTH } from './Sidebar';
 import { Topbar } from './Topbar';
-import { NetworkStatus } from '../common/NetworkStatus';
 import { preloadAllPages } from '../../routePages';
 
 export function AppLayout() {
@@ -14,13 +13,12 @@ export function AppLayout() {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
 
-  // Scroll to top on a new page. Keyed on pathname only, so filter/page changes
-  // (search params) keep the scroll; Back/Forward is left to the browser.
+  // Scroll to top on a new page, but not when only filters change.
   useLayoutEffect(() => {
     if (navigationType !== 'POP') window.scrollTo(0, 0);
   }, [pathname]);
 
-  // Signed in: fetch the other pages' code in the background, so moving between them is instant.
+  // Download the other pages in the background.
   useEffect(() => {
     preloadAllPages();
   }, []);
@@ -59,7 +57,7 @@ export function AppLayout() {
             width: '100%',
             mx: 'auto',
             pt: { xs: 2, sm: 2.5 },
-            // Landscape phones inset the sides; the home indicator eats the bottom.
+            // Leaves room for phone notches and the home bar.
             pl: { xs: 'calc(16px + var(--safe-left))', sm: 'calc(24px + var(--safe-left))', lg: 'calc(32px + var(--safe-left))' },
             pr: { xs: 'calc(16px + var(--safe-right))', sm: 'calc(24px + var(--safe-right))', lg: 'calc(32px + var(--safe-right))' },
             pb: { xs: 'calc(16px + var(--safe-bottom))', sm: 'calc(24px + var(--safe-bottom))' },
@@ -68,7 +66,6 @@ export function AppLayout() {
           <Outlet />
         </Box>
       </Box>
-      <NetworkStatus />
     </Box>
   );
 }

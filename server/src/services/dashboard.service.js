@@ -11,7 +11,7 @@ import { zonedMidnight } from '../utils/timezone.js';
 const MODELS = { registrations: ProductRegistration, installations: InstallationRequest, services: ServiceRequest, enquiries: ContactEnquiry, updates: CustomerUpdateRequest };
 const MONTHS = 6;
 
-/** First day and "YYYY-MM" key of the last six months, oldest first. */
+/** First day and "YYYY-MM" key of the last six months. */
 function recentMonths(now = new Date()) {
   const [year, month] = new Intl.DateTimeFormat('en-CA', { timeZone: env.APP_TIMEZONE, year: 'numeric', month: '2-digit' }).format(now).split('-').map(Number);
   return Array.from({ length: MONTHS }, (_, i) => {
@@ -22,10 +22,11 @@ function recentMonths(now = new Date()) {
 
 export async function getDashboard() {
   const months = recentMonths();
-  const summaries = await Promise.all(
+  const summarise = Promise.all(
     Object.entries(MODELS).map(async ([type, Model]) => {
       const [total, pending, monthly] = await Promise.all([
-        Model.countDocuments(),
+        // Fast count from the collection's metadata.
+        Model.estimatedDocumentCount(),
         Model.countDocuments({ status: { $in: INBOX[type].open } }),
         Model.aggregate([
           { $match: { createdAt: { $gte: months[0].from } } },
@@ -35,7 +36,8 @@ export async function getDashboard() {
       return { type, total, pending, monthly: new Map(monthly.map((m) => [m._id, m.count])) };
     }),
   );
-  const activities = await ActivityLog.find().select('-ip').sort({ createdAt: -1, _id: -1 }).limit(10).lean();
+  const latest = ActivityLog.find({ action: { $ne: 'auth.login' } }).select('-ip').sort({ createdAt: -1, _id: -1 }).limit(10).lean();
+  const [summaries, activities] = await Promise.all([summarise, latest]);
 
   const pick = (field) => Object.fromEntries(summaries.map((s) => [s.type, s[field]]));
   const pending = pick('pending');

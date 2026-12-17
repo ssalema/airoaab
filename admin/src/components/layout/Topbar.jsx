@@ -22,7 +22,7 @@ export function Topbar({ onMenuClick, showMenuButton }) {
   const [anchor, setAnchor] = useState(null);
   const [signingOut, setSigningOut] = useState(false);
 
-  // The menu stays open with a spinner until the server confirms, so a slow sign-out is visible.
+  // The menu stays open with a spinner until sign-out is confirmed.
   const handleLogout = async () => {
     setSigningOut(true);
     try {
@@ -64,7 +64,7 @@ export function Topbar({ onMenuClick, showMenuButton }) {
         )}
 
         <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-          {/* Short form on phones so the full date fits beside the menu and avatar. */}
+          {/* Short date on phones. */}
           <Typography variant="body2" color="text.secondary" noWrap sx={{ display: { xs: 'none', sm: 'block' } }}>
             {now().format('dddd, DD MMMM YYYY')}
           </Typography>

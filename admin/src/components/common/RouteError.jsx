@@ -8,7 +8,6 @@ import { alpha } from '@mui/material/styles';
 import { isRouteErrorResponse, useRouteError } from 'react-router';
 import { fullViewportHeight, iconStroke, radius } from '../../theme/theme';
 
-// Human-readable summary of whatever the router caught (thrown Error, Response, or value).
 function describeError(error) {
   if (!error) return '';
   if (isRouteErrorResponse(error)) {
@@ -20,7 +19,7 @@ function describeError(error) {
   return error.message ?? JSON.stringify(error);
 }
 
-/** For a page file that failed to download: whether the internet was at fault (slow | noInternet), once checked. */
+/** Checks whether the internet caused a failed page download. */
 function useInternetFault(isChunkError) {
   const [fault, setFault] = useState(null);
   useEffect(() => {
@@ -41,7 +40,7 @@ function useInternetFault(isChunkError) {
 
 export function RouteError({ inline = false }) {
   const error = useRouteError();
-  // A failed lazy chunk means a dropped connection or a new deployment; a reload fixes both.
+  // Caused by a dropped connection or a new deployment. A reload fixes both.
   const isChunkError = Boolean(getNetworkIssue(error));
   const offline = !useOnline();
   const internetFault = useInternetFault(isChunkError && !offline);
@@ -67,7 +66,7 @@ export function RouteError({ inline = false }) {
   return (
     <Box
       sx={{
-        // Inline errors fill the layout's content area, not the whole viewport.
+        // Inline errors fill only the content area.
         ...(inline ? { minHeight: 360 } : fullViewportHeight),
         display: 'grid',
         placeItems: 'center',

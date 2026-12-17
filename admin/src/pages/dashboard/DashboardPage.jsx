@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Box, Card, Chip, Typography } from '@mui/material';
-import { ClipboardCheck, Clock, MessageSquareText, Settings2, UserPen, Wrench } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { dashboardApi } from '../../api/services';
 import { queryKeys } from '../../api/queryKeys';
 import { INBOX, ROUTES } from '../../config/constants';
+import { INBOX_ICONS } from '../../config/inboxIcons';
 import { appWall } from '../../utils/appTime';
 import { getErrorMessage } from '../../utils/errors';
 import { formatDateTime, formatNumber, formatRelativeTime } from '../../utils/format';
@@ -11,14 +12,13 @@ import { BarChart, ChartCard, ChartLegend } from '../../components/charts/Charts
 import { ListCard } from '../../components/common/ListCard';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatCard, StatGrid } from '../../components/common/StatCard';
-import { ErrorState } from '../../components/common/TableStates';
+import { ErrorState, RefreshWarning } from '../../components/common/TableStates';
 
-const ICONS = { registrations: ClipboardCheck, installations: Settings2, services: Wrench, enquiries: MessageSquareText, updates: UserPen };
 const TYPES = Object.keys(INBOX);
 const SERIES = TYPES.map((key) => ({ key, label: INBOX[key].tab, color: `chart.${key}` }));
 const CHART_HEIGHT = 260;
 
-/** Page of the item an activity is about, when it still exists and has one. */
+/** Link to the item of an activity, if it still exists. */
 function activityLink({ entity, entityId, action }) {
   if (!entityId || action.endsWith('.delete')) return undefined;
   if (INBOX[entity]) return ROUTES.inboxRecord(entity, entityId);
@@ -57,11 +57,12 @@ export default function DashboardPage() {
     <>
       <PageHeader title="Dashboard" subtitle="Submissions from the website and what still needs attention." />
 
+      {isError && <RefreshWarning error={error} onRetry={refetch} sx={{ mb: 2 }} />}
       <StatGrid columns={6}>
         {TYPES.map((type) => (
-          <StatCard key={type} label={INBOX[type].short} value={formatNumber(data?.totals[type])} icon={ICONS[type]} loading={isLoading} helper="Total received" />
+          <StatCard key={type} label={INBOX[type].short} value={formatNumber(data?.totals[type])} icon={INBOX_ICONS[type]} loading={isLoading} helper="Total received" />
         ))}
-        <StatCard label="Pending" value={formatNumber(data?.pending.total)} icon={Clock} tone="warning" loading={isLoading} helper="Not finished yet" />
+        <StatCard label="Open" value={formatNumber(data?.pending.total)} icon={Clock} tone="warning" loading={isLoading} helper="Not finished yet" />
       </StatGrid>
 
       <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'minmax(0,1.7fr) minmax(0,1fr)' }, mb: 2 }}>
@@ -80,13 +81,13 @@ export default function DashboardPage() {
           }
         />
         <ListCard
-          title="Pending by type"
-          subtitle="Open requests waiting for action"
+          title="Open by type"
+          subtitle="Waiting for action or not finished yet"
           loading={isLoading}
           skeletonRows={5}
           rows={TYPES.map((type) => {
             const count = data?.pending[type] ?? 0;
-            return { key: type, to: ROUTES.inbox(type), primary: INBOX[type].tab, end: <Chip size="small" label={formatNumber(count)} color={count ? 'warning' : 'default'} /> };
+            return { key: type, to: ROUTES.inboxOpen(type), primary: INBOX[type].tab, end: <Chip size="small" label={formatNumber(count)} color={count ? 'warning' : 'default'} /> };
           })}
         />
       </Box>

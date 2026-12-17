@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { SITE_DEFAULTS } from '../config/site.js';
 import { api } from '../lib/api.js';
 
-/** Business details from the admin Settings; the built-in ones show until they load. */
+/** Business details from Settings, with defaults until they load. */
 export function useSite() {
   const { data } = useQuery({ queryKey: ['site'], queryFn: api.site });
   return data ?? SITE_DEFAULTS;

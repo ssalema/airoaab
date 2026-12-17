@@ -8,7 +8,7 @@ export const username = z
   .max(50, 'Username is too long')
   .regex(/^[a-z0-9._@-]+$/, 'Use letters, numbers, dots, hyphens or underscores only');
 
-/** The same three rules the Settings page shows. bcrypt reads only the first 72 bytes. */
+/** Same rules as the Settings page. bcrypt reads only the first 72 bytes. */
 export const password = z
   .string({ error: 'Password is required' })
   .min(8, 'At least 8 characters')

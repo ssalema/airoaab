@@ -1,7 +1,7 @@
 const MAX_SIDE = 2000;
 const SKIP_BELOW = 1024 * 1024;
 
-/** Makes large phone photos smaller before upload, so they go through on slow connections. */
+/** Makes large photos smaller, for faster uploads. */
 export async function shrinkImage(file) {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < SKIP_BELOW) return file;
   try {

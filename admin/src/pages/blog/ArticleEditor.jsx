@@ -3,7 +3,7 @@ import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Box, Button, Dialog, DialogContent, DialogTitle, Divider, TextField, ToggleButton, Tooltip, Typography } from '@mui/material';
 import { Bold, Heading2, Heading3, Italic, Link2, List, ListOrdered, Quote, Redo2, Strikethrough, Underline, Undo2 } from 'lucide-react';
-import { radius } from '../../theme/theme';
+import { headingFamily, radius, TOUCH, touchTarget } from '../../theme/theme';
 import { DialogCloseButton } from '../../components/common/DialogCloseButton';
 
 const TOOLS = [
@@ -20,13 +20,24 @@ const TOOLS = [
   { label: 'Quote', Icon: Quote, on: ['blockquote'], run: (c) => c.toggleBlockquote() },
 ];
 
-const toolStyle = { border: 0, width: 34, height: 34, borderRadius: `${radius.md} !important` };
+/** Matches the website's article page. */
+const articleStyle = {
+  '& .article-text': { minHeight: 320, p: 2, outline: 'none', lineHeight: 1.7, overflowWrap: 'anywhere' },
+  '& .article-text :is(h2, h3, h4)': { fontFamily: headingFamily, color: 'primary.dark', lineHeight: 1.3, m: '1.2em 0 0.5em' },
+  '& .article-text p': { m: '0 0 1em' },
+  '& .article-text :is(ul, ol)': { pl: '1.5em', m: '0 0 1em' },
+  '& .article-text blockquote': { m: '0 0 1em', pl: '1em', borderLeft: '4px solid', borderColor: 'primary.light', color: 'text.secondary' },
+  '& .article-text a': { color: 'primary.main', textDecoration: 'underline' },
+  '& .article-text > :first-of-type:first-child': { mt: 0 },
+};
+
+const toolStyle = { border: 0, width: 34, height: 34, borderRadius: `${radius.md} !important`, [TOUCH]: touchTarget };
 
 function Tool({ label, selected = false, disabled, onClick, children }) {
   return (
     <Tooltip title={label}>
       <span>
-        {/* Keeps the text selection while a button is pressed. */}
+        {/* Keeps the text selected when a button is pressed. */}
         <ToggleButton value={label} size="small" aria-label={label} selected={selected} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={onClick} sx={toolStyle}>
           {children}
         </ToggleButton>
@@ -47,7 +58,7 @@ function LinkDialog({ open, current, onSave, onClose }) {
   const save = () => {
     const text = url.trim();
     if (!text) return onSave('');
-    // "example.com" means the website; "/contact" is a page of this site.
+    // Add https:// unless it is a full address or a page of this site.
     const address = /^(https?:\/\/|mailto:|tel:|\/)/i.test(text) ? text : `https://${text}`;
     if (!/^(https?:\/\/[^\s.]+\.\S+|mailto:\S+|tel:\S+|\/\S*)$/i.test(address)) return setError('Enter a web address, such as https://example.com');
     return onSave(address);
@@ -81,12 +92,12 @@ function LinkDialog({ open, current, onSave, onClose }) {
   );
 }
 
-/** Formatted text of an article. `value` is only read once; `onChange` gets HTML, empty when there is no text. */
+/** `value` is read only once. `onChange` gets HTML, or an empty string. */
 export default function ArticleEditor({ value, onChange, disabled, error }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const editor = useEditor({
     extensions: [
-      // Only formatting the server keeps and the website styles.
+      // Only formatting that the server keeps.
       StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, defaultProtocol: 'https' } }),
     ],
     content: value,
@@ -118,11 +129,11 @@ export default function ArticleEditor({ value, onChange, disabled, error }) {
 
   return (
     <div>
-      <Box sx={{ border: 1, borderColor: error ? 'error.main' : 'divider', borderRadius: radius.md, '&:focus-within': { borderColor: 'primary.main' } }}>
+      <Box sx={{ border: 1, borderColor: error ? 'error.main' : 'outline.main', borderRadius: radius.md, '&:focus-within': { borderColor: 'primary.main' }, ...articleStyle }}>
         <Box
           role="toolbar"
           aria-label="Formatting"
-          sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.25, p: 0.5, borderBottom: 1, borderColor: 'divider', bgcolor: 'surface.subtle', borderRadius: `${radius.md} ${radius.md} 0 0`, position: 'sticky', top: { xs: 60, sm: 64 }, zIndex: 2 }}
+          sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.25, p: 0.5, borderBottom: 1, borderColor: 'divider', bgcolor: 'surface.subtle', borderRadius: `${radius.md} ${radius.md} 0 0`, position: 'sticky', top: { xs: 'calc(60px + var(--safe-top))', sm: 'calc(64px + var(--safe-top))' }, zIndex: 2 }}
         >
           {TOOLS.map((t, i) =>
             t ? (

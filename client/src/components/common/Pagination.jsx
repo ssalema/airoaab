@@ -1,4 +1,4 @@
-/** Page numbers around the current one, e.g. 1 … 4 5 6 … 20 (null marks a gap). */
+/** e.g. 1 … 4 5 6 … 20 (null is a gap) */
 function pageNumbers(page, total) {
   const wanted = [...new Set([1, page - 1, page, page + 1, total])].filter((n) => n >= 1 && n <= total);
   return wanted.flatMap((n, i) => (i && n - wanted[i - 1] > 1 ? [null, n] : [n]));

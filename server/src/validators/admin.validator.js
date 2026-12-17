@@ -1,12 +1,15 @@
 import { z } from 'zod';
-import { CATEGORY_SEED, FY_FORMATS, INBOX, NUMBERING } from '../constants/index.js';
+import { FY_FORMATS, INBOX, NUMBERING, PRODUCT_CATEGORIES } from '../constants/index.js';
 import {
   calendarDate, idParam, listQuery, objectId, optionalCalendarDate, optionalEmail, optionalFilter, optionalMobile, optionalObjectId,
-  optionalString, queryDate, queryFlag, requiredString,
+  optionalString, queryDate, queryFlag, requestId, requiredString,
 } from './common.js';
 
-const categorySlug = z.enum(CATEGORY_SEED.map((c) => c.slug), { error: 'Unknown product category' });
+const categorySlug = z.enum(PRODUCT_CATEGORIES.map((c) => c.slug), { error: 'Unknown product category' });
 const sortOrder = z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.number().int().min(0).max(9999).optional());
+
+/** When the form loaded the item. The save is refused if it changed since. */
+const updatedAt = z.coerce.date({ error: 'Invalid date' }).optional();
 
 export { idParam };
 export const slugParam = z.object({ slug: categorySlug });
@@ -29,16 +32,18 @@ export const productSchema = z.object({
     .default([]),
   isActive: z.boolean().default(true),
   sortOrder,
-  /** Kept image ids and "new" for each uploaded file, in display order. */
+  /** Kept image ids and "new" for each upload, in order. */
   imageOrder: z.array(z.string().max(300)).max(12).default([]),
+  updatedAt,
 });
-export const createProductSchema = productSchema.extend({ category: categorySlug });
+export const createProductSchema = productSchema.extend({ category: categorySlug, requestId });
 export const activeSchema = z.object({ isActive: z.boolean() });
 export const subCategorySchema = z.object({
   name: requiredString('Category name', 80),
   description: optionalString('Description', 500),
   isActive: z.boolean().default(true),
   sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
+  updatedAt,
 });
 
 /* portfolio and blog */
@@ -57,6 +62,7 @@ export const portfolioSchema = z.object({
   categories: names(10, 60).refine((v) => v.length, 'Select at least one category'),
   isPublished: z.boolean().default(false),
   sortOrder,
+  updatedAt,
 });
 export const blogSchema = z.object({
   title: requiredString('Title', 200),
@@ -68,7 +74,11 @@ export const blogSchema = z.object({
   isFeatured: z.boolean().default(false),
   isPublished: z.boolean().default(false),
   publishedAt: optionalCalendarDate('Publish date'),
+  updatedAt,
 });
+
+export const createPortfolioSchema = portfolioSchema.extend({ requestId });
+export const createBlogSchema = blogSchema.extend({ requestId });
 
 /* inbox */
 export const inboxParam = z.object({ type: z.enum(Object.keys(INBOX), { error: 'Unknown inbox section' }) });
@@ -80,11 +90,11 @@ export const inboxListQuery = listQuery(['createdAt', 'number', 'name', 'status'
 export const statusSchema = z.object({
   status: z.string({ error: 'Select a status' }).min(1, 'Select a status').max(30),
   note: optionalString('Note', 500),
-  // Left out: keep the date. Empty: clear it.
-  scheduledDate: z.preprocess((v) => (v === '' ? null : v), calendarDate('Scheduled date').nullish()),
+  // Missing: keep the date. Empty: clear it.
+  scheduledDate: z.preprocess((v) => (v === '' ? null : v), calendarDate('Visit date').nullish()),
   notify: z.boolean().default(false),
 });
-export const remarkSchema = z.object({ text: requiredString('Remark', 1000) });
+export const remarkSchema = z.object({ text: requiredString('Remark', 1000), requestId });
 
 /* settings */
 const warrantyMonths = z.coerce.number({ error: 'Enter the number of months' }).int('Enter whole months').min(1, 'Between 1 and 240').max(240, 'Between 1 and 240');
@@ -114,7 +124,7 @@ const settingsFields = {
   address: optionalString('Address', 500),
   mapEmbedUrl: z.preprocess(
     trimmed,
-    z.string().max(2000).refine((v) => !v || /^https:\/\/(www\.)?google\.[a-z.]+\/maps\/embed\?/.test(v), 'Paste the "Embed a map" link from Google Maps'),
+    z.string().max(2000).refine((v) => !v || /^https:\/\/www\.google\.com\/maps\/embed\?/.test(v), 'Paste the "Embed a map" link from Google Maps'),
   ),
   instagram: socialLink('Instagram', 'instagram.com'),
   twitter: socialLink('X (Twitter)', 'x.com', 'twitter.com'),
@@ -122,7 +132,7 @@ const settingsFields = {
   facebook: socialLink('Facebook', 'facebook.com', 'fb.com'),
   linkedin: socialLink('LinkedIn', 'linkedin.com'),
 };
-/** Each settings card saves only its own fields: what is not sent stays as it is. */
+/** Fields that are not sent stay unchanged. */
 export const settingsSchema = z.looseObject({}).transform((body, ctx) => {
   const result = {};
   for (const [field, schema] of Object.entries(settingsFields)) {

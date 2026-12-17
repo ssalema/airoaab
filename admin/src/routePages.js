@@ -1,4 +1,4 @@
-// Each page is its own file, downloaded when needed.
+// Each page is downloaded when needed.
 export const pages = {
   login: () => import('./pages/auth/LoginPage'),
   dashboard: () => import('./pages/dashboard/DashboardPage'),
@@ -30,10 +30,10 @@ const PRELOADS = [
   [/^\/settings\/?$/, pages.settings],
 ];
 
-/** Sidebar and top bar. Separate, so the login page never downloads them. */
+/** Separate, so the login page does not download it. */
 export const loadAppLayout = () => import('./components/layout/AppLayout').then((m) => ({ default: m.AppLayout }));
 
-// A failed preload is ignored: the page itself loads again and reports the error.
+// Ignore errors: the page itself loads again and reports them.
 const quietly = (load) => load().catch(() => {});
 
 function whenIdle(run) {
@@ -41,7 +41,7 @@ function whenIdle(run) {
   else setTimeout(run, 2000);
 }
 
-/** Downloads the opened page while the session is being restored. */
+/** Downloads the opened page while the session is restored. */
 export function preloadRoute(pathname) {
   const match = PRELOADS.find(([pattern]) => pattern.test(pathname));
   if (match) quietly(match[1]);
@@ -49,5 +49,5 @@ export function preloadRoute(pathname) {
   else quietly(loadAppLayout);
 }
 
-/** Once signed in and idle, downloads the other pages so opening them is instant. */
+/** Downloads the other pages when the browser is idle. */
 export const preloadAllPages = () => whenIdle(() => Object.entries(pages).forEach(([name, load]) => name !== 'login' && quietly(load)));

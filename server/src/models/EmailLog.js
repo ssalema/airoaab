@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-/** Every email to a customer: the outbox the sender works from, and the delivery record. */
+/** Every customer email: both the sending queue and the history. */
 const emailLogSchema = new mongoose.Schema(
   {
     to: { type: String, required: true },
@@ -8,11 +8,10 @@ const emailLogSchema = new mongoose.Schema(
     template: { type: String, required: true },
     html: { type: String, required: true },
     text: { type: String, default: '' },
-    /** Record the email is about. */
     entity: { type: String, default: '' },
     entityId: { type: mongoose.Schema.Types.ObjectId, default: null },
     reference: { type: String, default: '' },
-    // queued → sending → sent, or back to queued for another try, then failed.
+    // queued → sending → sent, or failed after several tries.
     status: { type: String, enum: ['queued', 'sending', 'sent', 'failed'], default: 'queued' },
     attempts: { type: Number, default: 0 },
     nextAttemptAt: { type: Date, default: Date.now },

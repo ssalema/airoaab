@@ -18,7 +18,7 @@ export const requiredString = (label, max, min = 1) =>
 
 export const optionalString = (label, max) => z.preprocess((v) => v ?? '', z.string().trim().max(max, `${label} is too long`));
 
-/** "+91 98765 43210" or "098765 43210" becomes the 10 local digits. */
+/** "+91 98765 43210" or "098765 43210" becomes 10 digits. */
 const localPhone = (value) => {
   const digits = String(value ?? '').replace(/\D/g, '');
   if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
@@ -33,7 +33,7 @@ const emailText = z.string({ error: 'Email address is required' }).trim().toLowe
 export const requiredEmail = emailText.min(1, 'Email address is required').email(EMAIL_MESSAGE);
 export const optionalEmail = z.preprocess((v) => v ?? '', z.union([z.literal(''), emailText.email(EMAIL_MESSAGE)], { error: EMAIL_MESSAGE }));
 
-/** Calendar date "YYYY-MM-DD", read as midnight in the business timezone. */
+/** "YYYY-MM-DD", read as midnight in the business timezone. */
 export const calendarDate = (label) => {
   const invalid = `Enter a valid ${label.toLowerCase()}`;
   return z
@@ -48,10 +48,10 @@ export const calendarDate = (label) => {
 };
 export const optionalCalendarDate = (label) => z.preprocess((v) => v || null, calendarDate(label).nullable());
 
-/** Same key on a retried submission returns the record already saved. */
+/** A repeated submit with the same id returns the saved record. */
 export const requestId = z.preprocess(emptyToUndefined, z.uuid('Invalid request id').optional());
 
-/** Standard list query: page, limit, search, sort, order, plus the list's own filters. */
+/** page, limit, search, sort, order, plus the list's own filters. */
 export const listQuery = (sortFields, { sort = sortFields[0], order = 'desc', limit = PAGINATION.DEFAULT_LIMIT, filters = {} } = {}) =>
   z.object({
     page: z.coerce.number().int().min(1).max(100_000).default(PAGINATION.DEFAULT_PAGE),

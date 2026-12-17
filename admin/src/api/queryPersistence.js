@@ -1,26 +1,25 @@
 import { defaultShouldDehydrateQuery, dehydrate, hydrate } from '@tanstack/react-query';
 
-// Saves the query cache in sessionStorage so a reload shows the last data at once.
-// Cleared on sign-out; dropped if from an older build or older than MAX_AGE_MS.
+// Keeps the query cache in sessionStorage, so a reload shows the last data at once.
 const STORAGE_KEY = 'ab-admin.queryCache';
 const MAX_AGE_MS = 12 * 60 * 60 * 1000;
 const SAVE_DELAY_MS = 1000;
-// Keep only the latest queries: each page/filter adds one, and saving runs on the main thread.
+// Keep only the latest queries, so saving stays fast.
 const MAX_PERSISTED_QUERIES = 30;
 
-// Not saved: public settings have their own copy, and record details hold file links that expire.
+// Skip settings (saved elsewhere) and single records, which must always be fresh.
 const shouldPersist = (query) =>
-  defaultShouldDehydrateQuery(query) && query.queryKey[0] !== 'site' && !(query.queryKey[0] === 'inbox' && query.queryKey[1] === 'detail');
+  defaultShouldDehydrateQuery(query) && query.queryKey[0] !== 'site' && query.queryKey[1] !== 'detail';
 
 export function clearPersistedQueries() {
   try {
     sessionStorage.removeItem(STORAGE_KEY);
   } catch {
-    // Storage unavailable: nothing was persisted.
+    // Storage unavailable.
   }
 }
 
-/** Loads the saved cache into `queryClient`. Everything restored is marked stale, so it refetches on use. */
+/** Loads the saved cache, marked stale so it refetches on use. */
 export function restoreQueryCache(queryClient) {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
@@ -33,12 +32,12 @@ export function restoreQueryCache(queryClient) {
     hydrate(queryClient, state);
     queryClient.invalidateQueries({ refetchType: 'none' });
   } catch {
-    // Corrupt or unreadable: start with an empty cache.
+    // Unreadable: start with an empty cache.
     clearPersistedQueries();
   }
 }
 
-/** Saves the cache (debounced) whenever it changes, and once more when the page is hidden. */
+/** Saves the cache when it changes and when the page is hidden. */
 export function persistQueryCache(queryClient) {
   let timer = null;
   const save = () => {
@@ -57,7 +56,7 @@ export function persistQueryCache(queryClient) {
       const state = dehydrate(queryClient, { shouldDehydrateQuery: (q) => recent.has(q.queryHash) });
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ build: __APP_BUILD__, savedAt: Date.now(), state }));
     } catch {
-      // Quota exceeded or storage blocked: the app works the same, reloads are just not instant.
+      // Storage full or blocked: continue without saving.
     }
   };
 

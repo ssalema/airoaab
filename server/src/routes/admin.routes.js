@@ -9,7 +9,7 @@ import { MAX_PRODUCT_IMAGES } from '../services/catalog.service.js';
 import * as v from '../validators/admin.validator.js';
 
 const router = Router();
-// Every route below needs the signed-in admin.
+// All routes below need a signed-in admin.
 router.use(authenticate, writeLimiter, (_req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
@@ -20,7 +20,6 @@ const byId = validate({ params: v.idParam });
 router.get('/dashboard', c.dashboard);
 
 /* categories and products */
-router.get('/categories', c.categories.list);
 router.get('/categories/:slug/sub', validate({ params: v.slugParam }), c.categories.listSub);
 router.post('/categories/:slug/sub', validate({ params: v.slugParam, body: v.subCategorySchema }), c.categories.createSub);
 router.put('/sub-categories/:id', validate({ params: v.idParam, body: v.subCategorySchema }), c.categories.updateSub);
@@ -35,15 +34,15 @@ router.patch('/products/:id/active', validate({ params: v.idParam, body: v.activ
 router.delete('/products/:id', byId, c.products.remove);
 
 /* portfolio and blog */
-for (const [kind, query, body] of [
-  ['portfolio', v.portfolioListQuery, v.portfolioSchema],
-  ['blog', v.blogListQuery, v.blogSchema],
+for (const [kind, query, createBody, body] of [
+  ['portfolio', v.portfolioListQuery, v.createPortfolioSchema, v.portfolioSchema],
+  ['blog', v.blogListQuery, v.createBlogSchema, v.blogSchema],
 ]) {
   const h = c.contentHandlers(kind);
   const image = formData('image', UPLOADS.image);
   router.get(`/${kind}`, validate({ query }), h.list);
   router.get(`/${kind}/options`, h.options);
-  router.post(`/${kind}`, ...image, validate({ body }), h.create);
+  router.post(`/${kind}`, ...image, validate({ body: createBody }), h.create);
   router.get(`/${kind}/:id`, byId, h.get);
   router.put(`/${kind}/:id`, byId, ...image, validate({ body }), h.update);
   router.patch(`/${kind}/:id/published`, validate({ params: v.idParam, body: v.publishedSchema }), h.setPublished);

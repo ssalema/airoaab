@@ -1,43 +1,47 @@
 import { createTheme, alpha } from '@mui/material/styles';
 
-/** Same colours as the website: blue for actions, dark slate for structure, green for highlights. */
+/** Same colours as the website. */
 export const brand = {
-  main: '#1873B3', // the website's blue, one step darker so white text on it is readable
-  dark: '#2C3E50', // sidebar and login panel; the website's heading colour
+  main: '#1873B3', // website blue, slightly darker for readable white text
+  dark: '#2C3E50', // sidebar and login panel
   light: '#2196F3',
-  accent: '#388E3C', // green from the logo
+  accent: '#388E3C', // logo green
   accentDark: '#2E7D32',
   accentLight: '#81C784',
   ink: '#22303D',
 };
 
-/** Radius scale. Use these strings in `sx`; bare numbers are multiplied by shape.borderRadius. */
+/** Radius scale. Use as strings in `sx`; MUI multiplies plain numbers. */
 export const radius = {
-  xs: '3px', // tiny swatches (chart legend keys)
-  sm: '6px', // chips, small badges
-  md: '8px', // buttons, inputs, icon buttons, inner boxes
-  lg: '10px', // nav items, icon badges, segmented controls
-  xl: '14px', // cards, paper
+  xs: '3px', // chart legend keys
+  sm: '6px', // chips, badges
+  md: '8px', // buttons, inputs
+  lg: '10px', // nav items, icon badges
+  xl: '14px', // cards
   xxl: '16px', // dialogs
   pill: '999px',
   round: '50%',
 };
 
-/** Control heights: `md` lines up with small text fields and buttons, `sm` is for tables and footers. */
+/** Control heights: `md` for forms, `sm` for tables. */
 export const control = { sm: 34, md: 40 };
 
-/** Avatar sizes. `sm` is the initials/photo avatar in table rows and the top bar. Spread into `sx`, then set bgcolor. */
+/** Touch screens need larger targets. */
+export const TOUCH = '@media (pointer: coarse)';
+export const touchTarget = { minWidth: 40, minHeight: 40 };
+
+/** Avatar sizes. Spread into `sx`. */
 export const avatarSize = {
   sm: { width: control.sm, height: control.sm, fontSize: 14, fontWeight: 700 },
 };
 
-/** Icon stroke widths: `badge` for 22–26px icons in tinted shapes, `hero` for 28px+ icons. */
+/** Icon stroke widths: `badge` for 22–26px icons, `hero` for 28px and up. */
 export const iconStroke = { badge: 1.75, hero: 1.5 };
 
-/** Card inner padding (content cards, toolbars above tables). */
+/** Card padding. */
 export const cardPadding = { xs: 1.75, sm: 2 };
 
-/** Foregrounds and fills on the dark brand surfaces (sidebar, login panel). */
+/** Colours on dark surfaces (sidebar, login panel). */
 export const onBrand = {
   text: '#FFFFFF',
   textStrong: alpha('#FFFFFF', 0.9),
@@ -50,28 +54,29 @@ export const onBrand = {
   selectedHover: alpha('#FFFFFF', 0.18),
 };
 
-/** Mobile 100vh includes the collapsing address bar; dvh tracks the visible area instead. */
+/** dvh excludes the mobile address bar; vh does not. */
 export const fullViewportHeight = {
   minHeight: '100vh',
   '@supports (min-height: 100dvh)': { minHeight: '100dvh' },
 };
 
-/** Shadows used outside MUI's elevation scale. */
+/** Shadows outside MUI's scale. */
 export const shadow = {
   floating: '0 8px 24px rgba(44, 62, 80, 0.14)',
   page: '0 1px 3px rgba(44, 62, 80, 0.08), 0 8px 24px rgba(44, 62, 80, 0.08)',
 };
 
 const fontFamily = '"Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-const headingFamily = '"Poppins", "Open Sans", system-ui, sans-serif';
+export const headingFamily = '"Poppins", "Open Sans", system-ui, sans-serif';
 
-// Weights in use: 400 regular, 500 medium, 600 semibold, 700 bold.
+// Weights: 400 regular, 500 medium, 600 semibold, 700 bold.
 export const theme = createTheme({
   palette: {
     mode: 'light',
     primary: { main: brand.main, dark: brand.dark, light: brand.light, contrastText: '#FFFFFF' },
-    secondary: { main: brand.accent, dark: brand.accentDark, light: brand.accentLight, contrastText: '#FFFFFF' },
-    // Status colours pass WCAG AA both as text and as chips with white text.
+    // Darker green, readable as small text on white.
+    secondary: { main: brand.accentDark, dark: '#1B5E20', light: brand.accentLight, contrastText: '#FFFFFF' },
+    // Status colours pass WCAG AA contrast.
     success: { main: '#2E7D32' },
     warning: { main: '#9D620B' },
     error: { main: '#C8372D' },
@@ -79,9 +84,11 @@ export const theme = createTheme({
     background: { default: '#F4F7FA', paper: '#FFFFFF' },
     text: { primary: brand.ink, secondary: '#5A6878' },
     divider: '#E2E8EF',
-    /** Neutral fills: subtle (table heads), muted (read-only fields), strong (selected hover). */
+    /** Input borders, at least 3:1 contrast. */
+    outline: { main: '#7F8C9C' },
+    /** Neutral fills: table heads, read-only fields, selected hover. */
     surface: { subtle: '#F7F9FC', muted: '#EEF2F7', strong: '#E3E9F1' },
-    /** Chart series, checked for colour-blind separation. Fixed order: one colour per inbox type. */
+    /** Colour-blind safe. One colour per inbox type. */
     chart: { registrations: '#1A7BBD', installations: '#E8833A', services: '#7A58C1', enquiries: '#3E9B4F', updates: '#455468', grid: '#E6ECF2' },
     overlay: { scrim: alpha(brand.ink, 0.5), toolbar: alpha(brand.ink, 0.85) },
   },
@@ -108,7 +115,7 @@ export const theme = createTheme({
     subtitle2: { fontWeight: 600 },
     button: { textTransform: 'none', fontWeight: 600 },
     overline: { fontSize: '0.75rem', fontWeight: 600, letterSpacing: '0.06em', lineHeight: 1.5 },
-    /** KPI headline figure; shrinks at lg. */
+    /** Dashboard figures. */
     kpi: {
       fontFamily: headingFamily,
       fontSize: '1.375rem',
@@ -120,7 +127,7 @@ export const theme = createTheme({
       '@media (min-width:1200px)': { fontSize: '1.3125rem' },
       '@media (min-width:1536px)': { fontSize: '1.5625rem' },
     },
-    /** Oversized status numerals (e.g. 404). */
+    /** Large status numbers (e.g. 404). */
     display: { fontSize: '4.5rem', fontWeight: 700, lineHeight: 1 },
   },
   components: {
@@ -133,19 +140,19 @@ export const theme = createTheme({
           '--safe-right': 'env(safe-area-inset-right, 0px)',
         },
         html: {
-          // Stops iOS/Android inflating text in landscape or in an off-screen render host.
+          // Stops phones enlarging text in landscape.
           WebkitTextSizeAdjust: '100%',
           textSizeAdjust: '100%',
         },
         body: {
           WebkitFontSmoothing: 'antialiased',
-          // Grey flash on every tap on Android Chrome; MUI draws its own ripple.
+          // Removes the grey tap flash on Android.
           WebkitTapHighlightColor: 'transparent',
         },
-        // Wide tables scroll sideways on phones; keep momentum scrolling on older iOS.
+        // Smooth scrolling on older iOS.
         '.MuiTableContainer-root': { WebkitOverflowScrolling: 'touch' },
         '::selection': { backgroundColor: alpha(brand.main, 0.18) },
-        // No up/down spinner arrows on number fields anywhere: amounts and quantities are typed.
+        // Hides the arrows on number fields.
         'input[type=number]': { MozAppearance: 'textfield', appearance: 'textfield' },
         'input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button': {
           WebkitAppearance: 'none',
@@ -161,11 +168,18 @@ export const theme = createTheme({
       styleOverrides: {
         root: { borderRadius: radius.md, paddingInline: 16 },
         sizeMedium: { minHeight: control.md },
-        sizeSmall: { paddingInline: 12 },
+        sizeSmall: { paddingInline: 12, [TOUCH]: { minHeight: 40 } },
       },
     },
     MuiIconButton: {
-      styleOverrides: { root: { borderRadius: radius.md } },
+      styleOverrides: { root: { borderRadius: radius.md, [TOUCH]: touchTarget } },
+    },
+    // Keep the size the field reserves for these buttons.
+    MuiAutocomplete: {
+      styleOverrides: {
+        popupIndicator: { [TOUCH]: { minWidth: 0, minHeight: 0 } },
+        clearIndicator: { [TOUCH]: { minWidth: 0, minHeight: 0 } },
+      },
     },
     MuiPaper: {
       styleOverrides: { rounded: { borderRadius: radius.xl } },
@@ -181,10 +195,10 @@ export const theme = createTheme({
         root: ({ theme: t }) => ({
           borderRadius: radius.md,
           backgroundColor: t.palette.background.paper,
-          '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: alpha(brand.main, 0.5) },
+          '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: brand.main },
         }),
-        notchedOutline: ({ theme: t }) => ({ borderColor: t.palette.divider }),
-        // Fixed-height text boxes (notes, address, reason) still scroll, but without a scrollbar.
+        notchedOutline: ({ theme: t }) => ({ borderColor: t.palette.outline.main }),
+        // Multi-line text scrolls without a scrollbar.
         inputMultiline: {
           scrollbarWidth: 'none',
           '&::-webkit-scrollbar': { display: 'none' },
@@ -198,7 +212,7 @@ export const theme = createTheme({
         root: ({ theme: t }) => ({
           borderBottom: `1px solid ${t.palette.divider}`,
           paddingBlock: 12,
-          // Phones keep the full table (it scrolls sideways); tighter cells fit more columns on screen.
+          // Tighter table cells on phones.
           [t.breakpoints.down('sm')]: { paddingInline: 12, paddingBlock: 10, fontSize: '0.8125rem' },
         }),
         sizeSmall: ({ theme: t }) => ({ [t.breakpoints.down('sm')]: { paddingBlock: 8 } }),
@@ -230,14 +244,14 @@ export const theme = createTheme({
     },
     MuiDialog: {
       styleOverrides: {
-        // Phones: 16px gutters instead of 32px, so form dialogs get ~32px more width on a 360px screen.
+        // Smaller dialog margins on phones.
         paper: ({ theme: t }) => ({
           borderRadius: radius.xxl,
           [t.breakpoints.down('sm')]: { margin: 16 },
         }),
         paperScrollPaper: ({ theme: t }) => ({ [t.breakpoints.down('sm')]: { maxHeight: 'calc(100% - 32px)' } }),
         paperFullWidth: ({ theme: t }) => ({ [t.breakpoints.down('sm')]: { width: 'calc(100% - 32px)' } }),
-        // Keeps full-screen dialog content clear of the phone's status bar and home indicator.
+        // Leaves room for the phone's status bar and home bar.
         paperFullScreen: {
           paddingTop: 'var(--safe-top)',
           paddingBottom: 'var(--safe-bottom)',
@@ -248,7 +262,7 @@ export const theme = createTheme({
       },
     },
     MuiDialogTitle: {
-      // Compact dialogs: no dead space under the title, after the last field or below the footer.
+      // Less empty space in dialogs.
       styleOverrides: { root: { fontFamily: headingFamily, fontWeight: 600, fontSize: 18, paddingTop: 16, paddingBottom: 8 } },
     },
     MuiDialogContent: {

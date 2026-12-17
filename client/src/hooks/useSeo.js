@@ -24,7 +24,7 @@ function setSchema(data) {
   tag.textContent = JSON.stringify(data);
 }
 
-/** Title, description, link preview and structured data. Pages in config/routes.js need no arguments. */
+/** Sets title, description and link preview. Pages in config/routes.js need no arguments. */
 export function useSeo({ title, description, image, type = 'website', schema, noIndex = false } = {}) {
   const { pathname } = useLocation();
   const site = useSite();

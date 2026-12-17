@@ -1,4 +1,4 @@
-/** The admin Inbox: one set of functions for its record types. */
+/** Admin inbox, for all record types. */
 import { INBOX, STATUS_LABELS } from '../constants/index.js';
 import { ContactEnquiry } from '../models/ContactEnquiry.js';
 import { Customer } from '../models/Customer.js';
@@ -9,6 +9,7 @@ import { ProductRegistration } from '../models/ProductRegistration.js';
 import { ServiceRequest } from '../models/ServiceRequest.js';
 import { WarrantySetting } from '../models/WarrantySetting.js';
 import { ApiError } from '../utils/ApiError.js';
+import { inTransaction } from '../utils/concurrency.js';
 import { buildPaginationMeta, dateRange, escapeRegex, sortSpec } from '../utils/query.js';
 import { logActivity } from './activity.service.js';
 import { customerSnapshot, decideUpdate } from './customer.service.js';
@@ -50,17 +51,14 @@ const TYPES = {
 
 const labelOf = (record) => record.number ?? record.customerId ?? record.name;
 
-/** List field behind each sort option; types without it fall back to the date. */
+/** Sort field of a list. Falls back to the date. */
 function sortFieldOf(type, sort) {
   if (sort === 'name') return type === 'enquiries' ? 'name' : 'customer.name';
   if (sort !== 'number') return sort;
   return { enquiries: 'createdAt', registrations: 'customerId', updates: 'customerId' }[type] ?? 'number';
 }
 
-/**
- * Registrations are listed by customer: each page holds `limit` customers, with all their matching
- * products together, so one customer is never spread over two pages.
- */
+/** Lists registrations by customer, so a customer is never split over two pages. */
 async function listByCustomer(filter, list, { page, limit, sortField, order }) {
   const direction = order === 'asc' ? 1 : -1;
   const key = `$${sortField}`;
@@ -78,7 +76,7 @@ async function listByCustomer(filter, list, { page, limit, sortField, order }) {
 export async function listInbox(type, { page, limit, search, sort, order, status, from, to }) {
   const { Model, search: fields, list } = TYPES[type];
   const filter = {};
-  if (status) filter.status = status;
+  if (status) filter.status = status === 'open' ? { $in: INBOX[type].open } : status;
   const createdAt = dateRange(from, to && new Date(to.getTime() + DAY - 1));
   if (createdAt) filter.createdAt = createdAt;
   if (search) {
@@ -94,7 +92,7 @@ export async function listInbox(type, { page, limit, search, sort, order, status
   return { items, meta: buildPaginationMeta({ page, limit, total }) };
 }
 
-/** Open (pending) records per tab, shown as badges. */
+/** Open records per tab. */
 export async function inboxCounts() {
   const entries = await Promise.all(
     Object.entries(TYPES).map(async ([type, { Model }]) => [type, await Model.countDocuments({ status: { $in: INBOX[type].open } })]),
@@ -102,13 +100,13 @@ export async function inboxCounts() {
   return Object.fromEntries(entries);
 }
 
-async function load(type, id) {
-  const record = await TYPES[type].Model.findById(id);
+async function load(type, id, session = null) {
+  const record = await TYPES[type].Model.findById(id).session(session);
   if (!record) throw ApiError.notFound(`${INBOX[type].label} not found`);
   return record;
 }
 
-/** The registered product of a request, and the other requests for the same product. */
+/** The product of a request and its other requests. */
 async function linkedRecords(type, r) {
   if (!['registrations', 'installations', 'services'].includes(type)) return {};
   const registration = type === 'registrations' ? r._id : r.registration;
@@ -131,7 +129,7 @@ export async function getInboxRecord(type, id) {
     record.customerRef && Customer.findById(record.customerRef).lean(),
     WarrantySetting.getSingleton(),
   ]);
-  // The customer's details as they are now: an approved change shows on earlier requests too.
+  // Show the customer's current details.
   if (customer) record.customer = customerSnapshot(customer);
   if (type === 'registrations') record.warranty = warrantyOf(record, warranty);
   if (linked.registration) linked.registration.warranty = warrantyOf(linked.registration, warranty);
@@ -142,9 +140,9 @@ export async function getInboxRecord(type, id) {
   return { ...record, linked, emails };
 }
 
-/** Installation or service requests made for a registered product. */
-const hasRequests = async (registration, filter = {}) =>
-  (await InstallationRequest.exists({ registration, ...filter })) ?? (await ServiceRequest.exists({ registration, ...filter }));
+/** Whether the product has installation or service requests. */
+const hasRequests = async (session, registration, filter = {}) =>
+  (await InstallationRequest.exists({ registration, ...filter }).session(session)) ?? (await ServiceRequest.exists({ registration, ...filter }).session(session));
 
 export async function updateStatus(type, id, { status, note, scheduledDate, notify }, actor) {
   if (type === 'updates') {
@@ -153,21 +151,25 @@ export async function updateStatus(type, id, { status, note, scheduledDate, noti
   }
   const config = INBOX[type];
   if (!config.statuses.includes(status)) throw ApiError.badRequest('Unknown status', [{ field: 'status', message: 'Select a status' }]);
-  const record = await load(type, id);
-  if (type === 'registrations' && status === 'rejected' && (await hasRequests(record._id, { status: { $ne: 'cancelled' } }))) {
-    throw ApiError.conflict('This product has installation or service requests. Cancel those first.');
-  }
-
-  const previous = record.status;
-  record.status = status;
-  if ('active' in record.toObject()) record.active = !config.released.includes(status);
-  if (scheduledDate !== undefined && ['installations', 'services'].includes(type)) record.scheduledDate = scheduledDate;
-  record.statusHistory.push({ status, note, byName: actor.name });
+  let record;
+  let previous;
   try {
-    await record.save();
+    // In a transaction, so `status` and `active` always match.
+    await inTransaction(async (session) => {
+      record = await load(type, id, session);
+      if (type === 'registrations' && status === 'rejected' && (await hasRequests(session, record._id, { status: { $ne: 'cancelled' } }))) {
+        throw ApiError.conflict('This product has installation or service requests. Cancel those first.');
+      }
+      previous = record.status;
+      record.status = status;
+      if ('active' in record.toObject()) record.active = !config.released.includes(status);
+      if (scheduledDate !== undefined && ['installations', 'services'].includes(type)) record.scheduledDate = scheduledDate;
+      record.statusHistory.push({ status, note, byName: actor.name });
+      await record.save({ session });
+    });
   } catch (err) {
     if (err?.code !== 11000) throw err;
-    // Reopening would break a "one at a time" rule.
+    // Reopening would clash with a newer record.
     throw ApiError.conflict(
       type === 'registrations'
         ? 'The same product has been registered again since. Reject that registration first.'
@@ -178,19 +180,23 @@ export async function updateStatus(type, id, { status, note, scheduledDate, noti
   const change = previous === status ? `Updated (${STATUS_LABELS[status]})` : `${STATUS_LABELS[previous]} → ${STATUS_LABELS[status]}`;
   logActivity({ action: `${type}.status`, entity: type, entityId: record._id, label: labelOf(record), summary: change, actor });
   if (notify && type !== 'enquiries') {
-    // Sent to the customer's address of today, which may have changed since the request.
+    // Use the customer's current email address.
     const customer = await Customer.findById(record.customerRef).select('email').lean();
     await queueEmail('statusUpdate', record.toObject(), { entity: type, type, note, to: customer?.email });
   }
   return getInboxRecord(type, id);
 }
 
-export async function addRemark(type, id, { text }, actor) {
-  const record = await load(type, id);
-  if (record.remarks.length >= 200) throw ApiError.badRequest('This record already has 200 remarks');
-  record.remarks.push({ text, byName: actor.name });
-  await record.save();
-  logActivity({ action: `${type}.remark`, entity: type, entityId: record._id, label: labelOf(record), summary: 'Internal remark added', actor });
+export async function addRemark(type, id, { text, requestId }, actor) {
+  const record = await inTransaction(async (session) => {
+    // Already added by an earlier try.
+    if (requestId && (await TYPES[type].Model.exists({ _id: id, 'remarks.requestId': requestId }).session(session))) return null;
+    const found = await load(type, id, session);
+    if (found.remarks.length >= 200) throw ApiError.badRequest('This record already has 200 remarks');
+    found.remarks.push({ text, requestId, byName: actor.name });
+    return found.save({ session });
+  });
+  if (record) logActivity({ action: `${type}.remark`, entity: type, entityId: record._id, label: labelOf(record), summary: 'Internal remark added', actor });
   return getInboxRecord(type, id);
 }
 
@@ -202,14 +208,17 @@ export async function removeRemark(type, id, remarkId) {
   return getInboxRecord(type, id);
 }
 
-/** Deletes a record nothing else refers to. Its number is never given out again. */
+/** Deletes a record that nothing refers to. Its number is never reused. */
 export async function deleteRecord(type, id, actor) {
   if (type === 'updates') throw ApiError.conflict('Customer update requests are kept as a history of changes and cannot be deleted.');
-  const record = await load(type, id);
-  if (type === 'registrations' && (await hasRequests(record._id))) {
-    throw ApiError.conflict('This product has installation or service requests, so its registration cannot be deleted.');
-  }
-  await record.deleteOne();
+  const record = await inTransaction(async (session) => {
+    const found = await load(type, id, session);
+    if (type === 'registrations' && (await hasRequests(session, found._id))) {
+      throw ApiError.conflict('This product has installation or service requests, so its registration cannot be deleted.');
+    }
+    await found.deleteOne({ session });
+    return found;
+  });
   await EmailLog.deleteMany({ entityId: record._id, status: { $ne: 'sending' } });
   await removeAssets([record.invoice, ...(record.photos ?? [])].filter(Boolean));
   logActivity({ action: `${type}.delete`, entity: type, label: labelOf(record), summary: `${INBOX[type].label} deleted`, actor });

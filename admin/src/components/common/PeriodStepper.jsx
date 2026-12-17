@@ -2,8 +2,8 @@ import { Box, IconButton, Typography } from '@mui/material';
 import { ChevronLeft as ChevronLeftRoundedIcon, ChevronRight as ChevronRightRoundedIcon } from 'lucide-react';
 import { control, radius } from '../../theme/theme';
 
-/** "‹ Sep 2026 ›" stepper used by the period filter and the dashboard chart. */
-export function PeriodStepper({ label, onPrev, onNext, prevDisabled = false, nextDisabled = false, prevLabel, nextLabel }) {
+/** "‹ Sep 2026 ›" stepper. */
+export function PeriodStepper({ label, onPrev, onNext, nextDisabled = false, prevLabel, nextLabel }) {
   return (
     <Box
       sx={{
@@ -11,7 +11,7 @@ export function PeriodStepper({ label, onPrev, onNext, prevDisabled = false, nex
         alignItems: 'center',
         border: 1,
         borderColor: 'divider',
-        // Same shape and height as the period toggle it sits beside.
+        // Matches the period toggle beside it.
         borderRadius: radius.lg,
         bgcolor: 'background.paper',
         height: control.md,
@@ -19,7 +19,7 @@ export function PeriodStepper({ label, onPrev, onNext, prevDisabled = false, nex
         flexShrink: 0,
       }}
     >
-      <IconButton size="small" onClick={onPrev} disabled={prevDisabled} aria-label={prevLabel} sx={{ borderRadius: radius.round }}>
+      <IconButton size="small" onClick={onPrev} aria-label={prevLabel} sx={{ borderRadius: radius.round }}>
         <ChevronLeftRoundedIcon size={18} />
       </IconButton>
       <Typography

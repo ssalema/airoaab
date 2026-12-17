@@ -5,14 +5,14 @@ import { appTime, appWall, isValidDate } from '../../utils/appTime';
 
 const loadCalendar = () => import('./DateCalendarPanel');
 const DateCalendarPanel = lazy(loadCalendar);
-// Warm the chunk when the user reaches for the calendar button, so it is usually ready on click.
+// Load the calendar early, so it is ready on click.
 const preloadCalendar = () => loadCalendar().catch(() => {});
 
 const FORMAT = 'DD/MM/YYYY';
-/** MUI's calendar is a fixed 320px; shrink it to fit narrower phones. */
+/** Fits MUI's fixed 320px calendar on narrow phones. */
 const CALENDAR_WIDTH = 'min(320px, calc(100vw - 16px))';
 
-/** "06072026" -> "06/07/2026". Partial input keeps only the digits typed so far. */
+/** "06072026" -> "06/07/2026" */
 function maskDigits(digits) {
   const d = digits.slice(0, 8);
   return [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)].filter(Boolean).join('/');
@@ -22,19 +22,14 @@ function toText(value) {
   return isValidDate(value) ? appTime(value).format(FORMAT) : '';
 }
 
-/**
- * Masked DD/MM/YYYY input with a calendar popup. Custom because MUI's field always shows "YYYY" placeholders.
- * `onChange` fires only for a complete, valid date.
- */
+/** DD/MM/YYYY input with a calendar. `onChange` fires only for a complete, valid date. */
 export function LocalizedDatePicker({
   label,
   value,
   onChange,
   minDate,
   maxDate,
-  disabled,
   slotProps = {},
-  format: _format,
   ...rest
 }) {
   const { textField: textFieldProps = {}, field: fieldProps = {} } = slotProps;
@@ -48,7 +43,7 @@ export function LocalizedDatePicker({
 
   const committed = toText(value);
 
-  // Sync with the committed value. Keyed on the string so a new dayjs object each render doesn't reset it.
+  // Update the text when the saved value changes.
   useEffect(() => {
     setText((current) => (current === committed ? current : committed));
     setIssue('');
@@ -85,7 +80,7 @@ export function LocalizedDatePicker({
   };
 
   const handleBlur = (event) => {
-    // Half-typed or rejected input reverts to the date that is actually applied.
+    // Go back to the last valid date.
     if (text !== committed) setText(committed);
     setIssue('');
     onBlurProp?.(event);
@@ -104,7 +99,7 @@ export function LocalizedDatePicker({
     setAnchorEl(null);
   };
 
-  const showClear = Boolean(clearable && text && !disabled);
+  const showClear = Boolean(clearable && text);
 
   return (
     <>
@@ -114,7 +109,6 @@ export function LocalizedDatePicker({
         inputRef={anchorRef}
         label={label}
         value={text}
-        disabled={disabled}
         onChange={handleTextChange}
         onBlur={handleBlur}
         error={Boolean(issue) || Boolean(errorProp)}
@@ -133,7 +127,6 @@ export function LocalizedDatePicker({
                   size="small"
                   edge="end"
                   aria-label={`Choose ${label ?? 'date'}`}
-                  disabled={disabled}
                   onMouseEnter={preloadCalendar}
                   onFocus={preloadCalendar}
                   onClick={() => setAnchorEl(anchorRef.current)}
@@ -152,10 +145,11 @@ export function LocalizedDatePicker({
         onClose={() => setAnchorEl(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
         transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-        // The calendar is 320px wide; on 320px phones keep it on screen with an 8px gutter.
+        // Keeps the calendar on screen on small phones.
         marginThreshold={8}
+        slotProps={{ paper: { sx: { maxWidth: 'calc(100% - 16px)' } } }}
       >
-        {/* Same footprint as the calendar, so the popup doesn't jump when it arrives. */}
+        {/* Same size as the calendar, so the popup does not jump. */}
         <Suspense
           fallback={
             <Box sx={{ width: CALENDAR_WIDTH, height: 334, display: 'grid', placeItems: 'center' }}>

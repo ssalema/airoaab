@@ -5,6 +5,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { DEFAULT_LOGO } from '../../config/site.js';
 import { useSite } from '../../hooks/queries.js';
 import { imageUrl } from '../../lib/api.js';
+import { Picture } from '../common/Picture.jsx';
 
 const SERVICES = [['/installation', 'Installation'], ['/maintenance', 'Maintenance'], ['/repair', 'Repair']];
 const PRODUCTS = [
@@ -52,18 +53,17 @@ export function Header() {
   const { pathname } = useLocation();
   const menu = useRef(null);
 
-  // Opening a page closes the mobile menu.
+  // Close the mobile menu when a page opens.
   useEffect(() => {
     if (menu.current?.classList.contains('show')) Collapse.getOrCreateInstance(menu.current, { toggle: false }).hide();
   }, [pathname]);
 
   return (
-    <header className="fixed-top">
-      <nav className="navbar navbar-expand-lg navbar-light bg-light py-3">
+    <header className="site-header fixed-top">
+      <nav className="navbar navbar-expand-lg navbar-light py-0">
         <div className="container">
           <Link className="navbar-brand" to="/">
-            <img src={logo ? imageUrl(logo, 400) : DEFAULT_LOGO} alt={`${businessName} Logo`} className="img-fluid logo" />
-            <span className="d-block tagline"></span>
+            <Picture src={logo ? imageUrl(logo, 400) : DEFAULT_LOGO} sizes="136px" alt={`${businessName} Logo`} className="img-fluid logo" />
           </Link>
           <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
             <span className="navbar-toggler-icon"></span>
@@ -81,8 +81,8 @@ export function Header() {
             <Link to="/contact" className="btn btn-primary ms-lg-3">
               Get a Free Quote
             </Link>
-            <NavLink to="/blueaab" className="blueaab-link ms-3">
-              <img src="/img/blueaab-logo.png" width="558" height="208" alt="BlueAab" />
+            <NavLink to="/blueaab" className="blueaab-link ms-lg-3">
+              <Picture src="/img/blueaab-logo.png" sizes="134px" alt="BlueAab" />
             </NavLink>
           </div>
         </div>

@@ -1,22 +1,20 @@
-import { useState } from 'react';
 import { useSnackbar } from 'notistack';
 import { Typography } from '@mui/material';
 import { imageUrl } from '../../utils/media';
 import { IMAGE_TYPES, prepareImage } from '../../utils/prepareImage';
 import { ImagePickerBox } from './ImagePickerBox';
 
-/** One picture: preview, replace, and large photos made smaller before upload. */
-export function PictureField({ preview, saved, onPick, disabled, error }) {
+/** Single picture with preview. `reading`: a large photo is being resized. */
+export function PictureField({ preview, saved, onPick, reading, onReading, disabled, error }) {
   const { enqueueSnackbar } = useSnackbar();
-  const [reading, setReading] = useState(false);
   const pick = async (file) => {
-    setReading(true);
+    onReading(true);
     try {
       onPick(await prepareImage(file));
     } catch (e) {
       enqueueSnackbar(e.message, { variant: 'warning' });
     } finally {
-      setReading(false);
+      onReading(false);
     }
   };
   return (
@@ -25,7 +23,7 @@ export function PictureField({ preview, saved, onPick, disabled, error }) {
         src={preview || imageUrl(saved, 480)}
         label="picture"
         accept={IMAGE_TYPES}
-        // Checked again after the picture is made smaller.
+        // Checked again after resizing.
         maxSize={40 * 1024 * 1024}
         disabled={disabled || reading}
         onPick={pick}

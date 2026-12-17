@@ -3,9 +3,9 @@ import { env } from '../config/env.js';
 import { DEVICE_COOKIE_NAME, DEVICE_TRUST_MS, REFRESH_COOKIE_PATH } from '../constants/index.js';
 import { refreshCookieOptions } from './tokens.js';
 
-/** "Known device" cookie: lets a browser that signed in before skip the per-account login throttle. */
+/** "Known device" cookie: lets a known browser skip the account login limit. */
 
-// Own key, derived so a device cookie can never be confused with a JWT.
+// Separate key, so this cookie cannot be used as a JWT.
 const KEY = crypto.createHmac('sha256', env.JWT_REFRESH_SECRET).update('login-device-trust-v1').digest();
 
 const normalize = (username) => String(username ?? '').trim().toLowerCase();
@@ -22,7 +22,7 @@ export function setDeviceCookie(res, username) {
   });
 }
 
-/** True when the request carries a valid, unexpired device cookie for `username`. */
+/** True if the request has a valid device cookie for `username`. */
 export function isTrustedDevice(req, username) {
   const value = req.cookies?.[DEVICE_COOKIE_NAME];
   if (typeof value !== 'string' || !normalize(username)) return false;

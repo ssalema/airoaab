@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { IconButton, InputAdornment, TextField } from '@mui/material';
 import { Eye, EyeOff } from 'lucide-react';
 
-/** Password input with a show / hide button. `registration` comes from react-hook-form's register(). */
+/** `registration` comes from react-hook-form's register(). */
 export function PasswordField({ registration, error, startAdornment, ...rest }) {
   const [visible, setVisible] = useState(false);
   return (

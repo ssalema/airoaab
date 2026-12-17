@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-/** Rate-limit hit counters, shared by every server instance. `_id` is the prefixed client key. */
+/** Rate-limit counters, shared by all server instances. */
 const rateLimitSchema = new mongoose.Schema(
   {
     _id: { type: String, required: true },
@@ -10,7 +10,7 @@ const rateLimitSchema = new mongoose.Schema(
   { versionKey: false },
 );
 
-// TTL index: MongoDB removes windows that have ended.
+// MongoDB deletes ended windows.
 rateLimitSchema.index({ resetAt: 1 }, { expireAfterSeconds: 0 });
 
 export const RateLimit = mongoose.model('RateLimit', rateLimitSchema);

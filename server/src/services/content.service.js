@@ -1,8 +1,10 @@
 /** Portfolio projects and blog posts. */
 import { PORTFOLIO_CATEGORIES } from '../constants/index.js';
 import { BlogPost } from '../models/BlogPost.js';
+import { BusinessSetting } from '../models/BusinessSetting.js';
 import { PortfolioProject } from '../models/PortfolioProject.js';
 import { ApiError } from '../utils/ApiError.js';
+import { assertUnchanged, hold, inTransaction } from '../utils/concurrency.js';
 import { buildPaginationMeta, escapeRegex, sortSpec } from '../utils/query.js';
 import { uniqueSlug } from '../utils/slug.js';
 import { logActivity } from './activity.service.js';
@@ -35,14 +37,14 @@ export function listContent(kind, { search, published, category, ...paging }) {
   return paginate(Model, filter, paging, '-content');
 }
 
-async function load(kind, id) {
-  const item = await KINDS[kind].Model.findById(id);
+async function load(kind, id, session = null) {
+  const item = await KINDS[kind].Model.findById(id).session(session);
   if (!item) throw ApiError.notFound(`${KINDS[kind].label} not found`);
   return item;
 }
 export const getContent = async (kind, id) => (await load(kind, id)).toObject();
 
-/** Values already in use, offered as suggestions in the admin forms. */
+/** Existing values, used as suggestions in the admin forms. */
 export async function contentOptions(kind) {
   if (kind === 'portfolio') {
     const used = await PortfolioProject.distinct('categories');
@@ -61,45 +63,64 @@ async function applyDerived(kind, item) {
   }
 }
 
-/** One featured article at a time: it is the large one at the top of the Blog page. */
-const keepOneFeatured = (kind, item) =>
-  kind === 'blog' && item.isFeatured ? BlogPost.updateMany({ _id: { $ne: item._id }, isFeatured: true }, { $set: { isFeatured: false } }) : null;
+async function saveItem(kind, item, session) {
+  await applyDerived(kind, item);
+  if (kind === 'blog' && item.isFeatured) {
+    // Only one featured article at a time. The settings document is used as the lock.
+    await hold(BusinessSetting, {}, session);
+    await BlogPost.updateMany({ _id: { $ne: item._id }, isFeatured: true }, { $set: { isFeatured: false } }, { session });
+  }
+  await item.save({ session });
+  return item;
+}
 
 const imageRequired = () => ApiError.badRequest('Please add an image', [{ field: 'image', message: 'Please add an image' }]);
 
-export async function createContent(kind, { removeImage: _remove, ...input }, file, actor) {
+/** Adds an item. If sent again, updates the one already added. */
+export async function createContent(kind, { updatedAt: _version, ...input }, file, actor) {
   const { Model, folder, label } = KINDS[kind];
   if (!file) throw imageRequired();
+  const findRepeat = () => (input.requestId ? Model.exists({ requestId: input.requestId }) : null);
+  const repeat = await findRepeat();
+  if (repeat) return updateContent(kind, repeat._id, input, file, actor);
   const image = await storeFile(file, { folder });
   try {
-    const item = new Model({ ...input, image });
-    await applyDerived(kind, item);
-    await item.save();
-    await keepOneFeatured(kind, item);
+    const item = await inTransaction((session) => saveItem(kind, new Model({ ...input, image }), session));
     logActivity({ action: `${kind}.create`, entity: kind, entityId: item._id, label: item.title, summary: `${label} added`, actor });
     return item;
   } catch (err) {
     await removeAsset(image);
+    const saved = err?.code === 11000 && (await findRepeat());
+    if (saved) return updateContent(kind, saved._id, input, file, actor);
     throw err;
   }
 }
 
-export async function updateContent(kind, id, input, file, actor) {
+export async function updateContent(kind, id, { updatedAt, ...input }, file, actor) {
   const { folder, label } = KINDS[kind];
-  const item = await load(kind, id);
-  const previous = item.image?.toObject();
-  if (!file && !previous?.publicId) throw imageRequired();
+  const loadChecked = async (session) => {
+    const found = await load(kind, id, session);
+    assertUnchanged(found, updatedAt, kind === 'blog' ? 'article' : 'project');
+    if (!file && !found.image?.publicId) throw imageRequired();
+    return found;
+  };
+  // Check before uploading the picture, and again while saving.
+  await loadChecked();
   const image = file ? await storeFile(file, { folder }) : null;
+  let item;
+  let previous;
   try {
-    // The article's address stays the same when its title changes, so shared links keep working.
-    item.set({ ...input, ...(image && { image }) });
-    await applyDerived(kind, item);
-    await item.save();
+    item = await inTransaction(async (session) => {
+      const found = await loadChecked(session);
+      previous = found.image?.toObject();
+      // The slug stays the same, so shared links keep working.
+      found.set({ ...input, ...(image && { image }) });
+      return saveItem(kind, found, session);
+    });
   } catch (err) {
     await removeAsset(image);
     throw err;
   }
-  await keepOneFeatured(kind, item);
   if (image) await removeAsset(previous);
   logActivity({ action: `${kind}.update`, entity: kind, entityId: item._id, label: item.title, summary: `${label} updated`, actor });
   return item;

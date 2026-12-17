@@ -24,7 +24,7 @@ export const refresh = asyncHandler(async (req, res) => {
     res.set('Cache-Control', 'no-store');
     sendSuccess(res, { message: 'Session refreshed', data: { user, accessToken } });
   } catch (err) {
-    // Only a rejected token ends the session; a database blip (5xx) must not log the user out.
+    // Only a rejected token signs the user out, not a server error.
     if (err.statusCode === 401 || err.statusCode === 403) clearRefreshCookie(res);
     throw err;
   }
@@ -36,13 +36,9 @@ export const logout = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Signed out successfully' });
 });
 
-export const profile = asyncHandler(async (req, res) => {
-  sendSuccess(res, { data: await authService.getProfile(req.user.id) });
-});
-
 export const updateProfile = asyncHandler(async (req, res) => {
   const user = await authService.updateProfile(req.user.id, req.body, req.file);
-  // The "known device" cookie is tied to the username.
+  // The "known device" cookie depends on the username.
   setDeviceCookie(res, user.username);
   sendSuccess(res, { message: 'Profile saved', data: user });
 });

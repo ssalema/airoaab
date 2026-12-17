@@ -3,7 +3,10 @@ import { z } from 'zod';
 import { UPLOADS } from '../constants/index.js';
 import * as c from '../controllers/public.controller.js';
 import { customerSession, requireCustomer } from '../middlewares/auth.js';
-import { lookupLimiter, submissionLimiter } from '../middlewares/rateLimiters.js';
+import { requireCaptcha, requireCaptchaFromStrangers } from '../middlewares/captcha.js';
+import {
+  customerLimiter, dailyLookupLimiter, enquiryLimiter, lookupLimiter, newCustomerLimiter, submissionLimiter,
+} from '../middlewares/rateLimiters.js';
 import { formData } from '../middlewares/upload.js';
 import { validate } from '../middlewares/validate.js';
 import { listQuery, optionalFilter } from '../validators/common.js';
@@ -23,17 +26,17 @@ router.get('/blog', validate({ query: listQuery(['publishedAt'], { filters: { ca
 router.get('/blog/sidebar', c.blogSidebar);
 router.get('/blog/posts/:slug', validate({ params: slugParam }), c.post);
 
-/* BlueAab customers: look up, then use the forms with the token received. */
-router.post('/customers/lookup', lookupLimiter, validate({ body: customerLookupSchema }), c.lookupCustomer);
+/* BlueAab customers: look up first, then use the forms with the token. */
+router.post('/customers/lookup', lookupLimiter, dailyLookupLimiter, validate({ body: customerLookupSchema }), requireCaptcha, c.lookupCustomer);
 router.get('/customers/me', requireCustomer, c.customerProfile);
 
-/** The rules depend on who is asking: a known customer's details are never taken from the form. */
+/** A known customer's details are never taken from the form. */
 const registrationRules = (req, res, next) => validate({ body: req.customer ? registrationSchema : newCustomerRegistrationSchema })(req, res, next);
 
-router.post('/registrations', submissionLimiter, customerSession, ...formData('invoice', UPLOADS.invoice, { required: true }), registrationRules, c.createRegistration);
-router.post('/installations', submissionLimiter, requireCustomer, validate({ body: installationSchema }), c.createInstallation);
-router.post('/customer-updates', submissionLimiter, requireCustomer, validate({ body: updateSchema }), c.requestUpdate);
-router.post('/services', submissionLimiter, requireCustomer, ...formData('photos', UPLOADS.photos), validate({ body: serviceSchema }), c.createService);
-router.post('/enquiries', submissionLimiter, validate({ body: enquirySchema }), c.createEnquiry);
+router.post('/registrations', submissionLimiter, customerSession, customerLimiter, requireCaptchaFromStrangers, ...formData('invoice', UPLOADS.invoice, { required: true }), registrationRules, newCustomerLimiter, c.createRegistration);
+router.post('/installations', submissionLimiter, requireCustomer, customerLimiter, validate({ body: installationSchema }), c.createInstallation);
+router.post('/customer-updates', submissionLimiter, requireCustomer, customerLimiter, validate({ body: updateSchema }), c.requestUpdate);
+router.post('/services', submissionLimiter, requireCustomer, customerLimiter, ...formData('photos', UPLOADS.photos), validate({ body: serviceSchema }), c.createService);
+router.post('/enquiries', submissionLimiter, validate({ body: enquirySchema }), requireCaptcha, enquiryLimiter, c.createEnquiry);
 
 export default router;

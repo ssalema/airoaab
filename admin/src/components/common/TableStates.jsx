@@ -1,7 +1,8 @@
-import { Box, Button, Skeleton, TableCell, TableRow, Typography } from '@mui/material';
+import { Alert, Box, Button, Skeleton, TableCell, TableRow, Typography } from '@mui/material';
 import { Inbox as InboxRoundedIcon, CircleAlert as ErrorOutlineRoundedIcon } from 'lucide-react';
 import { alpha } from '@mui/material/styles';
 import { iconStroke, radius } from '../../theme/theme';
+import { getErrorMessage } from '../../utils/errors';
 
 export function TableSkeletonRows({ rows = 5, columns }) {
   return Array.from({ length: rows }, (_, r) => (
@@ -15,7 +16,7 @@ export function TableSkeletonRows({ rows = 5, columns }) {
   ));
 }
 
-/** Empty / no-results message. Show `action` only when nothing exists yet, not for empty searches. */
+/** Pass `action` only when nothing exists yet, not for empty searches. */
 export function EmptyState({ title = 'Nothing here yet', description, action, icon: Icon = InboxRoundedIcon, tone = 'primary' }) {
   return (
     <Box sx={{ py: 7, px: 2, textAlign: 'center' }}>
@@ -64,5 +65,14 @@ export function ErrorState({ title = 'Could not load data', message, onRetry }) 
       description={message}
       action={onRetry && <Button variant="outlined" onClick={onRetry}>Try again</Button>}
     />
+  );
+}
+
+/** Shown above old content that could not be refreshed. */
+export function RefreshWarning({ error, onRetry, sx }) {
+  return (
+    <Alert severity="warning" variant="outlined" sx={sx} action={onRetry && <Button color="inherit" size="small" onClick={() => onRetry()}>Retry</Button>}>
+      Couldn't refresh, so this is what was loaded last. {getErrorMessage(error)}
+    </Alert>
   );
 }

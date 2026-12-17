@@ -1,4 +1,4 @@
-# Netlify and Cloudflare Pages read this file. Vercel uses vercel.json. Other hosts: copy these headers into their settings.
+# Used by Netlify and Cloudflare Pages. Vercel uses vercel.json.
 /*
   X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex
   X-Content-Type-Options: nosniff

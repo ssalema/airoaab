@@ -4,12 +4,12 @@ import { startOfAppDay } from '../utils/timezone.js';
 import { calendarDate, mobile, objectId, optionalEmail, optionalString, requestId, requiredEmail, requiredString } from './common.js';
 
 const DAY = 24 * 60 * 60 * 1000;
-export const MAX_DAYS_AHEAD = 180;
+const MAX_DAYS_AHEAD = 180;
 const address = requiredString('Installation address', 500, 10);
 
 /* BlueAab customers */
 const customerId = z.string().trim().toUpperCase().min(1, 'Customer ID is required').max(40, 'Enter a valid Customer ID');
-/** By Customer ID when one is sent, otherwise by mobile number. */
+/** By Customer ID if sent, otherwise by mobile number. */
 export const customerLookupSchema = z.looseObject({}).transform((body, ctx) => {
   const [field, schema] = body.customerId === undefined ? ['mobile', mobile] : ['customerId', customerId];
   const parsed = schema.safeParse(body[field]);
@@ -27,7 +27,7 @@ export const registrationSchema = z.object({
   consent: z.literal(true, { error: 'Please accept the warranty terms and privacy policy' }),
   requestId,
 });
-/** The first product of a customer also brings their details. The Customer ID is sent to the email address. */
+/** The first product also needs the customer's details. */
 export const newCustomerRegistrationSchema = registrationSchema.extend({
   name: requiredString('Customer name', 100, 2),
   mobile,

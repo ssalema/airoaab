@@ -3,27 +3,28 @@ import bcrypt from 'bcrypt';
 import { AdminUser } from '../models/AdminUser.js';
 import { RefreshToken } from '../models/RefreshToken.js';
 import { ApiError } from '../utils/ApiError.js';
+import { inTransaction } from '../utils/concurrency.js';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
+import { logActivity } from './activity.service.js';
 import { removeAsset, storeFile } from './storage.service.js';
 import { hashToken, signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/tokens.js';
 import { invalidateAuthCache } from '../middlewares/auth.js';
 
-/** A refresh token reused within this window (parallel tabs, lost response) is not treated as theft. */
+/** Reusing a replaced token within this time is fine (parallel tabs, lost response). */
 const ROTATION_GRACE_MS = 2 * 60 * 1000;
-/**
- * On a flaky connection the refreshed cookie can be lost. Until this long after rotation, a replay
- * is accepted if no newer token of the session has been used since (the browser never got it).
- */
+/** Longer limit, only if no newer token was used (the browser never got it). */
 const LOST_RESPONSE_GRACE_MS = 30 * 60 * 1000;
-/** More replays than this is not tabs racing or a flaky link: treat it as theft. */
+/** More reuses than this count as theft. */
 const MAX_GRACE_USES = 10;
 
-// Dummy hash keeps login timing constant when the user does not exist.
+// Compared when the user does not exist, so the response time gives nothing away.
 const dummyHash = bcrypt.hash(crypto.randomUUID(), env.bcryptSaltRounds);
 
 const clientUserAgent = (meta) => meta.userAgent?.slice(0, 300) ?? '';
 const clientIp = (meta) => meta.ip?.slice(0, 60) ?? '';
+const logAccount = (action, summary, user, meta) =>
+  logActivity({ action: `auth.${action}`, entity: 'account', entityId: user._id, label: 'Admin account', summary, ip: clientIp(meta), actor: { name: user.username } });
 
 function saveSession(user, meta, family, refreshToken, startedAt, { viaGrace = false } = {}) {
   return RefreshToken.create({
@@ -32,7 +33,7 @@ function saveSession(user, meta, family, refreshToken, startedAt, { viaGrace = f
     tokenHash: hashToken(refreshToken),
     family,
     sessionStartedAt: startedAt,
-    // Rotation never extends a session past the session cap.
+    // Never go past the session's maximum length.
     expiresAt: new Date(Math.min(Date.now() + env.refreshTokenMs, startedAt.getTime() + env.sessionMaxAgeMs)),
     userAgent: clientUserAgent(meta),
     ip: clientIp(meta),
@@ -50,7 +51,7 @@ export async function login({ username, password }, meta) {
   const valid = user ? await user.comparePassword(password) : await bcrypt.compare(password, await dummyHash);
 
   if (!user || !valid) {
-    // Never log the submitted username: people often type their password into that field.
+    // Do not log the username: people sometimes type their password there.
     logger.warn('Failed login attempt', { knownAccount: Boolean(user), ip: meta.ip });
     throw ApiError.unauthorized('Invalid username or password');
   }
@@ -59,29 +60,30 @@ export async function login({ username, password }, meta) {
   user.lastSeenAt = user.lastLoginAt;
   const [, { refreshToken, family }] = await Promise.all([user.save({ validateModifiedOnly: true }), createSession(user, meta)]);
 
-  // A password change that finished during this login signed out every session except, possibly, this one.
+  // Stop if the password was changed during this login.
   const latest = await AdminUser.findById(user._id).select('passwordChangedAt').lean();
   if (latest?.passwordChangedAt?.getTime() !== user.passwordChangedAt?.getTime()) {
     await RefreshToken.updateMany({ family, revokedAt: null }, { revokedAt: new Date() });
     throw ApiError.unauthorized('Invalid username or password');
   }
+  logAccount('login', 'Signed in', user, meta);
   return { user: user.toJSON(), accessToken: signAccessToken(user, family), refreshToken };
 }
 
 /**
- * Grace replays must come from the same browser; a stolen copy used elsewhere trips reuse detection.
- * IP is not compared: it changes when a phone switches Wi-Fi/mobile data, exactly when responses get lost.
+ * A reused token must come from the same browser.
+ * The IP is not compared, because it changes on mobile connections.
  */
 async function sameClientAsRotation(stored, meta) {
   const successor = await RefreshToken.findOne({ tokenHash: stored.replacedBy }).select('userAgent').lean();
   return Boolean(successor) && (successor.userAgent ?? '') === clientUserAgent(meta);
 }
 
-/** Whether a newer token of this session was used (rotated) after `stored` was: proof the browser got it. */
+/** True if a newer token of this session was already used. */
 const usedSinceRotation = (stored) =>
   RefreshToken.exists({ family: stored.family, _id: { $ne: stored._id }, revokedAt: { $gt: stored.revokedAt }, replacedBy: { $ne: null } });
 
-/** Atomically counts one grace use; false once the token has used up its allowance. */
+/** Counts one reuse. Returns false when the limit is reached. */
 async function claimGraceUse(stored) {
   const { modifiedCount } = await RefreshToken.updateOne(
     { _id: stored._id, graceUses: { $not: { $gte: MAX_GRACE_USES } } },
@@ -115,14 +117,14 @@ export async function refresh(rawToken, meta) {
   if (!stored.revokedAt) {
     const rotated = await rotate(stored, user, meta, startedAt);
     if (rotated) return rotated;
-    // Another request rotated or revoked this token first.
+    // Another request replaced or revoked this token first.
     stored = await RefreshToken.findById(stored._id);
-    // Revoked by a sign-out or password change, not a rotation: the session is over.
+    // Signed out or password changed: the session is over.
     if (!stored?.replacedBy) throw ApiError.unauthorized('Session is no longer valid. Please sign in again');
     lostRace = true;
   }
 
-  // A request that lost the rotation race (tabs restoring at once) doesn't use up the grace allowance.
+  // Requests that raced each other do not count as a reuse.
   const sinceRotation = Date.now() - stored.revokedAt.getTime();
   const withinGrace =
     stored.replacedBy &&
@@ -131,11 +133,11 @@ export async function refresh(rawToken, meta) {
     (await sameClientAsRotation(stored, meta)) &&
     (lostRace || (await claimGraceUse(stored)));
   if (withinGrace) {
-    // Another tab refreshed first, or the new cookie was lost: issue a fresh token, not a theft.
+    // Another tab refreshed first, or the response was lost: issue a new token.
     const issued = await issueInActiveFamily(stored, user, meta, startedAt);
     if (issued) return issued;
   }
-  // Reuse of a rotated token => likely stolen. Kill the whole session family.
+  // Likely stolen: end the whole session.
   await RefreshToken.updateMany({ family: stored.family, revokedAt: null }, { revokedAt: new Date() });
   invalidateAuthCache();
   logger.warn('Refresh token reuse detected', { userId: String(user._id), ip: meta.ip });
@@ -145,8 +147,8 @@ export async function refresh(rawToken, meta) {
 const sessionResult = (user, family, refreshToken) => ({ user: user.toJSON(), accessToken: signAccessToken(user, family), refreshToken });
 
 /**
- * Replaces `stored` with a new token; null if another request rotated or revoked it first.
- * The new token is saved before the old is revoked, so racing tabs and sign-outs always see it.
+ * Replaces a token, or returns null if another request did it first.
+ * Saves the new token before revoking the old one, so a sign-out always finds it.
  */
 async function rotate(stored, user, meta, startedAt) {
   const refreshToken = signRefreshToken(user._id, stored.family);
@@ -161,8 +163,8 @@ async function rotate(stored, user, meta, startedAt) {
 }
 
 /**
- * Issues a grace token, kept only if the family still has a live non-grace token (no sign-out raced it).
- * Saved before the check, so a sign-out landing in between still revokes it.
+ * Issues a token only if the session is still active.
+ * Saves before checking, so a sign-out in between still revokes it.
  */
 async function issueInActiveFamily(stored, user, meta, startedAt) {
   const refreshToken = signRefreshToken(user._id, stored.family);
@@ -174,7 +176,7 @@ async function issueInActiveFamily(stored, user, meta, startedAt) {
   return null;
 }
 
-/** Ends the whole session family, which also invalidates access tokens issued to it. */
+/** Ends the session and its access tokens. */
 export async function logout(rawToken) {
   if (!rawToken) return;
   const stored = await RefreshToken.findOne({ tokenHash: hashToken(rawToken) }).select('family').lean();
@@ -183,18 +185,21 @@ export async function logout(rawToken) {
   invalidateAuthCache();
 }
 
-/** Changes the profile: the username and, when given, the photo (or removes it). */
+/** Changes the username and photo. */
 export async function updateProfile(userId, { username, removeAvatar }, file) {
-  const user = await AdminUser.findById(userId);
-  if (!user) throw ApiError.notFound('Account not found');
-  const previous = user.avatar?.toObject?.() ?? null;
   const uploaded = file ? await storeFile(file, { folder: 'admin', maxWidth: 512 }) : null;
-
-  user.username = username;
-  if (uploaded) user.avatar = uploaded;
-  else if (removeAvatar) user.avatar = {};
+  let user;
+  let previous;
   try {
-    await user.save();
+    await inTransaction(async (session) => {
+      user = await AdminUser.findById(userId).session(session);
+      if (!user) throw ApiError.notFound('Account not found');
+      previous = user.avatar?.toObject?.() ?? null;
+      user.username = username;
+      if (uploaded) user.avatar = uploaded;
+      else if (removeAvatar) user.avatar = {};
+      await user.save({ session });
+    });
   } catch (err) {
     await removeAsset(uploaded);
     throw err;
@@ -204,7 +209,7 @@ export async function updateProfile(userId, { username, removeAvatar }, file) {
   return user.toJSON();
 }
 
-/** Changes the password, signs out every session, then starts a new one for this browser. */
+/** Changes the password, signs out every session and starts a new one for this browser. */
 export async function changePassword(userId, { currentPassword, newPassword }, meta) {
   const user = await AdminUser.findById(userId).select('+password');
   if (!user) throw ApiError.notFound('Account not found');
@@ -220,12 +225,7 @@ export async function changePassword(userId, { currentPassword, newPassword }, m
   await user.save();
   await RefreshToken.updateMany({ user: user._id, revokedAt: null }, { revokedAt: new Date() });
   invalidateAuthCache();
+  logAccount('password', 'Password changed', user, meta);
   const { refreshToken, family } = await createSession(user, meta);
   return sessionResult(user, family, refreshToken);
-}
-
-export async function getProfile(userId) {
-  const user = await AdminUser.findById(userId);
-  if (!user) throw ApiError.notFound('Account not found');
-  return user.toJSON();
 }

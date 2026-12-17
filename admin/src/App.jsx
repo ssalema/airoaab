@@ -5,6 +5,7 @@ import { MaterialDesignContent, SnackbarProvider } from 'notistack';
 import { radius, theme } from './theme/theme';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { router } from './router';
+import { NetworkStatus } from './components/common/NetworkStatus';
 import { useDocumentBranding } from './hooks/useSiteSettings';
 import { persistQueryCache, restoreQueryCache } from './api/queryPersistence';
 import { readSessionHint } from './api/sessionHint';
@@ -14,7 +15,7 @@ function DocumentBranding() {
   return null;
 }
 
-// notistack ships its own Material colours; draw snackbars from the theme palette instead.
+// Use theme colours instead of notistack's own.
 const Snackbar = styled(MaterialDesignContent)(({ theme: t }) => ({
   borderRadius: radius.lg,
   fontWeight: 500,
@@ -36,18 +37,18 @@ const snackbarComponents = {
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // Every write invalidates affected queries, so data can stay fresh longer.
+      // Every save refreshes the data, so it can stay fresh longer.
       staleTime: 2 * 60 * 1000,
       gcTime: 10 * 60 * 1000,
       refetchOnWindowFocus: false,
       retry: (count, error) => {
         const status = error?.response?.status;
         if (status && status >= 400 && status < 500) return false;
-        // No internet: retrying only delays the message. Queries refetch by themselves once back online.
+        // No internet: do not retry. Queries refetch when back online.
         if (['offline', 'noInternet'].includes(error?.networkIssue)) return false;
         if (error?.code === 'ECONNABORTED') {
-          // A timeout already waited 30s; only a slow (waking) server gets one more try.
-          return error.networkIssue === 'serverSlow' && count < 1;
+          // After a timeout, retry once, and only if the connection looks fine.
+          return ['timeout', 'serverSlow'].includes(error.networkIssue) && count < 1;
         }
         return count < 2;
       },
@@ -56,7 +57,7 @@ const queryClient = new QueryClient({
   },
 });
 
-// A reload starts from the last shown data, then refetches.
+// After a reload, show the last data first, then refetch.
 if (readSessionHint()) restoreQueryCache(queryClient);
 persistQueryCache(queryClient);
 
@@ -74,6 +75,7 @@ export default function App() {
         >
           <AuthProvider>
             <DocumentBranding />
+            <NetworkStatus />
             <RouterProvider router={router} />
           </AuthProvider>
         </SnackbarProvider>

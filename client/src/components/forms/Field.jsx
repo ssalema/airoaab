@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-/** Label, control and error message. `as` is input (default), textarea or select. */
+/** Label, control and error. `as`: input (default), textarea or select. */
 export function Field({ label, required, hint, error, as: Control = 'input', options = [], registration, ...props }) {
   const id = useId();
   const control = {

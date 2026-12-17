@@ -17,7 +17,7 @@ export function PageHeader({ title, subtitle, breadcrumbs, actions }) {
     >
       <Box sx={{ minWidth: 0 }}>
         {breadcrumbs?.length > 0 && (
-          <Breadcrumbs separator={<NavigateNextRoundedIcon size={18} />} sx={{ mb: 0.75, typography: 'body2' }}>
+          <Breadcrumbs separator={<NavigateNextRoundedIcon size={18} />} sx={{ mb: 0.75, typography: 'body2', '& .MuiBreadcrumbs-li': { minWidth: 0, maxWidth: '100%' } }}>
             {breadcrumbs.map((crumb, i) =>
               crumb.to ? (
                 <Link key={i} component={RouterLink} to={crumb.to} underline="hover" color="text.secondary">
@@ -43,16 +43,16 @@ export function PageHeader({ title, subtitle, breadcrumbs, actions }) {
         )}
       </Box>
       {actions && (
-        // Phones: equal-width buttons; one that doesn't fit wraps instead of clipping.
+        // Phones: equal-width buttons that wrap.
         <Box
           sx={{
             display: 'flex',
             gap: 1.5,
             flexWrap: 'wrap',
             justifyContent: { xs: 'stretch', sm: 'flex-end' },
-            // "&&" outranks MUI Button's own min-width (64px), which would otherwise let labels clip.
+            // "&&" overrides MUI Button's min-width, so labels do not clip.
             '&& > *': { flex: { xs: '1 1 0', sm: 'none' }, minWidth: 'max-content', whiteSpace: 'nowrap' },
-            // Square icon buttons (ActionIconButton) keep their size instead of stretching.
+            // Icon buttons keep their size.
             '&& > .ActionIconButton-root': { flex: '0 0 auto' },
           }}
         >

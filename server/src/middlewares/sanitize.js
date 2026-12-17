@@ -1,7 +1,7 @@
 import mongoSanitize from 'express-mongo-sanitize';
 import { FilterXSS } from 'xss';
 
-/** Strips HTML tags from submitted text. A plain "<" or "&" is kept. */
+/** Removes HTML tags. A plain "<" or "&" is kept. */
 const plainText = new FilterXSS({
   whiteList: {},
   stripIgnoreTag: true,
@@ -11,7 +11,7 @@ const plainText = new FilterXSS({
 
 const SAFE_LINK = /^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i;
 
-/** Article bodies from the blog editor: only the formatting the editor offers. */
+/** For articles: keeps only the editor's formatting. */
 const richText = new FilterXSS({
   whiteList: {
     p: [], br: [], hr: [], h2: [], h3: [], h4: [], strong: [], b: [], em: [], i: [], u: [], s: [],
@@ -28,9 +28,8 @@ const richText = new FilterXSS({
   },
 });
 
-// Secrets are hashed, never rendered: filtering them would silently change the password.
+// Never change passwords. They are hashed and never shown.
 const SECRET_KEYS = new Set(['password', 'currentPassword', 'newPassword', 'confirmPassword']);
-// The article body, which keeps its formatting.
 const RICH_KEYS = new Set(['content']);
 
 function clean(value) {
@@ -45,7 +44,7 @@ function clean(value) {
   return value;
 }
 
-/** Removes HTML and MongoDB operators from a request body. Also used on multipart bodies (upload.js). */
+/** Removes HTML and MongoDB operators from a request body. */
 export function sanitizeBody(body) {
   if (!body || typeof body !== 'object') return body;
   return clean(mongoSanitize.sanitize(body, { replaceWith: '_' }));

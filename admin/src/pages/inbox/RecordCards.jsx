@@ -1,12 +1,14 @@
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Box, Card, Divider, Typography } from '@mui/material';
-import { RotateCw } from 'lucide-react';
+import { Mail, RotateCw } from 'lucide-react';
 import { inboxApi } from '../../api/services';
 import { ROUTES, STATUS_META } from '../../config/constants';
 import { useApiMutation } from '../../hooks/useApiMutation';
 import { cardPadding, radius } from '../../theme/theme';
 import { formatDateTime } from '../../utils/format';
 import { ActionIconButton } from '../../components/common/ActionIconButton';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { SectionHeader } from '../../components/common/SectionHeader';
 import { EmailStatusChip, StatusChip } from '../../components/common/StatusChip';
 
@@ -17,7 +19,7 @@ const LINKED = [
   ['services', 'services', 'Service request'],
 ];
 
-/** The other records about the same product. */
+/** Other records of the same product. */
 export function LinkedCard({ linked }) {
   const items = LINKED.flatMap(([key, type, label]) => [linked[key] ?? []].flat().map((r) => ({ ...r, type, label })));
   return (
@@ -65,8 +67,9 @@ export function HistoryCard({ record }) {
   );
 }
 
-/** Emails about this record: whether each one went out, and a button to send it again. */
+/** Emails about this record, with a button to send again. */
 export function EmailsCard({ emails }) {
+  const [sending, setSending] = useState(null);
   const resend = useApiMutation((id) => inboxApi.resendEmail(id));
   return (
     <Card sx={{ p: cardPadding }}>
@@ -82,12 +85,23 @@ export function EmailsCard({ emails }) {
               {e.lastError && e.status !== 'sent' && <Typography variant="caption" color="error" component="div" sx={{ overflowWrap: 'anywhere' }}>{e.lastError}</Typography>}
             </Box>
             <EmailStatusChip status={e.status} />
-            <ActionIconButton title="Send again" loading={resend.isPending && resend.variables === e._id} disabled={['queued', 'sending'].includes(e.status)} disabledReason="Already on its way" onClick={() => resend.mutate(e._id)}>
+            <ActionIconButton title="Send again" disabled={['queued', 'sending'].includes(e.status)} disabledReason="Already on its way" onClick={() => setSending(e)}>
               <RotateCw size={16} />
             </ActionIconButton>
           </Box>
         </Box>
       ))}
+      <ConfirmDialog
+        open={Boolean(sending)}
+        title="Send this email again?"
+        message={`"${sending?.subject}" will be sent again to the customer.`}
+        confirmLabel="Send again"
+        tone="primary"
+        icon={Mail}
+        loading={resend.isPending}
+        onConfirm={() => resend.mutate(sending._id, { onSettled: () => setSending(null) })}
+        onClose={() => setSending(null)}
+      />
     </Card>
   );
 }

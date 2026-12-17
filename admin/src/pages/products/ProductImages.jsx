@@ -1,27 +1,29 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useSnackbar } from 'notistack';
 import { Box, CircularProgress, IconButton, Tooltip, Typography } from '@mui/material';
 import { ArrowLeft, ArrowRight, ImagePlus, Trash2 } from 'lucide-react';
 import { MAX_PRODUCT_IMAGES } from '../../config/constants';
-import { radius } from '../../theme/theme';
+import { iconStroke, onBrand, radius } from '../../theme/theme';
 import { imageUrl } from '../../utils/media';
 import { IMAGE_TYPES, prepareImage } from '../../utils/prepareImage';
 
 const tile = { position: 'relative', aspectRatio: '4 / 3', borderRadius: radius.md, border: 1, borderColor: 'divider', overflow: 'hidden', bgcolor: 'surface.subtle' };
 
 /**
- * Pictures of a product, first one shown on the website card.
- * value = [{ key, url, publicId?, file? }]; `file` marks one that is not uploaded yet.
+ * value = [{ key, url, publicId?, file? }]; `file` means not uploaded yet.
+ * The first picture is shown on the website card.
  */
-export function ProductImages({ value, onChange, disabled, error }) {
+export function ProductImages({ value, onChange, reading, onReading, disabled, error }) {
   const input = useRef(null);
-  const [reading, setReading] = useState(false);
+  // The list can change while new pictures are read, so use the latest one.
+  const latest = useRef(value);
+  latest.current = value;
   const { enqueueSnackbar } = useSnackbar();
   const room = MAX_PRODUCT_IMAGES - value.length;
 
   const add = async (files) => {
     if (files.length > room) enqueueSnackbar(`A product can have up to ${MAX_PRODUCT_IMAGES} pictures`, { variant: 'warning' });
-    setReading(true);
+    onReading(true);
     const added = [];
     for (const file of files.slice(0, room)) {
       try {
@@ -32,8 +34,8 @@ export function ProductImages({ value, onChange, disabled, error }) {
         enqueueSnackbar(e.message, { variant: 'warning' });
       }
     }
-    setReading(false);
-    if (added.length) onChange([...value, ...added]);
+    onReading(false);
+    if (added.length) onChange([...latest.current, ...added]);
   };
 
   const move = (index, step) => {
@@ -59,7 +61,7 @@ export function ProductImages({ value, onChange, disabled, error }) {
               ].map(({ label, Icon, run, off }) => (
                 <Tooltip key={label} title={label}>
                   <span>
-                    <IconButton size="small" aria-label={`${label}: picture ${i + 1}`} disabled={disabled || off} onClick={run} sx={{ color: 'common.white', '&.Mui-disabled': { color: 'rgba(255,255,255,.3)' } }}>
+                    <IconButton size="small" aria-label={`${label}: picture ${i + 1}`} disabled={disabled || off} onClick={run} sx={{ color: 'common.white', '&.Mui-disabled': { color: onBrand.textSubtle } }}>
                       <Icon size={16} />
                     </IconButton>
                   </span>
@@ -74,9 +76,9 @@ export function ProductImages({ value, onChange, disabled, error }) {
             type="button"
             disabled={disabled || reading}
             onClick={() => input.current?.click()}
-            sx={{ ...tile, borderStyle: 'dashed', display: 'grid', placeContent: 'center', justifyItems: 'center', gap: 0.5, font: 'inherit', color: 'text.secondary', cursor: 'pointer', '&:hover, &:focus-visible': { borderColor: 'primary.main', color: 'primary.main' } }}
+            sx={{ ...tile, borderStyle: 'dashed', borderColor: 'outline.main', display: 'grid', placeContent: 'center', justifyItems: 'center', gap: 0.5, font: 'inherit', color: 'text.secondary', cursor: 'pointer', '&:hover, &:focus-visible': { borderColor: 'primary.main', color: 'primary.main' } }}
           >
-            {reading ? <CircularProgress size={22} /> : <ImagePlus size={24} strokeWidth={1.75} />}
+            {reading ? <CircularProgress size={22} /> : <ImagePlus size={24} strokeWidth={iconStroke.badge} />}
             <Typography variant="caption">Add pictures</Typography>
           </Box>
         )}

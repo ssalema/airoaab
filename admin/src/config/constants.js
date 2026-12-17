@@ -1,4 +1,4 @@
-// The address in public/config.js wins over the one set at build time.
+// public/config.js overrides the address set at build time.
 export const API_BASE_URL = (window.__APP_CONFIG__?.API_URL || import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '');
 
 export const ROWS_PER_PAGE_OPTIONS = [10, 25, 50, 100];
@@ -20,13 +20,15 @@ export const ROUTES = Object.freeze({
   post: (id) => `/blog/${id}`,
   INBOX: '/inbox',
   inbox: (type) => `/inbox/${type}`,
+  /** Only records that still need work. */
+  inboxOpen: (type) => `/inbox/${type}?status=open`,
   inboxRecord: (type, id) => `/inbox/${type}/${id}`,
   customer: (id) => `/inbox/customers/${id}`,
   SETTINGS: '/settings',
   settingsTab: (tab) => `/settings?tab=${tab}`,
 });
 
-/** Product categories, as on the website. `slug` matches the API. */
+/** `slug` must match the API. */
 export const CATEGORIES = Object.freeze({
   'split-ac': { name: 'Split AC', subtitle: 'Products on the Split AC page.' },
   'commercial-ac': { name: 'Commercial AC', subtitle: 'Products on the Commercial AC page.' },
@@ -38,20 +40,20 @@ export const CATEGORIES = Object.freeze({
 });
 export const MAX_PRODUCT_IMAGES = 6;
 
-/** Inbox sections. Statuses are in the order a record normally moves through them. */
+/** Statuses are in their normal order. */
 export const INBOX = Object.freeze({
   registrations: {
-    tab: 'Product Registrations', short: 'Registrations', single: 'Product registration', statuses: ['pending', 'approved', 'rejected'],
+    tab: 'Product registrations', short: 'Registrations', single: 'Product registration', statuses: ['pending', 'approved', 'rejected'],
   },
   installations: {
-    tab: 'Installation Requests', short: 'Installations', single: 'Installation request', statuses: ['pending', 'scheduled', 'in_progress', 'completed', 'cancelled'], scheduled: true,
+    tab: 'Installation requests', short: 'Installations', single: 'Installation request', statuses: ['pending', 'scheduled', 'in_progress', 'completed', 'cancelled'], scheduled: true,
   },
   services: {
-    tab: 'Service Requests', short: 'Services', single: 'Service request', statuses: ['pending', 'scheduled', 'in_progress', 'resolved', 'cancelled'], scheduled: true,
+    tab: 'Service requests', short: 'Services', single: 'Service request', statuses: ['pending', 'scheduled', 'in_progress', 'resolved', 'cancelled'], scheduled: true,
   },
-  enquiries: { tab: 'Contact Us', short: 'Contact Us', single: 'Contact enquiry', statuses: ['new', 'in_progress', 'closed'] },
+  enquiries: { tab: 'Contact enquiries', short: 'Enquiries', single: 'Contact enquiry', statuses: ['new', 'in_progress', 'closed'] },
   updates: {
-    tab: 'Customer Update Requests', short: 'Detail Updates', single: 'Customer update request', statuses: ['pending', 'approved', 'rejected'],
+    tab: 'Customer update requests', short: 'Update requests', single: 'Customer update request', statuses: ['pending', 'approved', 'rejected'],
   },
 });
 

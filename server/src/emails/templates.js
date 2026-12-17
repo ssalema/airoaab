@@ -4,16 +4,27 @@ import { env } from '../config/env.js';
 const formatDate = (date) =>
   date ? new Intl.DateTimeFormat('en-IN', { timeZone: env.APP_TIMEZONE, day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(date)) : '';
 
+/**
+ * Emails sent before the team has checked the form.
+ * Anyone can submit a form, so these must not repeat text that could hold a message or a link.
+ */
+export const AUTOMATIC = new Set(['customerWelcome', 'productAdded', 'installationConfirmation', 'serviceConfirmation', 'updateReceived']);
+
+/** Returns the text only if it cannot hold a message or a link. */
+const plainName = (name) => (/^[\p{L}\p{M}'’ -]+(\.( |$)[\p{L}\p{M}'’ -]*)*$/u.test(name) && name.length <= 60 ? name : '');
+const plainCode = (code) => (/^[\p{L}\p{N}/_-]{1,40}$/u.test(code) ? code : '');
+
 const customerTable = ({ customer, customerId }) => ({
   title: 'Customer Details',
   rows: [
     ['Customer ID', customerId],
-    ['Name', customer.name],
+    ['Name', plainName(customer.name)],
     ['Mobile Number', customer.mobile],
     ['Email Address', customer.email],
-    ['Installation Address', customer.address],
   ],
 });
+/** `productTable` for the automatic emails. */
+const plainProductTable = (product) => productTable({ ...product, serialNumber: plainCode(product.serialNumber), dealerName: '' });
 
 const productTable = (product) => ({
   title: 'Product Details',
@@ -53,10 +64,10 @@ const requestedTable = ({ requested }) => ({
   rows: [['New Email Address', requested.email], ['New Installation Address', requested.address]],
 });
 
-const greeting = (record) => `Dear ${record.customer.name},`;
+const greeting = (record) => `Dear ${plainName(record.customer.name) || 'Customer'},`;
 const customerReference = (r) => ({ label: 'Customer ID', value: r.customerId });
 
-/** Each template turns a saved record into the subject and content of one email. */
+/** Each template returns the subject and content of one email. */
 export const templates = {
   customerWelcome: (r) => ({
     subject: `Welcome to BlueAab: your Customer ID ${r.customerId}`,
@@ -64,7 +75,7 @@ export const templates = {
     greeting: greeting(r),
     intro: ['Thank you for choosing BlueAab. We have received your product warranty registration and created your customer profile.'],
     reference: customerReference(r),
-    tables: [customerTable(r), productTable(r)],
+    tables: [customerTable(r), plainProductTable(r)],
     outro: ['Please keep your Customer ID safe. It stays the same for every BlueAab product you register, and you will need it to request installation or service.'],
   }),
 
@@ -74,7 +85,7 @@ export const templates = {
     greeting: greeting(r),
     intro: ['We have received the warranty registration of another BlueAab product. It was added to your existing customer profile.'],
     reference: customerReference(r),
-    tables: [productTable(r)],
+    tables: [plainProductTable(r)],
     outro: ['You can now request installation or service for this product with your Customer ID.'],
   }),
 
@@ -84,7 +95,7 @@ export const templates = {
     greeting: greeting(r),
     intro: ['We have received your installation request. Our team will contact you to confirm the visit.'],
     reference: { label: 'Installation Request Number', value: r.number },
-    tables: [installationTable(r), productTable(r.product), customerTable(r)],
+    tables: [installationTable({ ...r, instructions: '', additionalDetails: '' }), plainProductTable(r.product), customerTable(r)],
     outro: ['Please keep this number for reference.'],
   }),
 
@@ -94,7 +105,7 @@ export const templates = {
     greeting: greeting(r),
     intro: ['We have received your service request. Our team will contact you soon.'],
     reference: { label: 'Service Request Number', value: r.number },
-    tables: [serviceTable(r), productTable(r.product), customerTable(r)],
+    tables: [serviceTable({ ...r, description: '', additionalDetails: '' }), plainProductTable(r.product), customerTable(r)],
     outro: ['Please keep this number for reference.'],
   }),
 
@@ -104,7 +115,9 @@ export const templates = {
     greeting: greeting(r),
     intro: ['We have received a request to change the details of your customer profile. Nothing changes until our team has reviewed it.'],
     reference: customerReference(r),
-    tables: [requestedTable(r)],
+    tables: [
+      { title: 'Requested Changes', rows: [['Email Address', r.requested.email && 'New address requested'], ['Installation Address', r.requested.address && 'New address requested']] },
+    ],
     outro: ['If you did not ask for this, please reply to this email or call us right away.'],
   }),
 

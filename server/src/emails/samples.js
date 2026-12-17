@@ -1,0 +1,68 @@
+/** Sample records for `npm run email:preview`. */
+const day = (text) => new Date(`${text}T00:00:00+05:30`);
+
+const customer = { name: 'Asha Patil', mobile: '9800000000', email: 'asha@example.com' };
+const customerId = 'CUST/26-27/000001';
+const product = { name: 'BlueAab RO + UV Purifier', modelNumber: 'BA-ROUV-10', serialNumber: 'BA10-004512', purchaseDate: day('2026-04-10') };
+
+const registration = {
+  customer,
+  customerId,
+  productName: product.name,
+  modelNumber: product.modelNumber,
+  serialNumber: product.serialNumber,
+  purchaseDate: product.purchaseDate,
+  dealerName: 'Sample Home Appliances',
+};
+const installation = {
+  customer,
+  customerId,
+  number: 'INST/26-27/000001',
+  product,
+  preferredDate: day('2026-04-15'),
+  availability: 'Morning (9 AM - 12 PM)',
+  instructions: 'Install beside the kitchen sink.',
+  additionalDetails: 'Please call before coming.',
+};
+const service = {
+  customer,
+  customerId,
+  number: 'SERV/26-27/000001',
+  product,
+  issueCategory: 'No Water or Low Water Flow',
+  description: 'The water flow has become very slow since last week.',
+  additionalDetails: 'Available after 10 AM.',
+};
+const update = { customer, customerId, requested: { email: 'asha.new@example.com', address: '12, Sample Residency, Station Road\nMumbai, Maharashtra - 400001' } };
+
+/** `key` is the preview's file name. */
+export const samples = [
+  { key: 'customer-welcome', label: 'Welcome: first product registered', template: 'customerWelcome', record: { ...registration, warranty: { expiresAt: day('2027-04-09') } } },
+  { key: 'product-added', label: 'Another product registered', template: 'productAdded', record: { ...registration, warranty: { expiresAt: day('2027-04-09') } } },
+  { key: 'installation-received', label: 'Installation request received', template: 'installationConfirmation', record: installation },
+  { key: 'service-received', label: 'Service request received', template: 'serviceConfirmation', record: service },
+  { key: 'update-received', label: 'Details update requested', template: 'updateReceived', record: update },
+  { key: 'update-approved', label: 'Details update approved', template: 'updateDecision', record: { ...update, status: 'approved' }, context: { note: '' } },
+  {
+    key: 'update-rejected',
+    label: 'Details update not approved',
+    template: 'updateDecision',
+    record: { ...update, status: 'rejected' },
+    context: { note: 'Please send us a proof of the new address.' },
+  },
+  { key: 'registration-status', label: 'Status: product registration', template: 'statusUpdate', record: { ...registration, status: 'approved' }, context: { type: 'registrations', note: '' } },
+  {
+    key: 'installation-status',
+    label: 'Status: installation request',
+    template: 'statusUpdate',
+    record: { ...installation, status: 'scheduled', scheduledDate: day('2026-04-16') },
+    context: { type: 'installations', note: 'Our technician will call you before the visit.' },
+  },
+  {
+    key: 'service-status',
+    label: 'Status: service request',
+    template: 'statusUpdate',
+    record: { ...service, status: 'resolved', scheduledDate: day('2026-04-20') },
+    context: { type: 'services', note: 'The filter was replaced.' },
+  },
+];

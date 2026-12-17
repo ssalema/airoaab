@@ -1,19 +1,18 @@
 /**
- * Where uploaded files live. Cloudinary when its keys are set (always in production); otherwise, in
- * development, a folder on this computer so the whole system can be used before the account exists.
- * Private files (invoices, service photographs) are only reachable through short-lived signed links.
+ * File storage: Cloudinary, or a local folder in development.
+ * Private files (invoices, service photos) need a short-lived signed link.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { cloudinary } from '../config/cloudinary.js';
 import { env } from '../config/env.js';
-import { DATA_DIR } from '../config/localMongo.js';
 import { logger } from '../config/logger.js';
 import { API_PREFIX } from '../constants/index.js';
 import { ApiError } from '../utils/ApiError.js';
 
-const ROOT = process.env.UPLOADS_DIR ? path.resolve(process.env.UPLOADS_DIR) : path.join(DATA_DIR, 'uploads');
+const ROOT = fileURLToPath(new URL('../../.data/uploads', import.meta.url));
 export const PUBLIC_DIR = path.join(ROOT, 'public');
 const PRIVATE_DIR = path.join(ROOT, 'private');
 export const PUBLIC_UPLOADS_PATH = '/uploads';
@@ -23,7 +22,7 @@ const UPLOAD_TIMEOUT_MS = 60_000;
 const EXTENSIONS = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/x-icon': 'ico', 'application/pdf': 'pdf' };
 
 const cleanName = (name = '') =>
-  // Browsers send the file name as UTF-8 bytes, which multer reads as latin1.
+  // multer reads UTF-8 file names as latin1, so convert them back.
   Buffer.from(name, 'latin1').toString('utf8').replace(/[^\p{L}\p{N}._ ()-]/gu, '').trim().slice(-120);
 
 function cloudinaryUpload(buffer, options) {
@@ -40,7 +39,7 @@ async function storeInCloudinary(file, { folder, access, maxWidth }) {
   const id = crypto.randomUUID();
   const result = await cloudinaryUpload(file.buffer, {
     folder: `${env.CLOUDINARY_FOLDER}/${folder}`,
-    // Cloudinary keeps the extension as part of a "raw" file's id.
+    // Cloudinary needs the extension in a "raw" file's id.
     public_id: isImage ? id : `${id}.${ext}`,
     resource_type: isImage ? 'image' : 'raw',
     type: access === 'private' ? 'authenticated' : 'upload',
@@ -70,7 +69,7 @@ async function storeLocally(file, { folder, access }) {
   };
 }
 
-/** Stores one checked upload (middlewares/upload.js) and returns the asset to save on the record. */
+/** Stores one file and returns the asset to save. */
 export async function storeFile(file, { folder, access = 'public', maxWidth = 1600 }) {
   if (!env.cloudinaryEnabled && env.isProduction) throw ApiError.unavailable('File storage is not configured');
   try {
@@ -82,7 +81,7 @@ export async function storeFile(file, { folder, access = 'public', maxWidth = 16
   }
 }
 
-/** Stores several files; if one fails, those already stored are removed again. */
+/** Stores several files. If one fails, the others are removed. */
 export async function storeFiles(files, options) {
   const results = await Promise.allSettled(files.map((file) => storeFile(file, options)));
   const failed = results.find((r) => r.status === 'rejected');
@@ -98,9 +97,8 @@ function localPath({ publicId, access }) {
   if (!target.startsWith(base + path.sep)) throw ApiError.notFound('File not found');
   return target;
 }
-export const readLocalAsset = (asset) => fs.readFile(localPath(asset));
 
-/** Best effort: a file left behind must never fail the request that replaced it. */
+/** Deletes a file. Never throws. */
 export async function removeAsset(asset) {
   if (!asset?.publicId) return;
   try {
@@ -123,8 +121,8 @@ export const removeAssets = (assets = []) => Promise.all(assets.map(removeAsset)
 const fileKey = crypto.createHmac('sha256', env.JWT_ACCESS_SECRET).update('private-file-links-v1').digest();
 const mac = (payload) => crypto.createHmac('sha256', fileKey).update(payload).digest('base64url');
 
-/** Link to a private file that works for 10 minutes. Public files keep their normal URL. */
-export function assetLink(asset) {
+/** Private files get a link that works for 10 minutes. */
+function assetLink(asset) {
   if (!asset?.publicId) return '';
   if (asset.access !== 'private') return asset.url;
   const expiresAt = Date.now() + LINK_TTL_MS;
@@ -141,7 +139,7 @@ export function assetLink(asset) {
   return `${API_PREFIX}/files/${payload}.${mac(payload)}`;
 }
 
-/** Checks a link made by assetLink and returns the file it points to. */
+/** Checks a link from assetLink and returns its file. */
 export function openLink(token) {
   const [payload = '', signature = ''] = String(token).split('.');
   const expected = Buffer.from(mac(payload));
@@ -152,6 +150,6 @@ export function openLink(token) {
   return { file: localPath({ publicId: id, access: 'private' }), mime: m, name: n };
 }
 
-/** A private file as the admin panel sees it: a working link, never the storage ids. */
+/** Private file for the admin panel: a link, without the storage ids. */
 export const presentPrivateAsset = (asset) =>
   asset?.publicId ? { url: assetLink(asset), name: asset.name, mime: asset.mime, bytes: asset.bytes } : null;

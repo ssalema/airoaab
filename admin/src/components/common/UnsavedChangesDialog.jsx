@@ -2,13 +2,8 @@ import { useEffect } from 'react';
 import { useBlocker } from 'react-router';
 import { ConfirmDialog } from './ConfirmDialog';
 
-/** Warns before leaving with unsaved changes (in-app navigation, reload or tab close). */
-export function UnsavedChangesDialog({
-  when,
-  title = 'Discard unsaved changes?',
-  message = 'You have unsaved changes. If you leave now, they will be lost.',
-  confirmLabel = 'Discard and leave',
-}) {
+/** Warns before leaving, reloading or closing with unsaved changes. */
+export function UnsavedChangesDialog({ when }) {
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       when && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search),
@@ -27,9 +22,9 @@ export function UnsavedChangesDialog({
   return (
     <ConfirmDialog
       open={blocker.state === 'blocked'}
-      title={title}
-      message={message}
-      confirmLabel={confirmLabel}
+      title="Discard unsaved changes?"
+      message="You have unsaved changes. If you leave now, they will be lost."
+      confirmLabel="Discard and leave"
       tone="warning"
       onConfirm={() => blocker.proceed?.()}
       onClose={() => blocker.reset?.()}

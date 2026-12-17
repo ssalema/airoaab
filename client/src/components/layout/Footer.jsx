@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { formatPhone } from '../../config/site.js';
+import { formatPhone, phoneLink } from '../../config/site.js';
 import { useSite } from '../../hooks/queries.js';
 import { SocialIcons } from '../common/SocialIcons.jsx';
 
@@ -8,6 +8,9 @@ const LINKS = [
   ['/about', 'About Us'],
   ['/#services-overview', 'Services'],
   ['/#product-categories', 'Products'],
+  ['/portfolio', 'Portfolio'],
+  ['/blog', 'Blog'],
+  ['/blueaab', 'BlueAab'],
   ['/contact', 'Contact Us'],
   ['/privacy-policy', 'Privacy Policy'],
 ];
@@ -15,31 +18,29 @@ const LINKS = [
 export function Footer() {
   const { businessName, tagline, address, contactNumber, email } = useSite();
   return (
-    <footer className="bg-dark text-white py-5">
+    <footer className="site-footer on-dark">
       <div className="container">
-        <div className="row">
-          <div className="col-md-4 mb-4 mb-md-0">
-            <h5 className="fw-bold mb-3">{businessName}</h5>
+        <div className="row g-4">
+          <div className="col-md-4">
+            <h2>{businessName}</h2>
             {tagline && <p>{tagline}</p>}
             {address && <p>{address}</p>}
-            {contactNumber && <p>Phone: {formatPhone(contactNumber)}</p>}
-            {email && <p>Email: {email}</p>}
+            {contactNumber && <p>Phone: <a href={phoneLink(contactNumber)}>{formatPhone(contactNumber)}</a></p>}
+            {email && <p>Email: <a href={`mailto:${email}`}>{email}</a></p>}
           </div>
-          <div className="col-md-4 mb-4 mb-md-0">
-            <h5 className="fw-bold mb-3">Quick Links</h5>
-            <ul className="list-unstyled">
+          <div className="col-md-4">
+            <h2>Quick Links</h2>
+            <ul className="list-unstyled mb-0">
               {LINKS.map(([to, text]) => (
                 <li key={to}>
-                  <Link to={to} className="text-white text-decoration-none">
-                    {text}
-                  </Link>
+                  <Link to={to}>{text}</Link>
                 </li>
               ))}
             </ul>
           </div>
           <div className="col-md-4">
-            <h5 className="fw-bold mb-3">Follow Us</h5>
-            <SocialIcons size="fa-lg" color="text-white" />
+            <h2>Follow Us</h2>
+            <SocialIcons />
           </div>
         </div>
         <div className="text-center mt-4 pt-3 border-top border-secondary">

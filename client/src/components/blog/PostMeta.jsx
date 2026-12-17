@@ -1,14 +1,14 @@
-const format = (date, month) => new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', year: 'numeric', month, day: month === 'long' ? 'numeric' : '2-digit' }).format(new Date(date));
+import { formatDate } from '../../utils/date.js';
 
-export function PostMeta({ post, long = false }) {
+export function PostMeta({ post }) {
   return (
     <div className="post-meta">
-      <span className={long ? 'me-3' : 'me-2'}>
-        <i className="fas fa-calendar-alt"></i> {format(post.publishedAt, long ? 'long' : 'short')}
-      </span>{' '}
+      <span>
+        <i className="fas fa-calendar-alt" aria-hidden="true"></i> {formatDate(post.publishedAt)}
+      </span>
       {post.tags.length > 0 && (
         <span>
-          <i className="fas fa-tags"></i> {post.tags.join(', ')}
+          <i className="fas fa-tags" aria-hidden="true"></i> {post.tags.join(', ')}
         </span>
       )}
     </div>

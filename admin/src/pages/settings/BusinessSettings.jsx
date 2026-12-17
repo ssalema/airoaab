@@ -1,46 +1,42 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Box, Button, Card, CircularProgress, InputAdornment, TextField, Typography } from '@mui/material';
-import { Facebook, Instagram, Linkedin, MessageCircle, RotateCcw, Save, Twitter } from 'lucide-react';
+import { Box, Card, InputAdornment, TextField, Typography } from '@mui/material';
+import { Facebook, Instagram, Linkedin, MessageCircle, RotateCcw, Twitter } from 'lucide-react';
 import { settingsApi } from '../../api/services';
 import { useApiMutation } from '../../hooks/useApiMutation';
+import { useDirtyForms, useReportDirty } from '../../hooks/useDirtyForms';
 import { cardPadding, radius } from '../../theme/theme';
 import { applyServerErrors } from '../../utils/errors';
 import { formatDateTime, toLocalContact } from '../../utils/format';
 import { ActionIconButton } from '../../components/common/ActionIconButton';
 import { CONTACT_PATTERN, PhoneField } from '../../components/common/PhoneField';
+import { SaveButton } from '../../components/common/SaveButton';
 import { SectionHeader } from '../../components/common/SectionHeader';
 import { UnsavedChangesDialog } from '../../components/common/UnsavedChangesDialog';
 import { BrandingCard } from './BrandingCard';
 
-/** One settings card: its own fields and Save button. Saving sends only these fields. */
+/** Form of one settings card. Saves only its own fields. */
 function useCardForm({ data, onDirty }, schema) {
   const names = Object.keys(schema.shape);
   const values = Object.fromEntries(names.map((name) => [name, data[name] ?? '']));
   const form = useForm({ resolver: zodResolver(schema), defaultValues: values });
   const { errors, isDirty } = form.formState;
 
-  // Takes over newly saved values. Keyed on the text, so a background refresh never clears what is being typed.
+  // Load new values only when they really change, so typed text is not lost.
   const key = JSON.stringify(values);
   useEffect(() => form.reset(JSON.parse(key)), [key, form]);
 
   const save = useApiMutation((body) => settingsApi.update(body));
-  const card = names[0];
-  const unsaved = isDirty && !save.isPending;
-  useEffect(() => onDirty(card, unsaved), [onDirty, card, unsaved]);
+  useReportDirty(onDirty, names[0], isDirty && !save.isPending);
 
   return {
     form,
     errors,
     submit: form.handleSubmit((body) => save.mutateAsync(body).catch((error) => applyServerErrors(error, form.setError))),
     field: (name) => ({ ...form.register(name), error: Boolean(errors[name]), helperText: errors[name]?.message }),
-    button: (
-      <Button type="submit" variant="contained" disabled={!isDirty || save.isPending} startIcon={save.isPending ? <CircularProgress size={16} color="inherit" /> : <Save size={18} />} sx={{ justifySelf: { sm: 'start' } }}>
-        Save changes
-      </Button>
-    ),
+    button: <SaveButton saving={save.isPending} disabled={!isDirty} />,
   };
 }
 
@@ -63,7 +59,7 @@ function GeneralCard(props) {
   const { form, errors, submit, field, button } = useCardForm(props, generalSchema);
   return (
     <Card sx={{ p: cardPadding, height: '100%' }}>
-      <SectionHeader title="General information" subtitle="Shown in the website footer, on the Contact page and in emails to customers." sx={{ mb: 2 }} />
+      <SectionHeader title="General information" subtitle="Shown in the website footer, on the Contact page and in emails to customers." />
       <Box component="form" noValidate onSubmit={submit} sx={{ display: 'grid', gap: 2 }}>
         <TextField label="Business name" required {...field('businessName')} />
         <TextField label="Tagline" {...field('tagline')} />
@@ -76,12 +72,12 @@ function GeneralCard(props) {
   );
 }
 
-const MAP_ADDRESS = /^https:\/\/(www\.)?google\.[a-z.]+\/maps\/embed\?/;
+const MAP_ADDRESS = /^https:\/\/www\.google\.com\/maps\/embed\?/;
 const mapSchema = z.object({
   mapEmbedUrl: z.string().trim().max(2000, 'Link is too long').refine((v) => !v || MAP_ADDRESS.test(v), 'In Google Maps choose Share, then "Embed a map", and paste the code here'),
 });
 
-/** Google gives a whole <iframe>; only its address is kept. */
+/** Takes the address out of Google's <iframe> code. */
 const addressOf = (text) =>
   /<iframe/i.test(text) ? (new DOMParser().parseFromString(text, 'text/html').querySelector('iframe')?.getAttribute('src') ?? text) : text;
 
@@ -91,7 +87,7 @@ function MapCard(props) {
   const { data } = props;
   return (
     <Card sx={{ p: cardPadding }}>
-      <SectionHeader title="Google Maps embed" subtitle="Map on the Contact page." action={<LastUpdated data={data} fields={['mapEmbedUrl']} />} sx={{ mb: 2 }} />
+      <SectionHeader title="Google Maps embed" subtitle="Map on the Contact page." action={<LastUpdated data={data} fields={['mapEmbedUrl']} />} />
       <Box component="form" noValidate onSubmit={submit} sx={{ display: 'grid', gap: 2 }}>
         <TextField
           label="Embed code or link"
@@ -145,9 +141,9 @@ function SocialCard(props) {
     <Card sx={{ p: cardPadding }}>
       <SectionHeader
         title="Social profiles"
-        subtitle="Icons in the website footer; empty ones are hidden. The WhatsApp number also receives Contact Us messages."
+        subtitle="Icons in the website footer; empty ones are hidden. The WhatsApp number also receives contact enquiries."
         action={<LastUpdated data={props.data} fields={SOCIAL.map((s) => s.name)} />}
-        sx={{ mb: 2, flexWrap: 'nowrap' }}
+        sx={{ flexWrap: 'nowrap' }}
       />
       <Box component="form" noValidate onSubmit={submit} sx={{ display: 'grid', gap: 2 }}>
         {SOCIAL.map(({ name, label, Icon, placeholder, phone }) => {
@@ -171,7 +167,7 @@ function SocialCard(props) {
                 }}
               />
               <ActionIconButton title={`Undo changes to ${label}`} size="md" disabled={!dirtyFields[name]} disabledReason="No changes to undo" onClick={() => form.resetField(name)}>
-                <RotateCcw size={17} />
+                <RotateCcw size={18} />
               </ActionIconButton>
             </Box>
           );
@@ -183,18 +179,17 @@ function SocialCard(props) {
 }
 
 export function BusinessSettings({ data }) {
-  const [dirtyCards, setDirtyCards] = useState({});
-  const onDirty = useCallback((card, dirty) => setDirtyCards((c) => (Boolean(c[card]) === dirty ? c : { ...c, [card]: dirty })), []);
+  const [dirty, onDirty] = useDirtyForms();
   const card = { data, onDirty };
   return (
     <>
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'minmax(0,1fr) minmax(0,1fr)' }, alignItems: 'start' }}>
         <GeneralCard {...card} />
-        <BrandingCard data={data} />
+        <BrandingCard {...card} />
         <MapCard {...card} />
         <SocialCard {...card} />
       </Box>
-      <UnsavedChangesDialog when={Object.values(dirtyCards).some(Boolean)} />
+      <UnsavedChangesDialog when={dirty} />
     </>
   );
 }

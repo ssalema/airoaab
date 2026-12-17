@@ -17,8 +17,8 @@ export const productShape = {
 };
 export const PRODUCT_EMPTY = { product: '', serialNumber: '', purchaseDate: '', dealerName: '', invoice: [], consent: false };
 
-/** Product part of the registration, the same for a new customer and for another product. */
-export function ProductFields({ form, sending }) {
+/** Product fields of the registration form. */
+export function ProductFields({ form, sending, onReading }) {
   const { data: options } = useFormOptions();
   const { register, setValue, watch, formState: { errors, isSubmitted } } = form;
   const field = (name) => ({ registration: register(name), error: errors[name]?.message });
@@ -31,7 +31,7 @@ export function ProductFields({ form, sending }) {
         label="Product Model"
         required
         as="select"
-        options={models?.map((p) => ({ value: p._id, label: `${p.modelNumber} - ${p.name}` }))}
+        options={models?.map((p) => ({ value: p._id, label: [p.modelNumber, p.name].filter(Boolean).join(' - ') }))}
         hint={models?.length === 0 ? 'No BlueAab model can be registered online right now. Please contact us.' : undefined}
         {...field('product')}
       />
@@ -46,6 +46,7 @@ export function ProductFields({ form, sending }) {
         accept="application/pdf,image/jpeg,image/png"
         value={watch('invoice')}
         onChange={(files) => setValue('invoice', files, { shouldValidate: isSubmitted })}
+        onReading={onReading}
         error={errors.invoice?.message}
         disabled={sending}
       />

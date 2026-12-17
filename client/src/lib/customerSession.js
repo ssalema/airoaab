@@ -1,9 +1,7 @@
 import { useSyncExternalStore } from 'react';
+import { clearDrafts } from './formDraft.js';
 
-/**
- * The BlueAab customer of this browser tab. Kept for the tab only, so a shared computer
- * does not stay signed in, and shared by all BlueAab pages, so the mobile number or Customer ID is asked for once.
- */
+/** The BlueAab customer of this tab. Survives a reload and ends when they leave the forms. */
 const KEY = 'airoaab.customer';
 const listeners = new Set();
 
@@ -22,15 +20,18 @@ function set(token, expired = false) {
     if (token) window.sessionStorage.setItem(KEY, token);
     else window.sessionStorage.removeItem(KEY);
   } catch {
-    // Storage is blocked in this browser: the session lasts until the page is reloaded.
+    // Storage blocked: the session lasts until a reload.
   }
   listeners.forEach((l) => l());
 }
 
 export const customerToken = () => state.token;
 export const startSession = (token) => set(token);
-export const endSession = () => set('');
-/** The server no longer accepts the session: the customer is asked for their details again. */
+export const endSession = () => {
+  clearDrafts();
+  set('');
+};
+/** The session expired: ask for the customer's details again. */
 export const expireSession = () => set('', true);
 
 const subscribe = (listener) => {

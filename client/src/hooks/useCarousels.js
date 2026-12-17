@@ -1,7 +1,7 @@
 import Carousel from 'bootstrap/js/dist/carousel.js';
 import { useEffect } from 'react';
 
-/** Starts the Bootstrap carousels of a page, which is added after Bootstrap's own page-load scan. */
+/** Starts the Bootstrap carousels of a page. */
 export function useCarousels(...ids) {
   useEffect(() => {
     const carousels = ids.map((id) => new Carousel(`#${id}`, { ride: 'carousel' }));

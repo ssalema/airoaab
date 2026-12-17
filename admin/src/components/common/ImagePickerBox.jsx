@@ -7,17 +7,15 @@ import { iconStroke, radius } from '../../theme/theme';
 const TWO_MB = 2 * 1024 * 1024;
 
 /**
- * Click-to-choose image box with preview. Validates the file, then calls `onPick(file)`; the parent saves it.
- * `progress` (0–100 or null) dims the box during upload.
+ * Checks the chosen image and calls `onPick(file)`. The parent saves it.
+ * `progress`: 0 to 100, or null.
  */
 export function ImagePickerBox({
   src,
-  alt,
   label = 'image',
   accept = ['image/png', 'image/jpeg', 'image/webp'],
   formats = 'PNG, JPG or WEBP',
   maxSize = TWO_MB,
-  emptyText = 'Click to upload an image',
   badge,
   progress = null,
   disabled = false,
@@ -64,15 +62,15 @@ export function ImagePickerBox({
         height: 140,
         borderRadius: radius.md,
         border: '1px solid',
-        borderColor: 'divider',
+        borderColor: 'outline.main',
         bgcolor: 'surface.subtle',
         overflow: 'hidden',
         cursor: locked ? 'default' : 'pointer',
-        outline: 'none',
+        '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
         transition: 'border-color .15s',
-        '&:hover, &:focus-visible, &:focus-within': { borderColor: locked ? 'divider' : 'primary.main' },
+        '&:hover, &:focus-visible, &:focus-within': { borderColor: locked ? 'outline.main' : 'primary.main' },
         '&:hover .image-actions, &:focus-within .image-actions, &:focus-visible .image-actions': { opacity: 1, transform: 'translate(-50%, 0)' },
-        // Touch screens have no hover, so keep the actions visible there.
+        // Touch screens have no hover, so always show the actions.
         '@media (hover: none)': { '& .image-actions': { opacity: 1, transform: 'translate(-50%, 0)' } },
         ...sx,
       }}
@@ -83,13 +81,13 @@ export function ImagePickerBox({
         <Box
           component="img"
           src={src}
-          alt={alt ?? `${label} preview`}
+          alt={`${label} preview`}
           sx={{ position: 'absolute', inset: 16, width: 'calc(100% - 32px)', height: 'calc(100% - 32px)', objectFit: 'contain', opacity: busy || disabled ? 0.45 : 1 }}
         />
       ) : (
         <Box sx={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.75, color: 'text.secondary', pb: 3 }}>
           <ImageIcon size={26} strokeWidth={iconStroke.badge} />
-          <Typography variant="caption">{emptyText}</Typography>
+          <Typography variant="caption">Click to upload an image</Typography>
         </Box>
       )}
 

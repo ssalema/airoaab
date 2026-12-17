@@ -1,4 +1,4 @@
-/** "YYYY-MM-DD" in India, `days` from today: the value of a date field. */
+/** "YYYY-MM-DD" in India, `days` from today. */
 export const dateInput = (days = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(Date.now() + days * 86_400_000));
 
 export const formatDate = (date) =>

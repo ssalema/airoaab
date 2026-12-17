@@ -18,47 +18,53 @@ import { EmptyState } from '../common/TableStates';
 
 const PUBLISHED = [{ value: 'all', label: 'All' }, { value: 'true', label: 'Published' }, { value: 'false', label: 'Not published' }];
 
-/** List page of the portfolio or the blog. `columns` are those before "Published" and "Actions". */
-export function ContentList({ kind, title, subtitle, noun, icon, columns, sorts, searchPlaceholder, newTo, itemTo }) {
+/**
+ * List page for products, portfolio and blog.
+ * source = { queryKey(params), list(params), setPublished(id, on), remove(id) }
+ */
+export function ItemList({
+  source, fields, params: names, title, subtitle, noun, icon, columns, sorts, searchPlaceholder, newTo, itemTo, categories, actions, deleteMessage,
+}) {
   const navigate = useNavigate();
   const list = useListState();
-  const [published, setPublished] = useQueryParam('published', PUBLISHED.map((p) => p.value), 'all');
+  const [published, setPublished] = useQueryParam(names.published, PUBLISHED.map((p) => p.value), 'all');
   const [sort, setSort] = useQueryParam('sort', sorts.map((s) => s.value), sorts[0].value);
-  const [category, setCategory] = useRawParam('category');
-  const reset = useResetParams(['published', 'sort', 'category']);
+  const [category, setCategory] = useRawParam(names.category);
+  const reset = useResetParams([names.published, 'sort', names.category]);
   const [deleting, setDeleting] = useState(null);
 
-  const params = { published, category, search: list.search, sort, order: sorts.find((s) => s.value === sort).order, page: list.page, limit: list.limit };
+  const params = {
+    [names.published]: published, [names.category]: category, search: list.search, sort, order: sorts.find((s) => s.value === sort).order, page: list.page, limit: list.limit,
+  };
   const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: queryKeys.content(kind, params),
-    queryFn: () => contentApi.list(kind, params),
+    queryKey: source.queryKey(params),
+    queryFn: () => source.list(params),
     placeholderData: keepPreviousData,
   });
-  const { data: options } = useQuery({ queryKey: queryKeys.contentOptions(kind), queryFn: () => contentApi.options(kind).then((r) => r.data) });
   const meta = data?.meta;
   useClampPage(meta, list.page, list.setPage);
 
-  const toggle = useApiMutation(({ id, on }) => contentApi.setPublished(kind, id, on));
-  const remove = useApiMutation((id) => contentApi.remove(kind, id), { onSuccess: () => setDeleting(null) });
+  const toggle = useApiMutation(({ id, on }) => source.setPublished(id, on));
+  const remove = useApiMutation((id) => source.remove(id), { onSuccess: () => setDeleting(null) });
 
   const filtered = Boolean(list.search || category) || published !== 'all';
   const addButton = <Button component={RouterLink} to={newTo} variant="contained" startIcon={<Plus size={18} />}>Add {noun}</Button>;
-  const categories = options?.categories ?? [];
+  const nameOf = (item) => item?.[fields.name];
 
   const allColumns = [
     ...columns,
     {
-      key: 'isPublished',
+      key: 'published',
       label: 'Published',
       render: (item) => (
         <Switch
           size="small"
-          checked={item.isPublished}
+          checked={item[fields.published]}
           disabled={toggle.isPending && toggle.variables.id === item._id}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
           onChange={(e) => toggle.mutate({ id: item._id, on: e.target.checked })}
-          slotProps={{ input: { 'aria-label': `Publish ${item.title}` } }}
+          slotProps={{ input: { 'aria-label': `Publish ${nameOf(item)}` } }}
         />
       ),
     },
@@ -68,8 +74,8 @@ export function ContentList({ kind, title, subtitle, noun, icon, columns, sorts,
       align: 'right',
       render: (item) => (
         <RowActions>
-          <ActionIconButton title="Edit" ariaLabel={`Edit ${item.title}`} onClick={() => navigate(itemTo(item._id))}><Pencil size={16} /></ActionIconButton>
-          <ActionIconButton title="Delete" ariaLabel={`Delete ${item.title}`} color="error" onClick={() => setDeleting(item)}><Trash2 size={16} /></ActionIconButton>
+          <ActionIconButton title="Edit" ariaLabel={`Edit ${nameOf(item)}`} onClick={() => navigate(itemTo(item._id))}><Pencil size={16} /></ActionIconButton>
+          <ActionIconButton title="Delete" ariaLabel={`Delete ${nameOf(item)}`} color="error" onClick={() => setDeleting(item)}><Trash2 size={16} /></ActionIconButton>
         </RowActions>
       ),
     },
@@ -77,7 +83,7 @@ export function ContentList({ kind, title, subtitle, noun, icon, columns, sorts,
 
   return (
     <>
-      <PageHeader title={title} subtitle={subtitle} actions={addButton} />
+      <PageHeader title={title} subtitle={subtitle} actions={<>{actions}{addButton}</>} />
       <DataTable
         ariaLabel={title}
         columns={allColumns}
@@ -87,14 +93,16 @@ export function ContentList({ kind, title, subtitle, noun, icon, columns, sorts,
         error={error}
         onRetry={refetch}
         onRowClick={(item) => navigate(itemTo(item._id))}
-        rowLabel={(item) => `Edit ${item.title}`}
+        rowLabel={(item) => `Edit ${nameOf(item)}`}
         minWidth={820}
         toolbar={
           <ListToolbar>
             <SearchField value={list.search} onSearch={list.setSearch} placeholder={searchPlaceholder} />
             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-              <FilterSelect label="Category" value={categories.includes(category) ? category : ''} onChange={setCategory} options={[{ value: '', label: 'All' }, ...categories.map((c) => ({ value: c, label: c }))]} />
-              <FilterSelect label="Status" value={published} onChange={setPublished} options={PUBLISHED} minWidth={140} />
+              {categories && (
+                <FilterSelect label="Category" value={categories.some((c) => c.value === category) ? category : ''} onChange={setCategory} options={[{ value: '', label: 'All' }, ...categories]} />
+              )}
+              <FilterSelect label="Published" value={published} onChange={setPublished} options={PUBLISHED} minWidth={140} />
               <FilterSelect label="Sort by" value={sort} onChange={setSort} options={sorts} />
               {(filtered || sort !== sorts[0].value) && <ResetFiltersButton onClick={reset} />}
             </Box>
@@ -113,11 +121,26 @@ export function ContentList({ kind, title, subtitle, noun, icon, columns, sorts,
       <ConfirmDialog
         open={Boolean(deleting)}
         title={`Delete this ${noun}?`}
-        message={`"${deleting?.title}" will be removed from the website for good.`}
+        message={deleteMessage?.(nameOf(deleting)) ?? `"${nameOf(deleting)}" will be removed from the website for good.`}
         loading={remove.isPending}
         onConfirm={() => remove.mutate(deleting._id)}
         onClose={() => setDeleting(null)}
       />
     </>
   );
+}
+
+const CONTENT_FIELDS = { name: 'title', published: 'isPublished' };
+const CONTENT_PARAMS = { published: 'published', category: 'category' };
+
+/** `kind`: portfolio | blog */
+export function ContentList({ kind, ...rest }) {
+  const { data: options } = useQuery({ queryKey: queryKeys.contentOptions(kind), queryFn: () => contentApi.options(kind).then((r) => r.data) });
+  const source = {
+    queryKey: (params) => queryKeys.content(kind, params),
+    list: (params) => contentApi.list(kind, params),
+    setPublished: (id, on) => contentApi.setPublished(kind, id, on),
+    remove: (id) => contentApi.remove(kind, id),
+  };
+  return <ItemList {...rest} source={source} fields={CONTENT_FIELDS} params={CONTENT_PARAMS} categories={(options?.categories ?? []).map((c) => ({ value: c, label: c }))} />;
 }

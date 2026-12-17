@@ -1,21 +1,19 @@
 import { Button, CircularProgress, DialogActions } from '@mui/material';
 
-/** Primary action footer (`submit` for forms, `onConfirm` for actions). No Cancel: the ✕ button dismisses. */
+/** No Cancel button: the ✕ closes the dialog. */
 export function DialogFooter({
   confirmLabel,
   onConfirm,
-  submit = false,
   color = 'primary',
   loading = false,
   disabled = false,
 }) {
   return (
     <DialogActions>
-      {/* Full width on phones, like the other stacked dialog actions; right-aligned from sm up. */}
       <Button
         sx={{ width: { xs: '100%', sm: 'auto' } }}
-        type={submit ? 'submit' : 'button'}
-        onClick={submit ? undefined : onConfirm}
+        type="button"
+        onClick={onConfirm}
         variant="contained"
         color={color}
         disabled={loading || disabled}

@@ -8,11 +8,18 @@ import { listNumbering, updateNumbering } from '../services/numbering.service.js
 import * as settings from '../services/settings.service.js';
 import { getWarrantySettings, updateWarrantySettings } from '../services/warranty.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { clearPublicCache } from '../utils/publicCache.js';
 import { sendSuccess } from '../utils/response.js';
 
 const handle = (run, { message, statusCode } = {}) =>
   asyncHandler(async (req, res) => {
-    const result = await run(req);
+    let result;
+    try {
+      result = await run(req);
+    } finally {
+      // Also after a failure: part of the change may be saved.
+      if (req.method !== 'GET') clearPublicCache();
+    }
     if (result?.items && result.meta) return sendSuccess(res, { data: result.items, meta: result.meta });
     return sendSuccess(res, { statusCode, message, data: result ?? null });
   });
@@ -29,14 +36,13 @@ export const products = {
 };
 
 export const categories = {
-  list: handle(() => catalog.listMainCategories()),
   listSub: handle((req) => catalog.listSubCategories(req.params.slug)),
   createSub: handle((req) => catalog.createSubCategory(req.params.slug, req.body, req.user), { message: 'Category added', statusCode: 201 }),
   updateSub: handle((req) => catalog.updateSubCategory(req.params.id, req.body, req.user), { message: 'Category saved' }),
   removeSub: handle((req) => catalog.deleteSubCategory(req.params.id, req.user), { message: 'Category deleted' }),
 };
 
-/** Same handlers for portfolio projects and blog posts. */
+/** Shared by portfolio and blog. */
 export const contentHandlers = (kind) => ({
   list: handle((req) => content.listContent(kind, req.validatedQuery)),
   options: handle(() => content.contentOptions(kind)),

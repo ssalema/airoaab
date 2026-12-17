@@ -1,0 +1,267 @@
+{
+  "/img/about-banner.jpg": {
+    "width": 476,
+    "height": 594,
+    "widths": [476]
+  },
+  "/img/about-story.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/ac-installation.jpg": {
+    "width": 1024,
+    "height": 636,
+    "widths": [480, 800, 1024]
+  },
+  "/img/ac-maintenance.jpg": {
+    "width": 845,
+    "height": 517,
+    "widths": [480, 800, 845]
+  },
+  "/img/ac-repair.jpg": {
+    "width": 1024,
+    "height": 576,
+    "widths": [480, 800, 1024]
+  },
+  "/img/blog-hero.jpg": {
+    "width": 1024,
+    "height": 394,
+    "widths": [480, 800, 1024]
+  },
+  "/img/blueaab-logo.png": {
+    "width": 420,
+    "height": 162,
+    "widths": [280, 420]
+  },
+  "/img/cold-room.jpg": {
+    "width": 1024,
+    "height": 576,
+    "widths": [480, 800, 1024]
+  },
+  "/img/cold-rooms-hero.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/cold-rooms-intro.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/commercial-ac-hero.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/commercial-ac-intro.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/commercial-ac.jpg": {
+    "width": 1024,
+    "height": 576,
+    "widths": [480, 800, 1024]
+  },
+  "/img/deep-freezer.jpg": {
+    "width": 1024,
+    "height": 576,
+    "widths": [480, 800, 1024]
+  },
+  "/img/deep-freezers-hero.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/deep-freezers-intro.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/hero-slide-1.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/hero-slide-2.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/ice-machine.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/ice-machines-hero.jpg": {
+    "width": 1024,
+    "height": 748,
+    "widths": [480, 800, 1024]
+  },
+  "/img/ice-machines-intro.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/installation-banner.jpg": {
+    "width": 1024,
+    "height": 714,
+    "widths": [480, 800, 1024]
+  },
+  "/img/installation-benefits.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/installation-intro.jpg": {
+    "width": 1024,
+    "height": 937,
+    "widths": [480, 800, 1024]
+  },
+  "/img/logo.png": {
+    "width": 1408,
+    "height": 416,
+    "widths": [280, 1408]
+  },
+  "/img/maintenance-banner.jpg": {
+    "width": 1024,
+    "height": 778,
+    "widths": [480, 800, 1024]
+  },
+  "/img/maintenance-checklist.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/maintenance-intro.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/portfolio-hero.jpg": {
+    "width": 1024,
+    "height": 891,
+    "widths": [480, 800, 1024]
+  },
+  "/img/privacy-hero.jpg": {
+    "width": 1024,
+    "height": 717,
+    "widths": [480, 800, 1024]
+  },
+  "/img/purifier-hero.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/purifier-intro.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/repair-banner.jpg": {
+    "width": 1024,
+    "height": 614,
+    "widths": [480, 800, 1024]
+  },
+  "/img/repair-intro.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/split-ac-hero.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/split-ac-intro.jpg": {
+    "width": 1024,
+    "height": 930,
+    "widths": [480, 800, 1024]
+  },
+  "/img/split-ac.jpg": {
+    "width": 873,
+    "height": 491,
+    "widths": [480, 800, 873]
+  },
+  "/img/team-member-1.jpg": {
+    "width": 830,
+    "height": 576,
+    "widths": [480, 800, 830]
+  },
+  "/img/team-member-2.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/team-member-3.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/vrf-cassette.png": {
+    "width": 593,
+    "height": 448,
+    "widths": [480, 593]
+  },
+  "/img/vrf-controller.png": {
+    "width": 273,
+    "height": 280,
+    "widths": [273]
+  },
+  "/img/vrf-ductable.png": {
+    "width": 633,
+    "height": 234,
+    "widths": [480, 633]
+  },
+  "/img/vrf-hero.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/vrf-intro.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/vrf-outdoor-unit.png": {
+    "width": 404,
+    "height": 314,
+    "widths": [404]
+  },
+  "/img/vrf-wall-mounted.png": {
+    "width": 461,
+    "height": 225,
+    "widths": [461]
+  },
+  "/img/vrv-system-hero.jpg": {
+    "width": 1024,
+    "height": 576,
+    "widths": [480, 800, 1024]
+  },
+  "/img/vrv-systems.jpg": {
+    "width": 1024,
+    "height": 576,
+    "widths": [480, 800, 1024]
+  },
+  "/img/water-cooler-hero.jpg": {
+    "width": 1024,
+    "height": 809,
+    "widths": [480, 800, 1024]
+  },
+  "/img/water-cooler-intro.jpg": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [480, 800, 1024]
+  },
+  "/img/water-cooler.jpg": {
+    "width": 1265,
+    "height": 712,
+    "widths": [480, 800, 1265]
+  },
+  "/img/water-purifier.jpg": {
+    "width": 940,
+    "height": 940,
+    "widths": [480, 800, 940]
+  }
+}

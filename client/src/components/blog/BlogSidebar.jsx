@@ -10,10 +10,10 @@ export function BlogSidebar({ search = '', onSearch }) {
   useEffect(() => setText(search), [search]);
 
   return (
-    <div className="sidebar">
-      <h4 className="mb-4">Search Blog</h4>
+    <div className="sidebar surface surface--padded">
+      <h2>Search Blog</h2>
       <form
-        className="input-group mb-5"
+        className="input-group"
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
@@ -22,18 +22,18 @@ export function BlogSidebar({ search = '', onSearch }) {
       >
         <input type="text" className="form-control" placeholder="Search articles..." aria-label="Search articles" maxLength={100} value={text} onChange={(e) => setText(e.target.value)} />
         <button className="btn btn-primary" type="submit" aria-label="Search">
-          <i className="fas fa-search"></i>
+          <i className="fas fa-search" aria-hidden="true"></i>
         </button>
       </form>
 
       {data?.categories.length > 0 && (
         <>
-          <h4 className="mb-4">Categories</h4>
+          <h2>Categories</h2>
           <ul>
             {data.categories.map(({ name, count }) => (
               <li key={name}>
                 <Link to={to('category', name)}>
-                  <i className="fas fa-chevron-right me-2"></i> {name} ({count})
+                  <i className="fas fa-chevron-right" aria-hidden="true"></i> <span>{name} ({count})</span>
                 </Link>
               </li>
             ))}
@@ -43,12 +43,12 @@ export function BlogSidebar({ search = '', onSearch }) {
 
       {data?.recent.length > 0 && (
         <>
-          <h4 className="mb-4">Recent Posts</h4>
+          <h2>Recent Posts</h2>
           <ul>
             {data.recent.map(({ slug, title }) => (
               <li key={slug}>
                 <Link to={`/blog/${slug}`}>
-                  <i className="fas fa-file-alt me-2"></i> {title}
+                  <i className="fas fa-file-alt" aria-hidden="true"></i> <span>{title}</span>
                 </Link>
               </li>
             ))}
@@ -58,10 +58,10 @@ export function BlogSidebar({ search = '', onSearch }) {
 
       {data?.tags.length > 0 && (
         <>
-          <h4 className="mb-4">Tags</h4>
-          <div className="d-flex flex-wrap">
+          <h2>Tags</h2>
+          <div className="d-flex flex-wrap gap-2">
             {data.tags.map((tag) => (
-              <Link key={tag} to={to('tag', tag)} className="btn btn-outline-secondary btn-sm me-2 mb-2">
+              <Link key={tag} to={to('tag', tag)} className="btn btn-outline-secondary btn-sm">
                 {tag}
               </Link>
             ))}

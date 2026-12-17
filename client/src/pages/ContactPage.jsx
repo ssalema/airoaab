@@ -1,16 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { SocialIcons } from '../components/common/SocialIcons.jsx';
 import { Field } from '../components/forms/Field.jsx';
 import { PageMain } from '../components/layout/PageMain.jsx';
-import { formatPhone, whatsappLink } from '../config/site.js';
+import { IconList } from '../components/sections/IconList.jsx';
+import { PageHero } from '../components/sections/PageHero.jsx';
+import { PageSection } from '../components/sections/PageSection.jsx';
+import { formatPhone, phoneLink, whatsappLink } from '../config/site.js';
+import { useCaptcha } from '../hooks/useCaptcha.js';
 import { useSite } from '../hooks/queries.js';
 import { api } from '../lib/api.js';
+import { NETWORK_ISSUES } from '../lib/connection.js';
 import { newRequestId } from '../utils/requestId.js';
 import { email, mobile, optional, required } from '../utils/validation.js';
-import '../styles/pages/contact.css';
 
 const schema = z.object({
   name: required('Name', 100, 2),
@@ -24,21 +28,55 @@ const EMPTY = { name: '', email: '', mobile: '', subject: '', message: '' };
 const messageText = ({ name, email: address, mobile: phone, subject, message }) =>
   [`Name: ${name}`, `Email: ${address}`, `Mobile: ${phone}`, ...(subject ? [`Subject: ${subject}`] : []), '', message].join('\n');
 
-/** Keeps a copy for the business. The WhatsApp message is what reaches them, so a failure here stays quiet. */
-async function saveCopy(data, attempts = 3) {
-  for (let i = 0; i < attempts; i += 1) {
-    try {
-      return await api.sendEnquiry(data);
-    } catch (err) {
-      if (!err.offline && err.status < 500) return undefined;
-      await new Promise((r) => { setTimeout(r, 2000 * (i + 1)); });
-    }
+const ATTEMPTS = 3;
+
+/** Saves a copy of the message for the business. Throws if it fails. */
+async function saveCopy(data, captcha, attempt = 1) {
+  try {
+    await api.sendEnquiry(data, await captcha.token());
+  } catch (err) {
+    const pointless = (!err.offline && err.status < 500) || ['offline', 'noInternet'].includes(err.networkIssue);
+    if (pointless || attempt >= ATTEMPTS) throw err;
+    await new Promise((r) => { setTimeout(r, 2000 * attempt); });
+    await saveCopy(data, captcha, attempt + 1);
   }
-  return undefined;
+}
+
+/** Saves the copy in the background and retries when back online. */
+function useEnquiryCopy(captcha) {
+  const [failure, setFailure] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const latest = useRef(null);
+
+  const save = async (data) => {
+    latest.current = data;
+    setSaving(true);
+    let error = null;
+    try {
+      await saveCopy(data, captcha);
+    } catch (err) {
+      error = err;
+    }
+    // A newer message replaced this one.
+    if (latest.current !== data) return;
+    setFailure(error);
+    setSaving(false);
+  };
+  // Same request id, so the copy is stored once.
+  const retry = () => save(latest.current);
+
+  useEffect(() => {
+    if (!failure || saving) return undefined;
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  });
+  return { save, retry, saving, failure };
 }
 
 function ContactForm({ whatsapp }) {
   const [link, setLink] = useState('');
+  const captcha = useCaptcha();
+  const copy = useEnquiryCopy(captcha);
   const { register, handleSubmit, reset, formState: { errors } } = useForm({ resolver: zodResolver(schema), defaultValues: EMPTY });
   const field = (name) => ({ registration: register(name), error: errors[name]?.message });
 
@@ -47,21 +85,32 @@ function ContactForm({ whatsapp }) {
     const tab = window.open(url, '_blank');
     if (tab) tab.opener = null;
     setLink(url);
-    saveCopy({ ...values, requestId: newRequestId() });
+    copy.save({ ...values, requestId: newRequestId() });
     reset();
   });
 
   return (
     <form onSubmit={onSubmit} noValidate>
-      <Field label="Your Name" autoComplete="name" {...field('name')} />
-      <Field label="Your Email" type="email" autoComplete="email" {...field('email')} />
-      <Field label="Your Mobile Number" type="tel" inputMode="tel" autoComplete="tel" {...field('mobile')} />
+      <Field label="Your Name" required autoComplete="name" {...field('name')} />
+      <Field label="Your Email" required type="email" autoComplete="email" {...field('email')} />
+      <Field label="Your Mobile Number" required type="tel" inputMode="tel" autoComplete="tel" {...field('mobile')} />
       <Field label="Subject" {...field('subject')} />
-      <Field label="Your Message" as="textarea" rows={5} {...field('message')} />
-      <button type="submit" className="btn btn-primary btn-lg">Send Message</button>
+      <Field label="Your Message" required as="textarea" rows={5} {...field('message')} />
+      <div ref={captcha.ref} />
+      <button type="submit" className="btn btn-primary btn-lg w-100 mt-2">Send Message</button>
       {link && (
         <div className="alert alert-success mt-4 mb-0" role="status">
           Your message is ready in WhatsApp. Press send there to reach us. If WhatsApp did not open, <a href={link} target="_blank" rel="noopener noreferrer">open it here</a>.
+        </div>
+      )}
+      {copy.failure && (
+        <div className="alert alert-warning mt-3 mb-0" role="alert">
+          <p className="mb-2">
+            {NETWORK_ISSUES[copy.failure.networkIssue]?.lead ?? copy.failure.message} Your message has not reached us from this website yet, so please make sure you press send in WhatsApp.
+          </p>
+          <button type="button" className="btn btn-sm btn-outline-primary" onClick={copy.retry} disabled={copy.saving}>
+            {copy.saving ? 'Sending…' : 'Try Again'}
+          </button>
         </div>
       )}
     </form>
@@ -70,44 +119,38 @@ function ContactForm({ whatsapp }) {
 
 export default function ContactPage() {
   const { address, contactNumber, email: businessEmail, whatsapp, mapEmbedUrl, businessName } = useSite();
+  const details = [
+    address && { icon: 'fa-map-marker-alt', title: 'Address', text: address },
+    contactNumber && { icon: 'fa-phone-alt', title: 'Phone', text: <a href={phoneLink(contactNumber)}>{formatPhone(contactNumber)}</a> },
+    businessEmail && { icon: 'fa-envelope', title: 'Email', text: <a href={`mailto:${businessEmail}`}>{businessEmail}</a> },
+  ].filter(Boolean);
   return (
     <PageMain name="contact">
-      <section className="py-5 bg-light-gray text-center" style={{ marginTop: '100px' }}>
-        <div className="container">
-          <h1 className="section-title mb-3">Get in Touch with Airoaab Technologies</h1>
-          <p className="lead">We're here to answer your questions and provide expert solutions.</p>
-        </div>
-      </section>
-      <section id="contact-content" className="py-5">
-        <div className="container">
-          <div className="row g-5">
-            <div className="col-lg-6">
-              <h3 className="mb-4 fw-bold">Send Us a Message</h3>
-              <div className="contact-form">
-                <ContactForm whatsapp={whatsapp || contactNumber} />
-              </div>
-            </div>
-            <div className="col-lg-6">
-              <h3 className="mb-4 fw-bold">Our Contact Information</h3>
-              <div className="contact-info-card">
-                {address && <p><i className="fas fa-map-marker-alt text-success"></i> {address}</p>}
-                {contactNumber && <p><i className="fas fa-phone-alt text-success"></i> {formatPhone(contactNumber)}</p>}
-                {businessEmail && <p><i className="fas fa-envelope text-success"></i> {businessEmail}</p>}
-                <p className="mt-4">Connect with us on social media:</p>
-                <SocialIcons size="fa-2x" color="text-primary" />
-              </div>
-              {mapEmbedUrl && (
-                <>
-                  <h3 className="mb-4 fw-bold">Find Us on the Map</h3>
-                  <div className="map-container">
-                    <iframe src={mapEmbedUrl} title={`${businessName} on Google Maps`} width="600" height="450" allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade"></iframe>
-                  </div>
-                </>
-              )}
+      <PageHero title="Get in Touch with Airoaab Technologies" text="We're here to answer your questions and provide expert solutions." image="/img/hero-slide-2.jpg" compact />
+      <PageSection id="contact-content" tinted>
+        <div className="row g-5">
+          <div className="col-lg-6">
+            <h2 className="section-title">Send Us a Message</h2>
+            <div className="surface surface--padded">
+              <ContactForm whatsapp={whatsapp || contactNumber} />
             </div>
           </div>
+          <div className="col-lg-6">
+            <h2 className="section-title">Our Contact Information</h2>
+            <div className="surface surface--padded">
+              <IconList items={details} />
+              <h3 className="fs-5">Connect with Us</h3>
+              <SocialIcons />
+            </div>
+            {mapEmbedUrl && (
+              <>
+                <h2 className="section-title mt-5">Find Us on the Map</h2>
+                <iframe src={mapEmbedUrl} title={`${businessName} on Google Maps`} className="content-image" height="400" allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade"></iframe>
+              </>
+            )}
+          </div>
         </div>
-      </section>
+      </PageSection>
     </PageMain>
   );
 }

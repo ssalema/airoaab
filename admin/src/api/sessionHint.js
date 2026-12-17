@@ -1,5 +1,4 @@
-// Signed-in user of this tab, so a reload shows the layout while the session is checked.
-// Grants no access: requests still need a valid token.
+// Remembers the signed-in user, so a reload shows the layout at once. Grants no access.
 const STORAGE_KEY = 'ab-admin.sessionUser';
 
 export function readSessionHint() {
@@ -14,7 +13,7 @@ export function saveSessionHint(user) {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(user));
   } catch {
-    // Storage unavailable: reloads just show the skeleton until the session is confirmed.
+    // Storage unavailable.
   }
 }
 

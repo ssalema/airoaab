@@ -9,7 +9,7 @@ import { imageUrl } from '../../lib/api.js';
 import { Modal } from '../common/Modal.jsx';
 
 export function ProductModal({ product, onClose }) {
-  // Keeps the last product on screen while the window fades out.
+  // Keep the last product visible while the window fades out.
   const last = useRef(product);
   if (product) last.current = product;
   const p = last.current;
@@ -30,12 +30,12 @@ export function ProductModal({ product, onClose }) {
             </div>
           )}
           <div className={p.images.length ? 'col-md-6' : 'col-12'}>
-            <h3 className="fw-bold pe-5 mb-2">{p.name}</h3>
+            <h2 className="fs-3 pe-5 mb-2">{p.name}</h2>
             {p.modelNumber && <p className="text-muted mb-3">Model: {p.modelNumber}</p>}
             {p.description && <p className="tw:whitespace-pre-line">{p.description}</p>}
             {p.specifications.length > 0 && (
               <>
-                <h5 className="fw-bold mt-4 mb-3">Specifications</h5>
+                <h3 className="fs-5 mt-4 mb-3">Specifications</h3>
                 <table className="table table-sm">
                   <tbody>
                     {p.specifications.map(({ label, value }) => (

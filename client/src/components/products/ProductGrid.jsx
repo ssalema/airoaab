@@ -1,87 +1,73 @@
-import { useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { hasIcon } from 'virtual:icons';
 import { Link } from 'react-router';
 import { useProducts } from '../../hooks/queries.js';
 import { imageUrl } from '../../lib/api.js';
 import { LoadError } from '../common/LoadError.jsx';
 import { Skeleton } from '../common/Skeleton.jsx';
-import { ProductModal } from './ProductModal.jsx';
+import { cardColumn, InfoCard } from '../sections/CardGrid.jsx';
 
-/** Card style of each product page. `skeletons` is how many placeholders to show while loading. */
-const STYLES = {
-  'split-ac': { card: 'model-card', col: 'col-md-4 col-lg-3', row: 'row g-4', skeletons: 4, withButton: true },
-  'commercial-ac': { card: 'system-type-card', skeletons: 5 },
-  'water-coolers': { card: 'cooler-type-card', skeletons: 4 },
-  'deep-freezers': { card: 'freezer-type-card', skeletons: 4 },
-  'ice-machines': { card: 'ice-type-card', skeletons: 4 },
-  purifier: { card: 'purifier-type-card', skeletons: 4 },
-  blueaab: { card: 'model-card', col: 'col-md-4 col-lg-3', row: 'row g-4 justify-content-center', skeletons: 4, withButton: true },
-};
-const DEFAULTS = { col: 'col-md-6 col-lg-4', row: 'row g-4 justify-content-center' };
+/** Downloaded only when a visitor is about to open a product. */
+const loadModal = () => import('./ProductModal.jsx').then((m) => ({ default: m.ProductModal }));
+const ProductModal = lazy(loadModal);
 
-/** A product with a model number, specifications or several photographs opens a details window. */
+const SKELETONS = 4;
+
+/** Only products with more to show open the details window. */
 const hasDetails = (p) => Boolean(p.modelNumber || p.specifications.length || p.images.length > 1);
 
-function ModelCard({ product, card, onOpen }) {
-  const { name, description, images, imageAlt } = product;
+function ProductCard({ product, onOpen, link }) {
+  const { name, description, images, imageAlt, icon } = product;
+  const button = 'btn btn-outline-primary';
+  // Load the full icon set if a product uses an icon the website does not have.
+  useEffect(() => {
+    if (!images[0] && icon && !hasIcon(icon)) import('@fortawesome/fontawesome-free/css/all.css');
+  }, [images, icon]);
   return (
-    <div className={card}>
-      {images[0] && <img src={imageUrl(images[0].url, 600)} className="card-img-top" alt={imageAlt || name} loading="lazy" />}
-      <div className="card-body">
-        <h5 className="card-title">{name}</h5>
-        <p className="card-text text-muted">{description}</p>
-        {hasDetails(product) ? (
-          <button type="button" className="btn btn-outline-primary mt-2" onClick={() => onOpen(product)}>
-            View Details
-          </button>
-        ) : (
-          <Link to="/contact" className="btn btn-outline-primary mt-2">
-            Enquire Now
-          </Link>
-        )}
-      </div>
-    </div>
+    <InfoCard icon={icon} image={images[0] && imageUrl(images[0].url, 600)} alt={imageAlt || name} title={name} text={description}>
+      {link ? (
+        <Link to={link.to} className={button}>{link.label}</Link>
+      ) : hasDetails(product) ? (
+        <button type="button" className={button} onPointerEnter={preload} onFocus={preload} onClick={() => onOpen(product)} aria-label={`View details of ${name}`}>View Details</button>
+      ) : (
+        <Link to="/contact" className={button} aria-label={`Enquire about ${name}`}>Enquire Now</Link>
+      )}
+    </InfoCard>
   );
 }
 
-function TypeCard({ product, card, onOpen, link }) {
-  const { name, description, images, imageAlt, icon } = product;
-  const content = (
-    <div className={card}>
-      {images[0] ? <img src={imageUrl(images[0].url, 600)} alt={imageAlt || name} className="img-fluid" loading="lazy" /> : icon && <i className={`fas ${icon}`}></i>}
-      <h4 className="fw-bold">{name}</h4>
-      <p>{description}</p>
-    </div>
-  );
-  return hasDetails(product) && !link ? (
-    <button type="button" className="card-button" onClick={() => onOpen(product)}>
-      {content}
-    </button>
-  ) : (
-    <Link to={link ?? '/contact'} className="text-decoration-none">
-      {content}
-    </Link>
-  );
-}
+/** Ignore errors: they show when the window opens. */
+const preload = () => loadModal().catch(() => {});
 
 /**
- * Products of a category, managed in the admin panel. `filter` limits the list (BlueAab categories).
- * `linkOf` sends a product's card to another page instead of its details.
+ * Products of a category. `filter` limits the list.
+ * `linkOf` links a card to a page ({ to, label }) instead of its details.
  */
 export function ProductGrid({ category, filter, linkOf, empty = 'Products will be added here soon.' }) {
-  const { data, isPending, isError, refetch } = useProducts(category);
+  const { data, isPending, isError, error, refetch } = useProducts(category);
   const [selected, setSelected] = useState(null);
+  const [opened, setOpened] = useState(false);
+  const [failed, setFailed] = useState(false);
   const close = useCallback(() => setSelected(null), []);
-  const style = { ...DEFAULTS, ...STYLES[category] };
-  const Card = style.withButton ? ModelCard : TypeCard;
+  const open = async (product) => {
+    try {
+      await loadModal();
+      setFailed(false);
+      setOpened(true);
+      setSelected(product);
+    } catch {
+      setFailed(true);
+    }
+  };
 
-  if (isError && !data) return <LoadError what="Products" onRetry={refetch} />;
+  if (isError && !data) return <LoadError what="Products" error={error} onRetry={refetch} />;
   if (isPending) {
     return (
-      <div className={style.row} aria-busy="true" aria-label="Loading products">
-        {Array.from({ length: style.skeletons }, (_, i) => (
-          <div className={style.col} key={i}>
-            <div className={style.card}>
-              <Skeleton height={180} />
+      <div className="row g-4 justify-content-center" aria-busy="true" aria-label="Loading products">
+        {Array.from({ length: SKELETONS }, (_, i) => (
+          <div className={cardColumn(SKELETONS)} key={i}>
+            <div className="surface info-card">
+              <Skeleton height={160} />
               <Skeleton height={22} width="70%" className="mt-3" />
               <Skeleton height={14} width="90%" className="mt-3" />
               <Skeleton height={14} width="80%" className="mt-2" />
@@ -93,17 +79,22 @@ export function ProductGrid({ category, filter, linkOf, empty = 'Products will b
   }
 
   const products = filter ? data.products.filter(filter) : data.products;
-  if (!products.length) return <p className="lead text-muted py-4 mb-0">{empty}</p>;
+  if (!products.length) return <p className="lead text-muted text-center mb-0">{empty}</p>;
   return (
     <>
-      <div className={style.row}>
+      <div className="row g-4 justify-content-center">
         {products.map((product) => (
-          <div className={style.col} key={product._id}>
-            <Card product={product} card={style.card} onOpen={setSelected} link={linkOf?.(product)} />
+          <div className={cardColumn(products.length)} key={product._id}>
+            <ProductCard product={product} onOpen={open} link={linkOf?.(product)} />
           </div>
         ))}
       </div>
-      <ProductModal product={selected} onClose={close} />
+      {failed && <p className="text-danger text-center mt-4 mb-0" role="alert">The details could not be loaded. Please check your connection and try again.</p>}
+      {opened && (
+        <Suspense fallback={null}>
+          <ProductModal product={selected} onClose={close} />
+        </Suspense>
+      )}
     </>
   );
 }

@@ -1,15 +1,15 @@
 import { http, unwrap } from './http';
 
-/** Drops empty filters, so the API receives only real ones. */
+/** Drops empty filters. */
 const clean = (params = {}) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== 'all'));
 
 const get = (url, params) => unwrap(http.get(url, { params: clean(params) }));
 
-/** Pictures over a slow mobile connection need minutes, not the usual 30 seconds. */
+/** Uploads on slow connections need minutes. */
 const UPLOAD_TIMEOUT_MS = 5 * 60_000;
 
-/** Form with pictures: the fields as JSON under `data`, the files under `field`. `onProgress` gets 0 to 100. */
+/** Sends fields as JSON in `data` and files in `field`. `onProgress` gets 0 to 100. */
 function sendForm(method, url, { data, field, files = [], onProgress }) {
   const form = new FormData();
   if (data) form.append('data', JSON.stringify(data));
@@ -51,7 +51,7 @@ export const subCategoryApi = {
   remove: (id) => unwrap(http.delete(`/admin/sub-categories/${id}`)),
 };
 
-/** Portfolio and blog work the same way. `kind`: portfolio | blog. */
+/** `kind`: portfolio | blog */
 export const contentApi = {
   list: (kind, params) => get(`/admin/${kind}`, params),
   options: (kind) => get(`/admin/${kind}/options`),
@@ -67,20 +67,19 @@ export const inboxApi = {
   list: (type, params) => get(`/admin/inbox/${type}`, params),
   get: (type, id) => get(`/admin/inbox/${type}/${id}`),
   setStatus: (type, id, body) => unwrap(http.patch(`/admin/inbox/${type}/${id}/status`, body)),
-  addRemark: (type, id, text) => unwrap(http.post(`/admin/inbox/${type}/${id}/remarks`, { text })),
+  addRemark: (type, id, remark) => unwrap(http.post(`/admin/inbox/${type}/${id}/remarks`, remark)),
   removeRemark: (type, id, remarkId) => unwrap(http.delete(`/admin/inbox/${type}/${id}/remarks/${remarkId}`)),
   remove: (type, id) => unwrap(http.delete(`/admin/inbox/${type}/${id}`)),
   resendEmail: (id) => unwrap(http.post(`/admin/emails/${id}/resend`)),
 };
 
-/** A customer with all their products and requests. */
 export const customerApi = {
   get: (id) => get(`/admin/customers/${id}`),
   remove: (id) => unwrap(http.delete(`/admin/customers/${id}`)),
 };
 
 export const settingsApi = {
-  /** Business name, logo and favicon, as the website gets them. Needs no sign-in. */
+  /** Public business details. Needs no sign-in. */
   site: () => get('/public/site'),
   get: () => get('/admin/settings'),
   update: (body) => unwrap(http.put('/admin/settings', body)),

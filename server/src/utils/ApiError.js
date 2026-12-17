@@ -1,5 +1,5 @@
 export class ApiError extends Error {
-  /** `errors`: optional field-level errors, e.g. [{ field, message }]. */
+  /** errors = [{ field, message }] */
   constructor(statusCode, message, errors = []) {
     super(message);
     this.name = 'ApiError';

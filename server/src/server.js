@@ -3,15 +3,16 @@ import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { AdminUser, BusinessSetting } from './models/index.js';
+import { ensureMainCategories } from './services/catalog.service.js';
 import { startEmailWorker, stopEmailWorker } from './services/email.service.js';
-import { linkLegacyRecords } from './services/upgrade.service.js';
 
 async function bootstrap() {
   await connectDatabase();
-  await linkLegacyRecords();
+  await ensureMainCategories();
   await BusinessSetting.getSingleton();
   if (!(await AdminUser.exists({}))) logger.warn('No admin account yet. Run "npm run admin:create" to make one.');
   if (!env.cloudinaryEnabled) logger.warn('Cloudinary is not set up: files are kept in server/.data/uploads (development only).');
+  if (!env.TURNSTILE_SECRET_KEY) logger.warn('Turnstile is not set up: the website forms have no CAPTCHA (development only).');
   startEmailWorker();
 
   const server = createApp().listen(env.PORT, () => logger.info(`🚀 Server running on port ${env.PORT}`));

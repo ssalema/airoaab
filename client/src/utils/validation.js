@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Same rules and messages as the server (server/src/validators). */
+/** Must match server/src/validators. */
 export const required = (label, max, min = 1) =>
   z.string().trim().min(1, `${label} is required`).min(min, `${label} must be at least ${min} characters`).max(max, `${label} is too long`);
 export const optional = (label, max) => z.string().trim().max(max, `${label} is too long`);

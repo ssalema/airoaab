@@ -42,6 +42,7 @@ function ProjectForm({ item, options }) {
       onSubmit={editor.submit}
       dirty={editor.dirty}
       saving={editor.saving}
+      reading={editor.reading}
       progress={editor.progress}
       saveLabel={item ? 'Save changes' : 'Add project'}
       backTo={ROUTES.PORTFOLIO}
@@ -56,10 +57,10 @@ function ProjectForm({ item, options }) {
       side={
         <>
           <EditorCard title="Picture">
-            <PictureField preview={editor.picture} saved={item?.image?.url} onPick={editor.pickPicture} disabled={editor.saving} error={errors.image} />
+            <PictureField preview={editor.picture} saved={item?.image?.url} onPick={editor.pickPicture} reading={editor.reading} onReading={editor.setReading} disabled={editor.saving} error={errors.image} />
             <TextField label="Picture description" {...field('imageAlt', 'For search engines and screen readers. Uses the title when empty.')} />
           </EditorCard>
-          <EditorCard title="Website">
+          <EditorCard title="Publishing">
             <SwitchField control={control} name="isPublished" label="Published" hint="Turn off to hide this project." />
             <TextField label="Position in the list" {...field('sortOrder', 'Lower numbers come first. Leave empty to add it at the end.')} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
           </EditorCard>
@@ -70,5 +71,5 @@ function ProjectForm({ item, options }) {
 }
 
 export default function PortfolioEditorPage() {
-  return <ContentLoader kind="portfolio" title="Project" backTo={ROUTES.PORTFOLIO} backLabel="Back to Portfolio" form={ProjectForm} />;
+  return <ContentLoader kind="portfolio" title="Project" backTo={ROUTES.PORTFOLIO} listName="Portfolio" form={ProjectForm} />;
 }

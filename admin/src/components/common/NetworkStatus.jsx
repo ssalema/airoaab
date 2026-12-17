@@ -2,17 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { useIsFetching, useIsMutating } from '@tanstack/react-query';
 import { Box, CircularProgress } from '@mui/material';
 import { useSnackbar } from 'notistack';
+import { useAuth } from '../../context/AuthContext';
 import { useOnline } from '../../hooks/useOnline';
 import { checkConnection, classifyConnection, isSlowConnection } from '../../api/connection';
 
-/** Requests still running after this long get a visible "slow connection" notice. */
+/** Show the notice after waiting this long. */
 const SLOW_AFTER_MS = 8000;
-/** The connection is checked this long before the notice, so it can already say what is slow. */
+/** Check the connection this long before the notice. */
 const CHECK_AHEAD_MS = 3000;
-/** How long the "back online" confirmation stays up. */
 const BACK_ONLINE_MS = 3000;
 
-/** A spinner in place of the info icon: these notices mean "still working", not "done". */
+/** Notice with a spinner. */
 const stillWorking = (text) => ({
   variant: 'info',
   hideIconVariant: true,
@@ -29,7 +29,7 @@ const NOTICES = {
     variant: 'warning',
     message: "You're offline. Check your Wi-Fi or mobile data. Changes can't be saved until you're back online.",
   },
-  // Until the connection check says which side is slow, blame neither.
+  // Cause not known yet.
   slow: stillWorking('This is taking longer than usual. Still working…'),
   slowInternet: stillWorking('Your internet connection is slow. Still working…'),
   noInternet: stillWorking("Can't reach the internet right now. Check your Wi-Fi or mobile data. Still trying…"),
@@ -40,16 +40,15 @@ const NOTICES = {
   },
 };
 
-/**
- * App-wide connection toast: "offline", "slow" (long-running requests) and a short "back online".
- * A stalled request can take a minute to fail, and a skeleton alone doesn't explain why.
- */
+/** App-wide notice: offline, slow, or back online. */
 export function NetworkStatus() {
   const { enqueueSnackbar, closeSnackbar } = useSnackbar();
-  const busy = useIsFetching() + useIsMutating() > 0;
+  // Sign-in and session checks are not queries, so they are added here.
+  const { retrying, signingIn } = useAuth();
+  const busy = useIsFetching() + useIsMutating() > 0 || retrying || signingIn;
   const online = useOnline();
   const [slow, setSlow] = useState(false);
-  // What the connection check blamed: slowInternet | noInternet | slowServer | null (not known).
+  // slowInternet | noInternet | slowServer | null (not known)
   const [cause, setCause] = useState(null);
   const [back, setBack] = useState(false);
   const wasOffline = useRef(!online);
@@ -62,7 +61,7 @@ export function NetworkStatus() {
     }
     let active = true;
     const check = setTimeout(() => {
-      // Known already from recent requests: no need to wait for the check.
+      // Already known from recent requests.
       if (isSlowConnection()) setCause('slowInternet');
       checkConnection()
         .then((state) => {

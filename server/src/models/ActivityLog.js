@@ -1,12 +1,12 @@
 import mongoose from 'mongoose';
 
-/** What happened and when: website submissions and admin changes. Append-only. */
+/** Log of website submissions and admin changes. */
 const activityLogSchema = new mongoose.Schema(
   {
-    action: { type: String, required: true }, // e.g. registration.create, product.update
-    entity: { type: String, required: true }, // inbox type or collection, e.g. registrations, products
+    action: { type: String, required: true }, // e.g. registration.create
+    entity: { type: String, required: true }, // e.g. registrations, products
     entityId: { type: mongoose.Schema.Types.ObjectId, default: null },
-    label: { type: String, default: '' }, // human reference, e.g. "CUST/26-27/000001"
+    label: { type: String, default: '' }, // e.g. "CUST/26-27/000001"
     summary: { type: String, default: '' },
     byName: { type: String, default: '' },
     ip: { type: String, default: '' },

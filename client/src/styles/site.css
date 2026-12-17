@@ -1,378 +1,286 @@
-/* General Body & Typography */
+/* ---------- Design tokens ---------- */
+:root {
+    /* Dark enough for readable white text (WCAG AA). */
+    --primary-blue: #1769aa;
+    --primary-blue-dark: #115285;
+    --primary-tint: #e8f1f8;
+    --success-green: #2e7d32;
+    --accent: #ffc107;
+    --accent-dark: #e0a800;
+    --danger: #b02a37;
+
+    --white: #fff;
+    --page-background: #f8f9fa;
+    --light-gray: #f2f6fa;
+    --border: #dee2e6;
+    --dark-text: #333;
+    --muted-text: #56616b;
+    --dark-heading: #2c3e50;
+    --footer-background: #212529;
+
+    --text-sm: 0.875rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.25rem;
+    --text-2xl: 1.5rem;
+    --text-section: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem);
+    --text-hero: clamp(2rem, 1.5rem + 2.6vw, 3.5rem);
+
+    --radius: 0.5rem;
+    --shadow-card: 0 4px 15px rgba(0, 0, 0, 0.08);
+    --shadow-raised: 0 8px 25px rgba(0, 0, 0, 0.15);
+    --section-space: 60px;
+    --header-height: 83px;
+
+    /* Same colours for Bootstrap. */
+    --bs-primary: var(--primary-blue);
+    --bs-primary-rgb: 23, 105, 170;
+    --bs-success: var(--success-green);
+    --bs-success-rgb: 46, 125, 50;
+    --bs-danger: var(--danger);
+    --bs-danger-rgb: 176, 42, 55;
+    --bs-form-invalid-color: var(--danger);
+    --bs-form-invalid-border-color: var(--danger);
+    --bs-link-color: var(--primary-blue);
+    --bs-link-color-rgb: 23, 105, 170;
+    --bs-link-hover-color: var(--primary-blue-dark);
+    --bs-link-hover-color-rgb: 17, 82, 133;
+    --bs-secondary-color: var(--muted-text);
+    --bs-border-radius: var(--radius);
+    --bs-border-radius-sm: var(--radius);
+    --bs-border-radius-lg: var(--radius);
+}
+
+@media (max-width: 991.98px) {
+    :root { --header-height: 77px; }
+}
+
+/* ---------- Base ---------- */
+html { scroll-padding-top: calc(var(--header-height) + 16px); }
+
 body {
     font-family: 'Open Sans', sans-serif;
-    color: #333;
+    color: var(--dark-text);
     line-height: 1.6;
-    background-color: #f8f9fa; /* Light background */
-    /* padding-top will be dynamically adjusted by JS if header height changes, or kept consistent */
+    background-color: var(--page-background);
 }
 
 h1, h2, h3, h4, h5, h6 {
     font-family: 'Poppins', sans-serif;
-    color: #2c3e50; /* Darker tone for headings */
+    font-weight: 700;
+    color: var(--heading-color, var(--dark-heading));
 }
+
+/* White text on dark or coloured areas. */
+.on-dark {
+    --heading-color: var(--white);
+    color: var(--white);
+}
+
+.bg-light-gray { background-color: var(--light-gray); }
+.text-muted { color: var(--muted-text) !important; }
+
+/* Starts below the fixed header. Clips wide column gaps on phones. */
+.page-main {
+    padding-top: var(--header-height);
+    overflow-x: hidden; /* Safari before 16 */
+    overflow-x: clip;
+}
+
+.page-section { padding: var(--section-space) 0; }
 
 .section-title {
-    font-size: 2.5rem;
-    font-weight: 700;
-    color: #2196F3; /* Primary blue for main titles */
+    margin-bottom: 1.5rem;
+    font-size: var(--text-section);
+    color: var(--primary-blue);
+}
+.section-head { margin-bottom: 3rem; text-align: center; }
+.section-head .section-title { margin-bottom: 0; }
+.section-head .lead { margin: 1rem 0 0; }
+
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible {
+    outline: 3px solid var(--primary-blue);
+    outline-offset: 3px;
+    box-shadow: none;
+}
+.on-dark a:focus-visible,
+.on-dark button:focus-visible { outline-color: var(--white); }
+
+/* ---------- Buttons ----------
+   primary: main action. outline-primary: second. outline-secondary: small. warning: call-to-action band. */
+.btn {
+    --bs-btn-padding-y: 0.6rem;
+    --bs-btn-padding-x: 1.5rem;
+    --bs-btn-font-weight: 600;
+    --bs-btn-border-radius: var(--radius);
+}
+.btn-sm {
+    --bs-btn-padding-y: 0.35rem;
+    --bs-btn-padding-x: 0.9rem;
+    --bs-btn-font-size: var(--text-sm);
+}
+.btn-lg {
+    --bs-btn-padding-y: 0.8rem;
+    --bs-btn-padding-x: 2rem;
+    --bs-btn-font-size: var(--text-lg);
+}
+.btn-primary {
+    --bs-btn-bg: var(--primary-blue);
+    --bs-btn-border-color: var(--primary-blue);
+    --bs-btn-hover-bg: var(--primary-blue-dark);
+    --bs-btn-hover-border-color: var(--primary-blue-dark);
+    --bs-btn-active-bg: var(--primary-blue-dark);
+    --bs-btn-active-border-color: var(--primary-blue-dark);
+    --bs-btn-disabled-bg: var(--primary-blue);
+    --bs-btn-disabled-border-color: var(--primary-blue);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--primary-blue);
+    --bs-btn-border-color: var(--primary-blue);
+    --bs-btn-hover-bg: var(--primary-blue);
+    --bs-btn-hover-border-color: var(--primary-blue);
+    --bs-btn-active-bg: var(--primary-blue);
+    --bs-btn-active-border-color: var(--primary-blue);
+}
+.btn-outline-secondary {
+    --bs-btn-color: var(--muted-text);
+    --bs-btn-border-color: var(--muted-text);
+}
+.btn-warning {
+    --bs-btn-color: var(--dark-text);
+    --bs-btn-bg: var(--accent);
+    --bs-btn-border-color: var(--accent);
+    --bs-btn-hover-color: var(--dark-text);
+    --bs-btn-hover-bg: var(--accent-dark);
+    --bs-btn-hover-border-color: var(--accent-dark);
 }
 
-/* Colors */
-:root {
-    --primary-blue: #2196F3;
-    --success-green: #4CAF50;
-    --light-gray: #f2f6fa;
-    --dark-text: #333;
-    --dark-heading: #2c3e50;
-    --white: #fff;
+.filter-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-bottom: 3rem; }
+.filter-pills .btn { --bs-btn-border-radius: 50rem; }
+
+/* ---------- Bootstrap overrides ---------- */
+.form-label { font-weight: 600; }
+/* iPhones centre the date. */
+.form-control::-webkit-date-and-time-value { text-align: left; }
+.required { color: var(--danger); }
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
+}
+.form-check-input:checked { background-color: var(--primary-blue); border-color: var(--primary-blue); }
+.progress { --bs-progress-bar-bg: var(--primary-blue); }
+.pagination {
+    --bs-pagination-active-bg: var(--primary-blue);
+    --bs-pagination-active-border-color: var(--primary-blue);
 }
 
-.bg-primary { background-color: var(--primary-blue) !important; }
-.bg-success { background-color: var(--success-green) !important; }
-.text-primary { color: var(--primary-blue) !important; }
-.text-success { color: var(--success-green) !important; }
-.bg-light-gray { background-color: var(--light-gray) !important; }
-
-/* Header & Navigation */
-header {
+/* ---------- Header ---------- */
+.site-header {
+    background-color: var(--page-background);
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-    background-color: var(--white);
-    z-index: 1030; /* Bootstrap's navbar-fixed-top uses 1030 */
 }
-
-.navbar-brand .logo {
-    height: 40px; /* Adjust logo size */
-}
-
-.navbar-brand .tagline {
-    font-size: 0.8em;
-    color: #6c757d;
-    margin-top: -5px;
-}
+.site-header .navbar { min-height: var(--header-height); }
+.navbar-brand .logo { width: auto; height: 40px; }
 
 .navbar-nav .nav-link {
+    padding: 0.8rem 1rem;
     color: var(--dark-text);
     font-weight: 600;
-    padding: 0.8rem 1rem;
     transition: color 0.3s ease;
 }
-
 .navbar-nav .nav-link:hover,
-.navbar-nav .nav-link.active {
-    color: var(--primary-blue);
-}
-
-.btn-primary {
-    background-color: var(--primary-blue);
-    border-color: var(--primary-blue);
-    font-weight: 600;
-    padding: 0.6rem 1.5rem;
-    border-radius: 0.3rem;
-    transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.2s ease;
-}
-
-.btn-primary:hover {
-    background-color: #1a7bbd; /* Slightly darker blue */
-    border-color: #1a7bbd;
-    transform: translateY(-2px);
-}
+.navbar-nav .nav-link.active { color: var(--primary-blue); }
 
 .dropdown-menu {
+    --bs-dropdown-link-active-bg: var(--primary-blue);
+    --bs-dropdown-link-hover-color: var(--primary-blue);
+    --bs-dropdown-link-hover-bg: var(--light-gray);
     border: none;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    box-shadow: var(--shadow-card);
 }
 
-.dropdown-item:hover {
-    background-color: var(--light-gray);
-    color: var(--primary-blue);
+/* Link to the BlueAab page. */
+.blueaab-link { display: inline-block; flex-shrink: 0; vertical-align: middle; transition: opacity 0.3s ease; }
+.blueaab-link img { display: block; width: auto; height: 50px; }
+.blueaab-link:hover { opacity: 0.8; }
+
+@media (max-width: 991.98px) {
+    /* The open menu scrolls on short screens. */
+    .site-header .navbar-collapse { max-height: calc(100vh - var(--header-height)); overflow-y: auto; overscroll-behavior: contain; }
+    /* 100vh hides the last menu items behind the phone's address bar. */
+    @supports (height: 100dvh) {
+        .site-header .navbar-collapse { max-height: calc(100dvh - var(--header-height)); }
+    }
 }
 
-/* Hero Section */
-.hero-section {
-    position: relative;
-    overflow: hidden;
-    height: 85vh; /* Increased height for better visual impact */
-    min-height: 550px;
-    margin-top: -100px; /* Adjust to pull content up behind fixed header */
-    padding-top: 100px; /* Compensate for margin-top, ensures content starts below header */
+/* Keeps the header on one line on small laptops. */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .navbar-brand { flex-shrink: 0; }
+    .navbar-expand-lg .navbar-nav .nav-link { padding-left: 0.3rem; padding-right: 0.3rem; font-size: var(--text-sm); white-space: nowrap; }
+    .navbar .btn { --bs-btn-padding-x: 0.75rem; --bs-btn-font-size: var(--text-sm); white-space: nowrap; }
+    .navbar .ms-lg-3, .blueaab-link { margin-left: 0.5rem !important; }
+    .blueaab-link img { height: 42px; }
 }
 
-.hero-section .carousel,
-.hero-section .carousel-inner,
-.hero-section .carousel-item {
-    position: absolute; /* Take full space within hero-section */
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+/* ---------- Footer ---------- */
+.site-footer { padding: 3rem 0; background-color: var(--footer-background); }
+.site-footer h2 { margin-bottom: 1rem; font-size: var(--text-xl); }
+.site-footer a { color: inherit; text-decoration: none; }
+.site-footer a:hover { text-decoration: underline; }
+.site-footer li a { display: inline-block; padding: 0.15rem 0; }
+.social-icons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.social-icons a { display: grid; place-items: center; width: 44px; height: 44px; font-size: var(--text-2xl); text-decoration: none; }
+@media (max-width: 767.98px) {
+    /* Leaves room for the WhatsApp button. */
+    .site-footer { padding-bottom: 6rem; }
 }
 
-.hero-section .carousel-item img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    filter: brightness(0.6); /* Darken image for text readability */
-}
-
-.hero-section .carousel-caption {
-    position: absolute; /* Important for positioning */
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    padding: 0;
-    z-index: 1; /* Ensure text is above image filter */
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    color: var(--white); /* Ensure text color */
-}
-
-.hero-section h1 {
-    font-size: 3.5rem;
-    font-weight: 700;
-    margin-bottom: 1rem;
-    color: var(--white);
-    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
-}
-
-.hero-section p.lead {
-    font-size: 1.5rem;
-    color: var(--white);
-    text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
-}
-
-.btn-secondary {
-    background-color: var(--success-green);
-    border-color: var(--success-green);
-    font-weight: 600;
-    padding: 0.8rem 2.5rem;
-    border-radius: 0.3rem;
-    transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.2s ease;
-}
-
-.btn-secondary:hover {
-    background-color: #3e8e41; /* Slightly darker green */
-    border-color: #3e8e41;
-    transform: translateY(-2px);
-}
-
-/* Why Choose Us Section */
-.icon-box {
-    background-color: var(--white);
-    border-radius: 0.5rem;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-}
-
-.icon-box i {
-    color: var(--primary-blue); /* Default icon color */
-}
-
-.icon-box:nth-child(2) i, .icon-box:nth-child(4) i {
-    color: var(--success-green); /* Alternate icon color */
-}
-
-
-.icon-box.hover-grow:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
-}
-
-/* Services Overview */
-.service-card {
-    border: none;
-    border-radius: 0.5rem;
-    overflow: hidden;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-}
-
-.service-card.hover-shadow-lg:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
-}
-
-.service-card .card-img-top {
-    height: 200px;
-    object-fit: cover;
-}
-
-.service-card .card-body {
-    padding: 1.5rem;
-}
-
-/* Product Categories */
-.product-category-card {
-    display: block;
-    border-radius: 0.5rem;
-    overflow: hidden;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-    transition: all 0.3s ease;
-}
-
-.product-category-card.hover-shadow-lg:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
-}
-
-.product-category-card img {
-    height: 180px; /* Uniform height for product images */
-    width: 100%;
-    object-fit: cover;
-}
-
-/* Call to Action Section */
-.cta-section {
-    background: linear-gradient(45deg, var(--primary-blue), var(--success-green));
-    padding: 80px 0;
-    text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
-}
-
-.cta-section .btn-warning {
-    background-color: #ffc107; /* Bootstrap yellow */
-    border-color: #ffc107;
-    color: #333;
-    font-weight: 700;
-    padding: 1rem 3rem;
-    font-size: 1.25rem;
-    border-radius: 0.5rem;
-    transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.2s ease;
-}
-
-.cta-section .btn-warning:hover {
-    background-color: #e0a800; /* Darker yellow */
-    border-color: #e0a800;
-    transform: translateY(-3px);
-}
-
-/* Footer */
-footer {
-    background-color: #2c3e50 !important; /* Dark blue/grey */
-    color: rgba(255, 255, 255, 0.8);
-}
-
-footer a {
-    color: rgba(255, 255, 255, 0.7);
-    transition: color 0.3s ease;
-}
-
-footer a:hover {
-    color: var(--white);
-}
-
-.social-icons a {
-    font-size: 1.5rem;
-}
-
-/* Scroll to top button */
-.scroll-to-top {
-    display: none; /* Hidden by default */
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    z-index: 1000;
-    border-radius: 50%;
-    width: 50px;
-    height: 50px;
-    font-size: 1.2rem;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-    transition: all 0.3s ease;
-}
-.scroll-to-top:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 6px 15px rgba(0,0,0,0.3);
-}
-
-/* WhatsApp Button Styles */
+/* ---------- WhatsApp button ---------- */
 .whatsapp-button {
     position: fixed;
-    bottom: 20px;
     right: 20px;
-    background-color: #25d366; /* WhatsApp Green */
-    color: white;
+    bottom: 20px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 60px;
     height: 60px;
     border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    background-color: #25d366; /* WhatsApp green */
+    color: var(--white);
     font-size: 30px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-    z-index: 1000;
     text-decoration: none;
-    opacity: 0; /* Initially hidden */
-    transform: scale(0); /* Initially scaled down */
-    transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+    box-shadow: var(--shadow-raised);
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0);
+    transition: opacity 0.5s ease, transform 0.5s ease;
 }
-
-.whatsapp-button.show {
-    opacity: 1;
-    transform: scale(1);
-}
-
-.whatsapp-button:hover {
-    background-color: #128c7e; /* Darker green on hover */
-}
+.whatsapp-button.show { opacity: 1; visibility: visible; transform: scale(1); }
+.whatsapp-button:hover { background-color: #128c7e; color: var(--white); }
 
 .whatsapp-tooltip {
     position: absolute;
-    right: 70px; /* Position next to the button */
-    background-color: #555;
-    color: #fff;
+    right: 70px;
     padding: 8px 12px;
-    border-radius: 5px;
-    font-size: 14px;
+    border-radius: var(--radius);
+    background-color: var(--dark-text);
+    color: var(--white);
+    font-size: var(--text-sm);
     white-space: nowrap;
-    opacity: 0; /* Hidden by default */
+    opacity: 0;
     visibility: hidden;
-    transform: translateX(10px); /* Slightly off to the right */
-    transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out, visibility 0.3s ease-in-out;
+    transform: translateX(10px);
+    transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
 }
+.whatsapp-tooltip.show { opacity: 1; visibility: visible; transform: translateX(0); }
 
-.whatsapp-tooltip.show {
-    opacity: 1;
-    visibility: visible;
-    transform: translateX(0); /* Slide into view */
+@media (max-width: 767.98px) {
+    .whatsapp-button { right: 15px; bottom: 15px; width: 50px; height: 50px; font-size: 25px; }
+    /* The label would cover the page on phones. */
+    .whatsapp-tooltip { display: none; }
 }
-
-/* Optional: For smaller screens, adjust position if needed */
-@media (max-width: 768px) {
-    .whatsapp-button {
-        width: 50px;
-        height: 50px;
-        font-size: 25px;
-        bottom: 15px;
-        right: 15px;
-    }
-    .whatsapp-tooltip {
-        right: 60px;
-        padding: 6px 10px;
-        font-size: 12px;
-    }
-}
-/* Responsive Adjustments */
-@media (max-width: 991.98px) {
-    .navbar-brand .tagline {
-        display: none; /* Hide tagline on smaller screens if needed */
-    }
-    .hero-section {
-        height: 70vh; /* Adjust height for tablets */
-        min-height: 450px;
-        margin-top: -70px; /* Adjust for potentially smaller header height */
-        padding-top: 70px;
-    }
-    .hero-section h1 {
-        font-size: 2.8rem;
-    }
-    .hero-section p.lead {
-        font-size: 1.3rem;
-    }
-    body {
-        /* padding-top: 70px;  This will be handled by the main pt-5 and hero-section adjustments */
-    }
-}
-

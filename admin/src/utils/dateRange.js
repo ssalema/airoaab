@@ -1,7 +1,7 @@
 import { PERIODS } from '../config/constants';
 import { appWall, now } from './appTime';
 
-/** First and last day ("YYYY-MM-DD") of a period filter, as the API expects them. */
+/** First and last day ("YYYY-MM-DD") of a period filter. */
 export function periodDays({ period, month, year, from, to }) {
   if (period === PERIODS.MONTHLY) {
     const first = appWall(`${month}-01`);

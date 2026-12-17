@@ -59,6 +59,7 @@ function ArticleForm({ item, options }) {
       onSubmit={editor.submit}
       dirty={editor.dirty}
       saving={editor.saving}
+      reading={editor.reading}
       progress={editor.progress}
       saveLabel={item ? 'Save changes' : 'Add article'}
       backTo={ROUTES.BLOG}
@@ -96,7 +97,7 @@ function ArticleForm({ item, options }) {
             />
           </EditorCard>
           <EditorCard title="Picture">
-            <PictureField preview={editor.picture} saved={item?.image?.url} onPick={editor.pickPicture} disabled={editor.saving} error={errors.image} />
+            <PictureField preview={editor.picture} saved={item?.image?.url} onPick={editor.pickPicture} reading={editor.reading} onReading={editor.setReading} disabled={editor.saving} error={errors.image} />
             <TextField label="Picture description" {...field('imageAlt', 'For search engines and screen readers. Uses the title when empty.')} />
           </EditorCard>
           <EditorCard title="Category and tags">
@@ -110,5 +111,5 @@ function ArticleForm({ item, options }) {
 }
 
 export default function BlogEditorPage() {
-  return <ContentLoader kind="blog" title="Article" backTo={ROUTES.BLOG} backLabel="Back to Blog" form={ArticleForm} />;
+  return <ContentLoader kind="blog" title="Article" backTo={ROUTES.BLOG} listName="Blog" form={ArticleForm} />;
 }

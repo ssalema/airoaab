@@ -1,7 +1,7 @@
-/** Branded shell shared by every email. Table layout and inline styles, as email apps require. */
+/** Layout of every email. Email apps need tables and inline styles. */
 const COLORS = { navy: '#2c3e50', primary: '#1A7BBD', green: '#388E3C', text: '#333333', muted: '#6b7280', line: '#e5e7eb', panel: '#f8f9fa' };
 
-export const escapeHtml = (value) =>
+const escapeHtml = (value) =>
   String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const multiline = (value) => escapeHtml(value).replace(/\r?\n/g, '<br>');
@@ -27,7 +27,7 @@ const detailTable = ({ title, rows }) => `
       .join('')}
   </table>`;
 
-/** @param content { heading, greeting, intro[], reference?, tables[], outro[] } */
+/** content = { heading, greeting, intro[], reference?, tables[], outro[] } */
 export function renderEmail(business, content) {
   const tables = content.tables
     .map((t) => ({ ...t, rows: t.rows.filter(([, value]) => value) }))

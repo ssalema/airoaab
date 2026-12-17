@@ -38,6 +38,7 @@ const rowStyle = (active) => ({
   bgcolor: active ? onBrand.selected : 'transparent',
   position: 'relative',
   '&:hover': { bgcolor: active ? onBrand.selectedHover : onBrand.hover, color: onBrand.text },
+  '&.Mui-focusVisible': { outline: `2px solid ${onBrand.text}`, outlineOffset: -2 },
   '&::before': active
     ? { content: '""', position: 'absolute', left: -12, top: 8, bottom: 8, width: 4, borderRadius: radius.pill, bgcolor: brand.accentLight }
     : undefined,
@@ -48,7 +49,7 @@ function RowContent({ item, active, children }) {
   return (
     <>
       <ListItemIcon sx={{ minWidth: 36, color: active ? brand.accentLight : 'inherit' }}>
-        {Icon ? <Icon size={19} strokeWidth={active ? 2.2 : 1.9} /> : <Box sx={{ width: 5, height: 5, ml: 0.9, borderRadius: radius.round, bgcolor: 'currentColor' }} />}
+        {Icon ? <Icon size={20} strokeWidth={active ? 2.2 : 1.9} /> : <Box sx={{ width: 5, height: 5, ml: 0.9, borderRadius: radius.round, bgcolor: 'currentColor' }} />}
       </ListItemIcon>
       <ListItemText primary={item.label} slotProps={{ primary: { variant: 'body2', fontWeight: active ? 600 : 500 } }} />
       {children}
@@ -63,7 +64,7 @@ function NavItem({ item, active, count, onNavigate }) {
         {count > 0 && (
           <Box
             component="span"
-            aria-label={`${count} pending`}
+            aria-label={`${count} open`}
             sx={{ minWidth: 22, px: 0.75, borderRadius: radius.pill, bgcolor: brand.accentLight, color: brand.dark, typography: 'caption', fontWeight: 700, textAlign: 'center' }}
           >
             {count > 99 ? '99+' : count}
@@ -85,7 +86,7 @@ function NavGroup({ item, isActive, onNavigate }) {
         </RowContent>
       </ListItemButton>
       <Collapse in={open}>
-        <List disablePadding sx={{ pl: 1.5 }}>
+        <List component="div" disablePadding sx={{ pl: 1.5 }}>
           {item.items.map((i) => <NavItem key={i.to} item={i} active={isActive(i.to)} onNavigate={onNavigate} />)}
         </List>
       </Collapse>
@@ -99,11 +100,11 @@ export function Sidebar({ onNavigate }) {
   const { data: counts } = useQuery({
     queryKey: queryKeys.inboxCounts,
     queryFn: () => inboxApi.counts().then((r) => r.data),
-    // New submissions show up without a reload.
+    // Shows new submissions without a reload.
     refetchInterval: 60_000,
     staleTime: 30_000,
   });
-  const pending = Object.values(counts ?? {}).reduce((a, b) => a + b, 0);
+  const open = Object.values(counts ?? {}).reduce((a, b) => a + b, 0);
   const isActive = (to) => pathname === to || pathname.startsWith(`${to}/`);
 
   return (
@@ -114,12 +115,12 @@ export function Sidebar({ onNavigate }) {
         </Box>
       </Box>
       <Box sx={{ flexGrow: 1, overflowY: 'auto', px: 1.5, py: 1 }}>
-        <List disablePadding>
+        <List component="div" disablePadding>
           {NAV.map((item) =>
             item.items ? (
               <NavGroup key={item.label} item={item} isActive={isActive} onNavigate={onNavigate} />
             ) : (
-              <NavItem key={item.label} item={item} active={isActive(item.to)} count={item.badge ? pending : 0} onNavigate={onNavigate} />
+              <NavItem key={item.label} item={item} active={isActive(item.to)} count={item.badge ? open : 0} onNavigate={onNavigate} />
             ),
           )}
         </List>

@@ -1,6 +1,13 @@
 import { RateLimit } from '../models/RateLimit.js';
 
-/** MongoDB rate-limit store, so limits hold across instances and restarts. */
+/** Counts one hit and returns the total in the current window. */
+export async function countHit(name, key, windowMs) {
+  const store = new MongoRateLimitStore(`rl:${name}`);
+  store.init({ windowMs });
+  return (await store.increment(key)).totalHits;
+}
+
+/** Rate-limit store in MongoDB, shared by all server instances. */
 export class MongoRateLimitStore {
   localKeys = false;
 
@@ -17,7 +24,7 @@ export class MongoRateLimitStore {
     const now = new Date();
     const freshReset = new Date(now.getTime() + this.windowMs);
     const active = { $gt: ['$resetAt', now] };
-    // One atomic write: start a new window if the old one has ended, otherwise count the hit.
+    // Start a new window if the old one ended, otherwise add the hit.
     const update = [
       {
         $set: {
@@ -33,7 +40,7 @@ export class MongoRateLimitStore {
     try {
       doc = await run();
     } catch (err) {
-      // Two first hits raced to insert the key; the loser retries as an update.
+      // Two first hits at once: retry as an update.
       if (err?.code !== 11000) throw err;
       doc = await run();
     }

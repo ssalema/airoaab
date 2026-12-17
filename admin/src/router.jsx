@@ -3,7 +3,8 @@ import { createBrowserRouter, Navigate, useParams } from 'react-router';
 import { GuestRoute, ProtectedRoute } from './components/guards/RouteGuards';
 import { RouteError } from './components/common/RouteError';
 import {
-  AppShellSkeleton, DashboardSkeleton, DetailPageSkeleton, EditorPageSkeleton, ListPageSkeleton, LoginSkeleton, SettingsPageSkeleton, SimplePageSkeleton,
+  AppShellSkeleton, CustomerPageSkeleton, DashboardSkeleton, DetailPageSkeleton, EditorPageSkeleton, InboxPageSkeleton, ListPageSkeleton, LoginSkeleton,
+  SettingsPageSkeleton, SimplePageSkeleton,
 } from './components/common/Skeletons';
 import { CATEGORIES, INBOX, ROUTES } from './config/constants';
 import { loadAppLayout, pages, preloadRoute } from './routePages';
@@ -25,10 +26,9 @@ const NotFoundPage = lazy(pages.notFound);
 
 preloadRoute(window.location.pathname);
 
-/** Page with a loading placeholder shaped like it. */
 const page = (element, Fallback) => <Suspense fallback={<Fallback />}>{element}</Suspense>;
 
-/** Page for one record. The key starts it fresh when another record opens, so no form keeps old values. */
+/** Page for one record. The key resets the form when another record opens. */
 function ById({ page: Page, allowed, param }) {
   const params = useParams();
   if (allowed && !(params[param] in allowed)) return <NotFoundPage />;
@@ -51,7 +51,7 @@ export const router = createBrowserRouter([
         element: page(<AppLayout />, AppShellSkeleton),
         children: [
           {
-            // Catches page errors here, so the sidebar and top bar stay usable.
+            // Keeps the sidebar and top bar when a page fails.
             errorElement: <RouteError inline />,
             children: [
               { index: true, element: <Navigate to={ROUTES.DASHBOARD} replace /> },
@@ -66,8 +66,8 @@ export const router = createBrowserRouter([
               { path: 'blog/new', element: page(<BlogEditorPage key="new" />, EditorPageSkeleton) },
               { path: 'blog/:id', element: page(<ById page={BlogEditorPage} />, EditorPageSkeleton) },
               { path: 'inbox', element: <Navigate to={ROUTES.inbox('registrations')} replace /> },
-              { path: 'inbox/:type', element: page(<ById page={InboxPage} {...inbox} />, ListPageSkeleton) },
-              { path: 'inbox/customers/:id', element: page(<ById page={CustomerPage} />, DetailPageSkeleton) },
+              { path: 'inbox/:type', element: page(<ById page={InboxPage} {...inbox} />, InboxPageSkeleton) },
+              { path: 'inbox/customers/:id', element: page(<ById page={CustomerPage} />, CustomerPageSkeleton) },
               { path: 'inbox/:type/:id', element: page(<ById page={InboxRecordPage} {...inbox} />, DetailPageSkeleton) },
               { path: 'settings', element: page(<SettingsPage />, SettingsPageSkeleton) },
               { path: '*', element: page(<NotFoundPage />, SimplePageSkeleton) },

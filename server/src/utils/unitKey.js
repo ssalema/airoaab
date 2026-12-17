@@ -1,6 +1,6 @@
-/** Letters and digits only, upper case: "ab-12 / 3" and "AB123" are the same code. */
-export const compactCode = (value = '') => value.toUpperCase().replace(/[^\p{L}\p{N}]/gu, '');
+/** Letters and digits only: "ab-12 / 3" becomes "AB123". */
+const compactCode = (value = '') => value.toUpperCase().replace(/[^\p{L}\p{N}]/gu, '');
 
-/** Identifies one physical unit by its model and serial number, however they were typed. */
+/** Identifies one unit by its model and serial number. */
 export const unitKeyOf = ({ modelNumber, serialNumber }) =>
   `${compactCode(modelNumber) || modelNumber.toUpperCase()}|${compactCode(serialNumber) || serialNumber.toUpperCase()}`;

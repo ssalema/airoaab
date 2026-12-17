@@ -9,7 +9,7 @@ export function notFoundHandler(req, _res, next) {
   next(ApiError.notFound(`Route ${req.method} ${req.originalUrl} not found`));
 }
 
-/** Maps known library errors onto ApiError instances. */
+/** Turns known library errors into ApiErrors. */
 function normalizeError(err) {
   if (err instanceof ApiError) return err;
 
@@ -29,7 +29,7 @@ function normalizeError(err) {
     ]);
   }
 
-  // MaxTimeMSExpired: a capped search scan ran too long.
+  // Code 50: the search took too long.
   if (err?.code === 50) return ApiError.badRequest('This search took too long. Try a more specific search.');
 
   if (err instanceof multer.MulterError) {
@@ -54,7 +54,7 @@ export function errorHandler(err, req, res, _next) {
   const apiError = normalizeError(err);
 
   if (!apiError.isOperational || apiError.statusCode >= 500) {
-    logger.error(`${req.method} ${req.originalUrl} failed`, {
+    logger.error(`${req.method} ${req.originalUrl.split('?')[0]} failed`, {
       error: apiError.original?.message ?? apiError.message,
       stack: apiError.original?.stack ?? apiError.stack,
     });

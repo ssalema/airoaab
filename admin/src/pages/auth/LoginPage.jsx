@@ -35,7 +35,7 @@ export default function LoginPage() {
     defaultValues: { username: '', password: '' },
   });
 
-  // Once signed in, GuestRoute opens the page that was asked for.
+  // GuestRoute redirects after sign-in.
   const onSubmit = async (values) => {
     setFormError('');
     try {

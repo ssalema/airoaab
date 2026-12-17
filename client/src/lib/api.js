@@ -1,44 +1,74 @@
 import axios from 'axios';
+import { API_BASE, diagnose, NETWORK_ISSUES, recordTiming, trackRequest } from './connection.js';
 import { customerToken, expireSession } from './customerSession.js';
 
-const BASE = (import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '');
-/** Server address for files kept on the API server ("/uploads/…"); empty when served from this site. */
-const FILE_ORIGIN = /^https?:/.test(BASE) ? new URL(BASE).origin : '';
+/** Address of files on the API server. Empty when it is the same site. */
+const FILE_ORIGIN = /^https?:/.test(API_BASE) ? new URL(API_BASE).origin : '';
 
-const http = axios.create({ baseURL: `${BASE}/public`, timeout: 30_000 });
+const http = axios.create({ baseURL: `${API_BASE}/public`, timeout: 30_000 });
 
-/** Turns any failure into { message, fields, offline } for the forms and pages. */
+http.interceptors.request.use((config) => {
+  trackRequest(1);
+  config.sentAt = performance.now();
+  return config;
+});
+
+/** Saves with a request id are stored only once. Lookups save nothing. */
+const isSave = ({ method, data }) => {
+  if (method !== 'post') return false;
+  const body = data instanceof FormData ? data.get('data') : data;
+  return typeof body === 'string' && /"requestId"\s*:/.test(body);
+};
+
+/** The server's message, or the connection problem. */
+function messageFor(err, issue) {
+  if (issue) {
+    const { lead, message } = NETWORK_ISSUES[issue];
+    return err.config && isSave(err.config) ? `${lead} We couldn't confirm it was saved. Please try again; it won't be saved twice.` : message;
+  }
+  const body = err.response?.data;
+  if (body?.message && body.message !== 'Validation failed') return body.message;
+  return body?.errors?.length ? 'Please check the highlighted fields.' : 'Something went wrong. Please try again.';
+}
+
+/** Turns any failure into { message, status, fields, offline, networkIssue }. `offline`: no answer came. */
 http.interceptors.response.use(
-  (res) => res,
-  (err) => {
+  (res) => {
+    trackRequest(-1);
+    recordTiming(performance.now() - res.config.sentAt, res.headers);
+    return res;
+  },
+  async (err) => {
+    trackRequest(-1);
+    if (axios.isCancel(err)) throw err;
     if (err.response?.status === 401 && err.config.headers.Authorization && customerToken()) expireSession();
-    const body = err.response?.data;
-    const offline = !err.response;
-    const message =
-      body?.message && body.message !== 'Validation failed'
-        ? body.message
-        : offline
-          ? 'Could not reach the server. Please check your internet connection and try again.'
-          : body?.errors?.length
-            ? 'Please check the highlighted fields.'
-            : 'Something went wrong. Please try again.';
-    return Promise.reject(Object.assign(new Error(message), { status: err.response?.status, fields: body?.errors ?? [], offline }));
+    const networkIssue = await diagnose(err);
+    throw Object.assign(new Error(messageFor(err, networkIssue)), {
+      status: err.response?.status,
+      fields: err.response?.data?.errors ?? [],
+      offline: !err.response,
+      timedOut: err.code === 'ECONNABORTED',
+      networkIssue,
+    });
   },
 );
 
 const get = async (url, params, signal) => (await http.get(url, { params, signal })).data;
 
-/** Added to the requests of a known BlueAab customer. */
+/** Adds the customer's token. */
 const asCustomer = () => (customerToken() ? { headers: { Authorization: `Bearer ${customerToken()}` } } : {});
 
-/** Uploads get minutes, not seconds: a photo over a slow mobile connection takes time. */
+/** Adds the CAPTCHA token. */
+const withCaptcha = (token) => (token ? { 'X-Captcha-Token': token } : {});
+
+/** Uploads on slow connections need minutes. */
 const UPLOAD_TIMEOUT = 5 * 60_000;
-function postForm(url, data, field, files, onProgress) {
+function postForm(url, data, field, files, onProgress, captcha) {
   const form = new FormData();
   form.append('data', JSON.stringify(data));
   for (const file of files) form.append(field, file);
   return http.post(url, form, {
-    ...asCustomer(),
+    headers: { ...asCustomer().headers, ...withCaptcha(captcha) },
     timeout: UPLOAD_TIMEOUT,
     onUploadProgress: ({ loaded, total }) => total && onProgress?.(Math.round((loaded / total) * 100)),
   });
@@ -54,16 +84,16 @@ export const api = {
   blogSidebar: () => get('/blog/sidebar').then((r) => r.data),
   blogPost: (slug) => get(`/blog/posts/${slug}`).then((r) => r.data),
 
-  lookupCustomer: (data) => payload(http.post('/customers/lookup', data)),
+  lookupCustomer: (data, captcha) => payload(http.post('/customers/lookup', data, { headers: withCaptcha(captcha) })),
   customer: () => payload(http.get('/customers/me', asCustomer())),
   requestDetailsUpdate: (data) => payload(http.post('/customer-updates', data, asCustomer())),
-  registerProduct: (data, invoice, onProgress) => payload(postForm('/registrations', data, 'invoice', [invoice], onProgress)),
+  registerProduct: (data, invoice, onProgress, captcha) => payload(postForm('/registrations', data, 'invoice', [invoice], onProgress, captcha)),
   requestInstallation: (data) => payload(http.post('/installations', data, asCustomer())),
   requestService: (data, photos, onProgress) => payload(postForm('/services', data, 'photos', photos, onProgress)),
-  sendEnquiry: (data) => payload(http.post('/enquiries', data)),
+  sendEnquiry: (data, captcha) => payload(http.post('/enquiries', data, { headers: withCaptcha(captcha) })),
 };
 
-/** Image address, resized and compressed by Cloudinary when it is stored there. */
+/** Image address, resized by Cloudinary when stored there. */
 export function imageUrl(url, width = 800) {
   if (!url) return '';
   if (url.startsWith('/uploads/')) return FILE_ORIGIN + url;
