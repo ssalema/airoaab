@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Admin</title>
+    <!-- Private panel: no search engine may list, cache or preview it. No link-preview tags on purpose. -->
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#2C3E50" />
+    <link id="app-favicon" rel="icon" type="image/png" href="/favicon.png" />
+    <link id="app-touch-icon" rel="apple-touch-icon" href="/apple-icon.png" />
+    <!-- API address, editable on the server without a new build (public/config.js). -->
+    <script defer src="/config.js"></script>
+  </head>
+  <body>
+    <noscript>This page needs JavaScript.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

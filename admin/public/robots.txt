@@ -1,0 +1,15 @@
+# Private panel. Every page and file is sent with "noindex".
+# The main search engines may fetch pages only so that they see that noindex: if they were blocked
+# here, they could still list the bare address when it is linked somewhere.
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: DuckDuckBot
+User-agent: Slurp
+User-agent: YandexBot
+User-agent: Baiduspider
+User-agent: Applebot
+Allow: /
+
+# Everyone else (AI crawlers, archives, SEO tools, link previews) stays out.
+User-agent: *
+Disallow: /

@@ -1,0 +1,111 @@
+/* Specific styles for the BlueAab page. Same look as the other product pages. */
+:where(.page-blueaab) .blueaab-hero-banner {
+    height: 60vh; /* Give it a definite height */
+    min-height: 400px; /* Minimum height for smaller screens */
+    background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('/img/water-cooler-hero.jpg') no-repeat center center;
+    background-size: cover; /* Ensures the background image covers the entire element */
+    background-position: center; /* Centers the background image */
+    color: white;
+    display: flex; /* Use flexbox for vertical centering of content */
+    align-items: center; /* Vertically centers content */
+    justify-content: center; /* Horizontally centers content */
+    text-align: center; /* Ensures text is centered */
+    position: relative; /* Needed for any absolute positioning inside, if used */
+    overflow: hidden; /* Ensures nothing overflows */
+}
+/* This ensures main content starts below the fixed header */
+main:where(.page-blueaab) {
+    padding-top: 100px;
+}
+
+:where(.page-blueaab) .product-section {
+    padding: 60px 0;
+}
+:where(.page-blueaab) .product-section h2.section-title {
+    margin-bottom: 2rem;
+}
+:where(.page-blueaab) .feature-card {
+    background-color: var(--white);
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    padding: 2rem;
+    height: 100%;
+    text-align: center;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+:where(.page-blueaab) .feature-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+}
+:where(.page-blueaab) .feature-card i {
+    font-size: 3rem;
+    color: var(--success-green);
+    margin-bottom: 1rem;
+    display: block;
+}
+:where(.page-blueaab) .feature-card h4 {
+    color: var(--dark-heading);
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+:where(.page-blueaab) .model-card {
+    border: none;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+}
+:where(.page-blueaab) .model-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+:where(.page-blueaab) .model-card img {
+    height: 250px;
+    object-fit: contain; /* Use contain to show full AC unit */
+    background-color: #fcfcfc; /* Light background for product images */
+    padding: 1rem;
+}
+:where(.page-blueaab) .model-card .card-body {
+    padding: 1.5rem;
+    text-align: center;
+}
+:where(.page-blueaab) .model-card .card-title {
+    font-weight: 700;
+    color: var(--dark-heading);
+}
+:where(.page-blueaab) .model-card .btn {
+    width: 100%;
+}
+
+/* Category filter: same pills as the Portfolio page */
+:where(.page-blueaab) .category-filter { margin-bottom: 3rem; }
+:where(.page-blueaab) .category-filter .btn { margin: 0.25rem; border-radius: 50px; }
+:where(.page-blueaab) .category-filter .btn.active {
+    background-color: var(--primary-blue);
+    border-color: var(--primary-blue);
+    color: white;
+}
+
+/* Product Registration and Installation / Service Requests */
+:where(.page-blueaab) .action-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    height: 100%;
+    padding: 1.75rem 1rem;
+    border-radius: 0.5rem;
+    background: var(--white);
+    color: var(--dark-heading);
+    font-family: 'Poppins', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-decoration: none;
+    text-shadow: none;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+:where(.page-blueaab) .action-button:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25); }
+:where(.page-blueaab) .action-button svg { color: var(--success-green); }
+:where(.page-blueaab) .action-button small { color: #555; font-family: 'Open Sans', sans-serif; font-size: 0.9rem; font-weight: 400; }

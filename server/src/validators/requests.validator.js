@@ -1,0 +1,75 @@
+import { z } from 'zod';
+import { AVAILABILITY_SLOTS, ISSUE_CATEGORIES } from '../constants/index.js';
+import { startOfAppDay } from '../utils/timezone.js';
+import { calendarDate, mobile, objectId, optionalEmail, optionalString, requestId, requiredEmail, requiredString } from './common.js';
+
+const DAY = 24 * 60 * 60 * 1000;
+export const MAX_DAYS_AHEAD = 180;
+const address = requiredString('Installation address', 500, 10);
+
+/* BlueAab customers */
+const customerId = z.string().trim().toUpperCase().min(1, 'Customer ID is required').max(40, 'Enter a valid Customer ID');
+/** By Customer ID when one is sent, otherwise by mobile number. */
+export const customerLookupSchema = z.looseObject({}).transform((body, ctx) => {
+  const [field, schema] = body.customerId === undefined ? ['mobile', mobile] : ['customerId', customerId];
+  const parsed = schema.safeParse(body[field]);
+  if (parsed.success) return { [field]: parsed.data };
+  ctx.addIssue({ code: 'custom', path: [field], message: parsed.error.issues[0].message });
+  return z.NEVER;
+});
+export const registrationSchema = z.object({
+  product: z.string({ error: 'Select a product model' }).min(1, 'Select a product model').pipe(objectId),
+  serialNumber: requiredString('Serial number', 80).refine((v) => /[\p{L}\p{N}]/u.test(v), 'Enter a valid serial number'),
+  purchaseDate: calendarDate('Date of purchase')
+    .refine((d) => d <= new Date(), 'Date of purchase cannot be in the future')
+    .refine((d) => d.getFullYear() >= 1990, 'Enter a valid date of purchase'),
+  dealerName: optionalString('Dealer / seller name', 160),
+  consent: z.literal(true, { error: 'Please accept the warranty terms and privacy policy' }),
+  requestId,
+});
+/** The first product of a customer also brings their details. The Customer ID is sent to the email address. */
+export const newCustomerRegistrationSchema = registrationSchema.extend({
+  name: requiredString('Customer name', 100, 2),
+  mobile,
+  email: requiredEmail,
+  address,
+});
+
+const registration = z.string({ error: 'Select a registered product' }).min(1, 'Select a registered product').pipe(objectId);
+
+export const installationSchema = z.object({
+  registration,
+  preferredDate: calendarDate('Preferred date')
+    .refine((d) => d >= startOfAppDay(new Date()), 'Preferred date cannot be in the past')
+    .refine((d) => d.getTime() <= Date.now() + MAX_DAYS_AHEAD * DAY, 'Choose a date within the next 6 months'),
+  availability: z.enum(AVAILABILITY_SLOTS, { error: 'Select your availability' }),
+  instructions: optionalString('Installation instructions', 1000),
+  additionalDetails: optionalString('Additional remarks', 1000),
+  requestId,
+});
+
+export const serviceSchema = z.object({
+  registration,
+  issueCategory: z.enum(ISSUE_CATEGORIES, { error: 'Select the issue category' }),
+  description: requiredString('Problem description', 2000, 10),
+  additionalDetails: optionalString('Additional remarks', 1000),
+  requestId,
+});
+
+export const updateSchema = z
+  .object({
+    email: optionalEmail,
+    address: z.preprocess((v) => String(v ?? '').trim(), z.union([z.literal(''), address], { error: 'Installation address must be 10 to 500 characters' })),
+    reason: optionalString('Reason', 500),
+    requestId,
+  })
+  .refine((v) => v.email || v.address, { path: ['email'], message: 'Enter a new email address or installation address' });
+
+export const enquirySchema = z.object({
+  name: requiredString('Name', 100, 2),
+  email: requiredEmail,
+  mobile,
+  subject: optionalString('Subject', 200),
+  message: requiredString('Message', 3000),
+  requestId,
+});

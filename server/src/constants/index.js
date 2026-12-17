@@ -1,0 +1,121 @@
+export const API_PREFIX = '/api/v1';
+
+export const REFRESH_COOKIE_NAME = 'ab_refresh';
+export const REFRESH_COOKIE_PATH = `${API_PREFIX}/auth`;
+
+/** Marks a browser that has signed in before (see utils/deviceTrust.js). */
+export const DEVICE_COOKIE_NAME = 'ab_device';
+export const DEVICE_TRUST_MS = 180 * 24 * 60 * 60 * 1000;
+
+export const PAGINATION = Object.freeze({ DEFAULT_PAGE: 1, DEFAULT_LIMIT: 10, MAX_LIMIT: 100 });
+
+const MB = 1024 * 1024;
+// SVG is intentionally excluded: it can carry executable script.
+const IMAGES = ['image/png', 'image/jpeg', 'image/webp'];
+const ICONS = ['image/x-icon', 'image/vnd.microsoft.icon'];
+
+/** Upload rules by purpose: accepted types, size per file and number of files. */
+export const UPLOADS = Object.freeze({
+  image: { mimes: IMAGES, label: 'PNG, JPG or WEBP', maxSize: 5 * MB, maxFiles: 1 },
+  branding: { mimes: [...IMAGES, ...ICONS], label: 'PNG, JPG, WEBP or ICO', maxSize: 2 * MB, maxFiles: 1 },
+  avatar: { mimes: IMAGES, label: 'PNG, JPG or WEBP', maxSize: 2 * MB, maxFiles: 1 },
+  invoice: { mimes: ['application/pdf', 'image/png', 'image/jpeg'], label: 'PDF, JPG or PNG', maxSize: 5 * MB, maxFiles: 1 },
+  photos: { mimes: IMAGES, label: 'PNG, JPG or WEBP', maxSize: 5 * MB, maxFiles: 5 },
+});
+
+/** Product categories managed in the admin panel. `slug` ties a category to its page on the website. */
+export const CATEGORY_SEED = Object.freeze([
+  { slug: 'split-ac', name: 'Split AC', sortOrder: 1 },
+  { slug: 'commercial-ac', name: 'Commercial AC', sortOrder: 2 },
+  { slug: 'water-coolers', name: 'Water Coolers', sortOrder: 3 },
+  { slug: 'deep-freezers', name: 'Deep Freezers', sortOrder: 4 },
+  { slug: 'ice-machines', name: 'Ice Machines', sortOrder: 5 },
+  { slug: 'purifier', name: 'Purifier', sortOrder: 6 },
+  { slug: 'blueaab', name: 'BlueAab', sortOrder: 7 },
+]);
+
+/** Filter buttons of the Portfolio page, in display order. Projects may also use new names. */
+export const PORTFOLIO_CATEGORIES = Object.freeze([
+  'AC Installation', 'Ducted AC', 'Cold Rooms', 'Deep Freezers', 'Water Coolers', 'Refrigeration', 'Residential AC', 'Water Purifier',
+]);
+
+export const AVAILABILITY_SLOTS = Object.freeze(['Any time', 'Morning (9 AM - 12 PM)', 'Afternoon (12 PM - 4 PM)', 'Evening (4 PM - 8 PM)']);
+
+/** Service issues of BlueAab RO and UV purifiers. */
+export const ISSUE_CATEGORIES = Object.freeze([
+  'No Water or Low Water Flow',
+  'Water Leakage',
+  'Water Quality or Taste',
+  'Filter or Membrane Replacement',
+  'UV Lamp Issue',
+  'Not Turning On / Electrical Problem',
+  'Strange Noise',
+  'Other',
+]);
+
+/**
+ * Inbox record types. `open` statuses count as pending work on the dashboard; the first status is the
+ * one a new submission gets. `final` statuses release the record's "one at a time" lock.
+ */
+export const INBOX = Object.freeze({
+  registrations: {
+    label: 'Product registration',
+    statuses: ['pending', 'approved', 'rejected'],
+    open: ['pending'],
+    released: ['rejected'],
+  },
+  installations: {
+    label: 'Installation request',
+    statuses: ['pending', 'scheduled', 'in_progress', 'completed', 'cancelled'],
+    open: ['pending', 'scheduled', 'in_progress'],
+    released: ['completed', 'cancelled'],
+  },
+  services: {
+    label: 'Service request',
+    statuses: ['pending', 'scheduled', 'in_progress', 'resolved', 'cancelled'],
+    open: ['pending', 'scheduled', 'in_progress'],
+    released: ['resolved', 'cancelled'],
+  },
+  enquiries: {
+    label: 'Contact enquiry',
+    statuses: ['new', 'in_progress', 'closed'],
+    open: ['new', 'in_progress'],
+    released: [],
+  },
+  updates: {
+    label: 'Customer update request',
+    statuses: ['pending', 'approved', 'rejected'],
+    open: ['pending'],
+    released: ['approved', 'rejected'],
+  },
+});
+
+export const STATUS_LABELS = Object.freeze({
+  pending: 'Pending', approved: 'Approved', rejected: 'Rejected', scheduled: 'Scheduled', in_progress: 'In progress',
+  completed: 'Completed', resolved: 'Resolved', cancelled: 'Cancelled', new: 'New', closed: 'Closed',
+});
+
+/** Reference numbers: one independent counter per module. */
+export const NUMBERING = Object.freeze({
+  customer: { label: 'Customer ID', prefix: 'CUST' },
+  installation: { label: 'Installation Request Number', prefix: 'INST' },
+  service: { label: 'Service Request Number', prefix: 'SERV' },
+});
+export const FY_FORMATS = Object.freeze(['YY-YY', 'YYYY-YY', 'YYYY-YYYY', 'NONE']);
+
+export const EMAIL = Object.freeze({ MAX_ATTEMPTS: 5, RETRY_DELAYS_MIN: [1, 5, 30, 120], WORKER_INTERVAL_MS: 30_000 });
+
+/** How long a customer can keep using the BlueAab forms after a lookup. */
+export const CUSTOMER_SESSION = '2h';
+
+/** Starting business details: what the website shows today. Editable in Settings. */
+export const DEFAULT_BUSINESS = Object.freeze({
+  businessName: 'Airoaab Technologies',
+  tagline: 'For Your Health & Comfort',
+  email: 'info.airoaab@gmail.com',
+  contactNumber: '9820122088',
+  address: '302/A, Kohinoor Apartment, Station Road, Jogeshwari West, Mumbai, Maharashtra - 400102',
+  whatsapp: '9820122088',
+  mapEmbedUrl:
+    'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3622.0490896465312!2d72.84593387502913!3d19.138916682078623!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3be7b79c3df0ff9b%3A0xed620d40b932e3eb!2sAiroaab%20Technologies!5e1!3m2!1sen!2sin!4v1761399010881!5m2!1sen!2sin',
+});

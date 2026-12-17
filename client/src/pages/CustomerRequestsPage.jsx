@@ -1,0 +1,190 @@
+import { Headset, Wrench } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { z } from 'zod';
+import { CustomerDetails, CustomerLoading } from '../components/blueaab/CustomerDetails.jsx';
+import { IdentifyCustomer } from '../components/blueaab/IdentifyCustomer.jsx';
+import { ProductList } from '../components/blueaab/ProductList.jsx';
+import { LoadError } from '../components/common/LoadError.jsx';
+import { Field } from '../components/forms/Field.jsx';
+import { ErrorBox, ReadOnlyDetails, RequestPage, SectionTitle, SubmitButton } from '../components/forms/RequestPage.jsx';
+import { UploadBox } from '../components/forms/UploadBox.jsx';
+import { useFormOptions } from '../hooks/queries.js';
+import { useCustomer } from '../hooks/useCustomer.js';
+import { useRequestForm } from '../hooks/useRequestForm.js';
+import { api } from '../lib/api.js';
+import { dateInput } from '../utils/date.js';
+import { productRows } from '../utils/details.js';
+import { choice, optional, required } from '../utils/validation.js';
+
+const MAX_DAYS = 180;
+const TYPES = [
+  { key: 'installation', label: 'Installation Request', text: 'Get your product installed', Icon: Wrench },
+  { key: 'service', label: 'Service Request', text: 'Report a problem with your product', Icon: Headset },
+];
+
+const installationSchema = z.object({
+  preferredDate: choice('Preferred date is required')
+    .refine((v) => v >= dateInput(), 'Preferred date cannot be in the past')
+    .refine((v) => v <= dateInput(MAX_DAYS), 'Choose a date within the next 6 months'),
+  availability: choice('Select your availability'),
+  instructions: optional('Installation instructions', 1000),
+  additionalDetails: optional('Additional remarks', 1000),
+});
+const INSTALLATION_EMPTY = { preferredDate: '', availability: '', instructions: '', additionalDetails: '' };
+
+function InstallationForm({ product, onDone }) {
+  const { data: options, isError, refetch } = useFormOptions();
+  const { form, onSubmit, error, sending } = useRequestForm({
+    schema: installationSchema,
+    defaultValues: INSTALLATION_EMPTY,
+    submit: (values) => api.requestInstallation({ ...values, registration: product._id }),
+    onDone,
+  });
+  const { register, formState: { errors } } = form;
+  const field = (name) => ({ registration: register(name), error: errors[name]?.message });
+
+  if (isError && !options) return <LoadError what="The form" onRetry={refetch} />;
+  return (
+    <form onSubmit={onSubmit} noValidate>
+      <SectionTitle>Installation Details</SectionTitle>
+      <Field label="Preferred Date" required type="date" min={dateInput()} max={dateInput(MAX_DAYS)} {...field('preferredDate')} />
+      <Field label="Your Availability" required as="select" options={options?.availabilitySlots} {...field('availability')} />
+      <Field label="Installation Instructions" as="textarea" rows={3} hint="For example the floor, room, wall, water point or power point." {...field('instructions')} />
+      <Field label="Additional Remarks" as="textarea" rows={2} {...field('additionalDetails')} />
+      <ErrorBox>{error}</ErrorBox>
+      <SubmitButton sending={sending}>Submit Installation Request</SubmitButton>
+    </form>
+  );
+}
+
+const serviceSchema = z.object({
+  issueCategory: choice('Select the issue category'),
+  description: required('Problem description', 2000, 10),
+  additionalDetails: optional('Additional remarks', 1000),
+  photos: z.array(z.any()),
+});
+const SERVICE_EMPTY = { issueCategory: '', description: '', additionalDetails: '', photos: [] };
+
+function ServiceForm({ product, onDone }) {
+  const { data: options, isError, refetch } = useFormOptions();
+  const { form, onSubmit, error, progress, sending } = useRequestForm({
+    schema: serviceSchema,
+    defaultValues: SERVICE_EMPTY,
+    submit: ({ photos, ...values }, onProgress) => api.requestService({ ...values, registration: product._id }, photos, photos.length ? onProgress : undefined),
+    onDone,
+  });
+  const { register, setValue, watch, formState: { errors } } = form;
+  const field = (name) => ({ registration: register(name), error: errors[name]?.message });
+
+  if (isError && !options) return <LoadError what="The form" onRetry={refetch} />;
+  return (
+    <form onSubmit={onSubmit} noValidate>
+      <SectionTitle>Service Details</SectionTitle>
+      <Field label="Issue Category" required as="select" options={options?.issueCategories} {...field('issueCategory')} />
+      <Field label="Problem Description" required as="textarea" rows={4} {...field('description')} />
+      <UploadBox
+        label="Photographs"
+        title="Upload Photographs"
+        formats="JPG, PNG or WEBP"
+        accept="image/jpeg,image/png,image/webp"
+        maxFiles={5}
+        value={watch('photos')}
+        onChange={(files) => setValue('photos', files)}
+        error={errors.photos?.message}
+        disabled={sending}
+      />
+      <Field label="Additional Remarks" as="textarea" rows={2} {...field('additionalDetails')} />
+      <ErrorBox>{error}</ErrorBox>
+      <SubmitButton sending={sending} progress={progress}>Submit Service Request</SubmitButton>
+    </form>
+  );
+}
+
+const NotRegistered = ({ customerId }) => (
+  <p className="small text-muted text-center mt-4 mb-0">
+    Product is not registered yet? <Link to="/blueaab/product-registration" state={{ customerId, addProduct: true }}>Register your product first</Link>
+  </p>
+);
+
+function RequestForm({ customer, type, onType, onDone }) {
+  const [selected, setSelected] = useState('');
+  const { customerId, products } = customer;
+  const blocked = (p) => {
+    if (p.status === 'rejected') return 'This registration was not approved, so requests are not possible.';
+    if (type === 'installation' && p.openInstallation) return `Installation request ${p.openInstallation} is already open for this product.`;
+    return '';
+  };
+  const product = products.find((p) => p._id === selected && !blocked(p));
+  const Form = type === 'service' ? ServiceForm : InstallationForm;
+
+  return (
+    <>
+      <CustomerDetails customer={customer} />
+      <SectionTitle>What Do You Need?</SectionTitle>
+      <div className="request-types" role="radiogroup" aria-label="Type of request">
+        {TYPES.map(({ key, label, text, Icon }) => (
+          <label key={key} className={`product-option is-choice${type === key ? ' is-selected' : ''}`}>
+            <input type="radio" className="visually-hidden" name="type" checked={type === key} onChange={() => onType(key)} />
+            <Icon size={30} className="text-primary flex-shrink-0" aria-hidden="true" />
+            <span className="product-option__text">
+              <strong>{label}</strong>
+              <span>{text}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {type && (
+        <>
+          <SectionTitle>Select Your Product</SectionTitle>
+          {products.length ? (
+            <ProductList products={products} selected={product?._id} onSelect={setSelected} blocked={blocked} />
+          ) : (
+            <p className="text-muted">No product is registered with this Customer ID yet.</p>
+          )}
+          <NotRegistered customerId={customerId} />
+        </>
+      )}
+      {type && product && (
+        <>
+          <SectionTitle>Product Details</SectionTitle>
+          <ReadOnlyDetails rows={productRows(product)} />
+          <Form key={`${type}${product._id}`} product={product} onDone={(result) => onDone(type, result)} />
+        </>
+      )}
+    </>
+  );
+}
+
+export default function CustomerRequestsPage() {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const { customer, loading, refresh } = useCustomer();
+  const type = TYPES.find((t) => t.key === params.get('type'))?.key ?? '';
+
+  const done = (kind, result) => {
+    refresh();
+    navigate('/blueaab/request-success', { state: { kind, result } });
+  };
+
+  return (
+    <RequestPage name="customer-requests" title="Installation / Service Requests" subtitle="For BlueAab products registered with us" step={customer ? 'form' : loading ? 'loading' : 'lookup'}>
+      {customer ? (
+        <RequestForm customer={customer} type={type} onType={(key) => setParams({ type: key }, { replace: true, preventScrollReset: true })} onDone={done} />
+      ) : loading ? (
+        <CustomerLoading />
+      ) : (
+        <IdentifyCustomer by="customerId" help="You received it by email when you registered your first BlueAab product.">
+          {(customerId) => (
+            <>
+              <NotRegistered customerId={customerId} />
+              <p className="small text-muted text-center mt-2 mb-0">
+                Do not have your Customer ID? <Link to="/blueaab/product-registration">Find it with your mobile number</Link>
+              </p>
+            </>
+          )}
+        </IdentifyCustomer>
+      )}
+    </RequestPage>
+  );
+}

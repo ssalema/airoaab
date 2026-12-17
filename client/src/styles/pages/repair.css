@@ -1,0 +1,74 @@
+/* Specific styles for the Repair page - can be moved to style.css if preferred */
+:where(.page-repair) .repair-hero-banner {
+    background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('/img/repair-banner.jpg') no-repeat center center;
+    background-size: cover;
+    color: white;
+    padding: 80px 0;
+    margin-top: 100px; /* To clear fixed header */
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+:where(.page-repair) .service-section {
+    padding: 60px 0;
+}
+:where(.page-repair) .service-section h2.section-title {
+    margin-bottom: 2rem;
+}
+:where(.page-repair) .issue-card {
+    background-color: var(--white);
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    padding: 2rem;
+    height: 100%;
+    text-align: center;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+:where(.page-repair) .issue-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+}
+:where(.page-repair) .issue-card i {
+    font-size: 3rem;
+    color: var(--primary-blue);
+    margin-bottom: 1rem;
+    display: block;
+}
+:where(.page-repair) .issue-card h4 {
+    color: var(--dark-heading);
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+:where(.page-repair) .repair-process-item {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 2rem;
+}
+:where(.page-repair) .repair-process-item .step-icon {
+    font-size: 2.5rem;
+    color: var(--success-green);
+    margin-right: 1.5rem;
+    flex-shrink: 0;
+    line-height: 1;
+}
+:where(.page-repair) .repair-process-item .step-content h4 {
+    font-weight: 700;
+    color: var(--dark-heading);
+    margin-bottom: 0.5rem;
+}
+:where(.page-repair) .repair-benefits-list {
+    list-style: none;
+    padding: 0;
+}
+:where(.page-repair) .repair-benefits-list li {
+    font-size: 1.1rem;
+    margin-bottom: 0.8rem;
+    display: flex;
+    align-items: center;
+    color: #444;
+}
+:where(.page-repair) .repair-benefits-list li i {
+    font-size: 1.5rem;
+    color: var(--primary-blue);
+    margin-right: 0.8rem;
+    flex-shrink: 0;
+}

@@ -1,0 +1,149 @@
+import { z } from 'zod';
+import { CATEGORY_SEED, FY_FORMATS, INBOX, NUMBERING } from '../constants/index.js';
+import {
+  calendarDate, idParam, listQuery, objectId, optionalCalendarDate, optionalEmail, optionalFilter, optionalMobile, optionalObjectId,
+  optionalString, queryDate, queryFlag, requiredString,
+} from './common.js';
+
+const categorySlug = z.enum(CATEGORY_SEED.map((c) => c.slug), { error: 'Unknown product category' });
+const sortOrder = z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.number().int().min(0).max(9999).optional());
+
+export { idParam };
+export const slugParam = z.object({ slug: categorySlug });
+
+/* products */
+export const productListQuery = listQuery(['sortOrder', 'name', 'modelNumber', 'createdAt', 'updatedAt'], {
+  order: 'asc',
+  filters: { category: categorySlug, subCategory: optionalFilter(objectId), active: queryFlag },
+});
+export const productSchema = z.object({
+  subCategory: optionalObjectId,
+  name: requiredString('Product name', 160),
+  modelNumber: optionalString('Model number', 80),
+  description: optionalString('Description', 2000),
+  imageAlt: optionalString('Image description', 200),
+  icon: z.preprocess((v) => v ?? '', z.string().trim().regex(/^(fa-[a-z0-9-]+)?$/, 'Use a Font Awesome name such as fa-wind').max(60)),
+  specifications: z
+    .array(z.object({ label: requiredString('Specification', 80), value: requiredString('Value', 300) }))
+    .max(40, 'Up to 40 specifications')
+    .default([]),
+  isActive: z.boolean().default(true),
+  sortOrder,
+  /** Kept image ids and "new" for each uploaded file, in display order. */
+  imageOrder: z.array(z.string().max(300)).max(12).default([]),
+});
+export const createProductSchema = productSchema.extend({ category: categorySlug });
+export const activeSchema = z.object({ isActive: z.boolean() });
+export const subCategorySchema = z.object({
+  name: requiredString('Category name', 80),
+  description: optionalString('Description', 500),
+  isActive: z.boolean().default(true),
+  sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
+});
+
+/* portfolio and blog */
+const contentFilters = { published: queryFlag, category: optionalFilter(z.string().trim().max(60)) };
+export const portfolioListQuery = listQuery(['sortOrder', 'title', 'createdAt', 'updatedAt'], { order: 'asc', filters: contentFilters });
+export const blogListQuery = listQuery(['createdAt', 'title', 'publishedAt', 'updatedAt'], { filters: contentFilters });
+export const publishedSchema = z.object({ isPublished: z.boolean() });
+
+const names = (max, length) =>
+  z.array(z.string().trim().max(length)).max(max).default([]).transform((list) => [...new Set(list.filter(Boolean))]);
+
+export const portfolioSchema = z.object({
+  title: requiredString('Title', 160),
+  description: requiredString('Description', 500),
+  imageAlt: optionalString('Image description', 200),
+  categories: names(10, 60).refine((v) => v.length, 'Select at least one category'),
+  isPublished: z.boolean().default(false),
+  sortOrder,
+});
+export const blogSchema = z.object({
+  title: requiredString('Title', 200),
+  excerpt: requiredString('Short description', 600),
+  content: z.string().max(100_000, 'Article is too long').default(''),
+  imageAlt: optionalString('Image description', 200),
+  category: requiredString('Category', 60),
+  tags: names(15, 40),
+  isFeatured: z.boolean().default(false),
+  isPublished: z.boolean().default(false),
+  publishedAt: optionalCalendarDate('Publish date'),
+});
+
+/* inbox */
+export const inboxParam = z.object({ type: z.enum(Object.keys(INBOX), { error: 'Unknown inbox section' }) });
+export const inboxRecordParam = inboxParam.extend({ id: objectId });
+export const remarkParam = inboxRecordParam.extend({ remarkId: objectId });
+export const inboxListQuery = listQuery(['createdAt', 'number', 'name', 'status'], {
+  filters: { status: optionalFilter(z.string().max(30)), from: queryDate, to: queryDate },
+});
+export const statusSchema = z.object({
+  status: z.string({ error: 'Select a status' }).min(1, 'Select a status').max(30),
+  note: optionalString('Note', 500),
+  // Left out: keep the date. Empty: clear it.
+  scheduledDate: z.preprocess((v) => (v === '' ? null : v), calendarDate('Scheduled date').nullish()),
+  notify: z.boolean().default(false),
+});
+export const remarkSchema = z.object({ text: requiredString('Remark', 1000) });
+
+/* settings */
+const warrantyMonths = z.coerce.number({ error: 'Enter the number of months' }).int('Enter whole months').min(1, 'Between 1 and 240').max(240, 'Between 1 and 240');
+const optionalMonths = z.preprocess((v) => (v === '' || v === undefined ? null : v), z.union([z.null(), warrantyMonths]));
+export const warrantySchema = z.object({
+  defaultMonths: optionalMonths,
+  products: z.array(z.object({ product: objectId, months: optionalMonths })).max(500),
+});
+const trimmed = (v) => String(v ?? '').trim();
+const isLinkTo = (hosts) => (v) => {
+  if (!v) return true;
+  try {
+    const { protocol, hostname } = new URL(v);
+    return protocol === 'https:' && hosts.some((h) => hostname === h || hostname.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
+};
+const socialLink = (label, ...hosts) =>
+  z.preprocess(trimmed, z.string().max(300).refine(isLinkTo(hosts), `Enter the full ${label} link, starting with https://`));
+
+const settingsFields = {
+  businessName: requiredString('Business name', 120),
+  tagline: optionalString('Tagline', 160),
+  email: optionalEmail,
+  contactNumber: optionalMobile,
+  address: optionalString('Address', 500),
+  mapEmbedUrl: z.preprocess(
+    trimmed,
+    z.string().max(2000).refine((v) => !v || /^https:\/\/(www\.)?google\.[a-z.]+\/maps\/embed\?/.test(v), 'Paste the "Embed a map" link from Google Maps'),
+  ),
+  instagram: socialLink('Instagram', 'instagram.com'),
+  twitter: socialLink('X (Twitter)', 'x.com', 'twitter.com'),
+  whatsapp: optionalMobile,
+  facebook: socialLink('Facebook', 'facebook.com', 'fb.com'),
+  linkedin: socialLink('LinkedIn', 'linkedin.com'),
+};
+/** Each settings card saves only its own fields: what is not sent stays as it is. */
+export const settingsSchema = z.looseObject({}).transform((body, ctx) => {
+  const result = {};
+  for (const [field, schema] of Object.entries(settingsFields)) {
+    if (!(field in body)) continue;
+    const parsed = schema.safeParse(body[field]);
+    if (parsed.success) result[field] = parsed.data;
+    else ctx.addIssue({ code: 'custom', path: [field], message: parsed.error.issues[0].message });
+  }
+  return result;
+});
+
+export const brandingParam = z.object({ field: z.enum(['logo', 'favicon']) });
+export const numberingParam = z.object({ module: z.enum(Object.keys(NUMBERING)) });
+export const numberingSchema = z
+  .object({
+    prefix: z.string({ error: 'Prefix is required' }).trim().toUpperCase().regex(/^[A-Z0-9-]{1,8}$/, 'Use 1 to 8 letters, numbers or hyphens'),
+    digits: z.coerce.number({ error: 'Select the number of digits' }).int().min(3, 'Between 3 and 8').max(8, 'Between 3 and 8'),
+    fyFormat: z.enum(FY_FORMATS, { error: 'Select a financial year format' }),
+    nextSequence: z.coerce.number({ error: 'Enter a number' }).int('Enter a whole number').min(1, 'Must be 1 or more').optional(),
+  })
+  .refine((v) => v.nextSequence === undefined || String(v.nextSequence).length <= v.digits, {
+    path: ['nextSequence'],
+    message: 'Longer than the chosen number of digits',
+  });

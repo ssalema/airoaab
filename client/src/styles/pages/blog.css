@@ -1,0 +1,155 @@
+/* Specific styles for the Blog page - can be moved to style.css if preferred */
+:where(.page-blog) .blog-hero-banner {
+    height: 50vh; /* Give it a definite height */
+    min-height: 350px; /* Minimum height for smaller screens */
+    background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('/img/blog-hero.jpg') no-repeat center center;
+    background-size: cover; /* Ensures the background image covers the entire element */
+    background-position: center; /* Centers the background image */
+    color: white;
+    display: flex; /* Use flexbox for vertical centering of content */
+    align-items: center; /* Vertically centers content */
+    justify-content: center; /* Horizontally centers content */
+    text-align: center; /* Ensures text is centered */
+    position: relative; /* Needed for any absolute positioning inside, if used */
+    overflow: hidden; /* Ensures nothing overflows */
+}
+/* This ensures main content starts below the fixed header */
+main:where(.page-blog) {
+    padding-top: 100px;
+}
+
+:where(.page-blog) .blog-section {
+    padding: 60px 0;
+}
+:where(.page-blog) .blog-section h2.section-title {
+    margin-bottom: 2rem;
+}
+
+:where(.page-blog) .featured-post-card {
+    background-color: var(--white);
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    display: flex; /* Use flex for image and content */
+    flex-direction: column; /* Stack on small screens */
+}
+:where(.page-blog) .featured-post-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+}
+:where(.page-blog) .featured-post-card .post-thumbnail {
+    width: 100%;
+    height: 300px; /* Fixed height for featured image */
+    object-fit: cover;
+}
+:where(.page-blog) .featured-post-card .card-body {
+    padding: 1.5rem;
+}
+:where(.page-blog) .featured-post-card .card-title {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--dark-heading);
+    margin-bottom: 0.8rem;
+}
+:where(.page-blog) .featured-post-card .post-meta {
+    font-size: 0.9rem;
+    color: #6c757d;
+    margin-bottom: 1rem;
+}
+:where(.page-blog) .featured-post-card .post-meta i {
+    margin-right: 0.5rem;
+    color: var(--primary-blue);
+}
+
+:where(.page-blog) .blog-post-card {
+    background-color: var(--white);
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    height: 100%; /* Ensure cards in a row have equal height */
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+:where(.page-blog) .blog-post-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+}
+:where(.page-blog) .blog-post-card .post-thumbnail {
+    width: 100%;
+    height: 220px; /* Fixed height for blog post thumbnails */
+    object-fit: cover;
+}
+:where(.page-blog) .blog-post-card .card-body {
+    padding: 1.2rem;
+    flex-grow: 1; /* Allows body to expand and take available space */
+    display: flex;
+    flex-direction: column;
+}
+:where(.page-blog) .blog-post-card .card-title {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--dark-heading);
+    margin-bottom: 0.5rem;
+}
+:where(.page-blog) .blog-post-card .post-meta {
+    font-size: 0.8rem;
+    color: #6c757d;
+    margin-bottom: 0.8rem;
+}
+:where(.page-blog) .blog-post-card .post-meta i {
+    margin-right: 0.4rem;
+    color: var(--success-green); /* Green for blog post meta */
+}
+:where(.page-blog) .blog-post-card .card-text {
+    font-size: 0.95rem;
+    color: #555;
+    margin-bottom: 1rem;
+    flex-grow: 1; /* Push the link to the bottom */
+}
+
+/* Sidebar styles */
+:where(.page-blog) .sidebar {
+    padding: 2rem;
+    background-color: var(--white);
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+:where(.page-blog) .sidebar h4 {
+    font-weight: 700;
+    color: var(--dark-heading);
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #eee;
+}
+:where(.page-blog) .sidebar ul {
+    list-style: none;
+    padding: 0;
+    margin-bottom: 2rem;
+}
+:where(.page-blog) .sidebar ul li {
+    margin-bottom: 0.8rem;
+}
+:where(.page-blog) .sidebar ul li a {
+    color: #555;
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+:where(.page-blog) .sidebar ul li a:hover {
+    color: var(--primary-blue);
+}
+
+/* Responsive adjustments for blog */
+@media (min-width: 992px) {
+    :where(.page-blog) .featured-post-card {
+        flex-direction: row; /* Side-by-side on larger screens */
+    }
+    :where(.page-blog) .featured-post-card .post-thumbnail {
+        width: 50%; /* Image takes half width */
+        height: auto; /* Allow height to adjust */
+    }
+    :where(.page-blog) .featured-post-card .card-body {
+        width: 50%; /* Content takes half width */
+    }
+}

@@ -1,0 +1,67 @@
+/* Specific styles for the Privacy Policy page */
+:where(.page-privacy-policy) .privacy-hero-banner {
+    height: 40vh; /* Shorter hero for info pages */
+    min-height: 250px;
+    background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('/img/privacy-hero.jpg') no-repeat center center;
+    background-size: cover;
+    background-position: center;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+main:where(.page-privacy-policy) {
+    padding-top: 100px;
+}
+:where(.page-privacy-policy) .privacy-content-section {
+    padding: 60px 0;
+    background-color: var(--light-gray);
+}
+:where(.page-privacy-policy) .privacy-content-section .card {
+    border: none;
+    border-radius: 0.75rem;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+    padding: 2.5rem;
+}
+:where(.page-privacy-policy) .privacy-content-section h2 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--primary-blue);
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--primary-blue);
+    display: inline-block; /* Makes border-bottom only as wide as text */
+}
+:where(.page-privacy-policy) .privacy-content-section h3 {
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: var(--dark-heading);
+    margin-top: 2rem;
+    margin-bottom: 1rem;
+}
+:where(.page-privacy-policy) .privacy-content-section p {
+    line-height: 1.8;
+    margin-bottom: 1rem;
+    color: #555;
+}
+:where(.page-privacy-policy) .privacy-content-section ul {
+    list-style-type: disc;
+    padding-left: 20px;
+    margin-bottom: 1rem;
+    color: #555;
+}
+:where(.page-privacy-policy) .privacy-content-section ul li {
+    margin-bottom: 0.5rem;
+}
+:where(.page-privacy-policy) .privacy-content-section ol {
+    list-style-type: decimal;
+    padding-left: 20px;
+    margin-bottom: 1rem;
+    color: #555;
+}
+:where(.page-privacy-policy) .privacy-content-section ol li {
+    margin-bottom: 0.5rem;
+}

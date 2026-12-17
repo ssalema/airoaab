@@ -1,0 +1,95 @@
+import { useEffect } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Alert, Box, Button, Card, CircularProgress, MenuItem, TextField, Typography } from '@mui/material';
+import { Save } from 'lucide-react';
+import { settingsApi } from '../../api/services';
+import { useApiMutation } from '../../hooks/useApiMutation';
+import { cardPadding, radius } from '../../theme/theme';
+import { applyServerErrors } from '../../utils/errors';
+import { SectionHeader } from '../../components/common/SectionHeader';
+
+/** How the financial year starting in `year` is written. Same as the server (services/numbering.service.js). */
+const YEAR_FORMATS = {
+  'YY-YY': (year) => `${String(year).slice(2)}-${String(year + 1).slice(2)}`,
+  'YYYY-YY': (year) => `${year}-${String(year + 1).slice(2)}`,
+  'YYYY-YYYY': (year) => `${year}-${year + 1}`,
+  NONE: () => '',
+};
+const DIGITS = [3, 4, 5, 6, 7, 8];
+
+const schema = z
+  .object({
+    prefix: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{1,8}$/, 'Use 1 to 8 letters, numbers or hyphens'),
+    fyFormat: z.enum(Object.keys(YEAR_FORMATS)),
+    digits: z.number(),
+    nextSequence: z.string().trim().regex(/^[1-9]\d*$/, 'Enter a whole number, 1 or more'),
+  })
+  .refine((v) => v.nextSequence.length <= v.digits, { path: ['nextSequence'], message: 'Longer than the chosen number of digits' });
+
+const toForm = (n) => ({ prefix: n.prefix, fyFormat: n.fyFormat, digits: n.digits, nextSequence: String(n.nextSequence) });
+
+function ModuleCard({ item }) {
+  const { register, control, handleSubmit, reset, setError, formState: { errors, isDirty, dirtyFields } } = useForm({ resolver: zodResolver(schema), defaultValues: toForm(item) });
+  const key = JSON.stringify(toForm(item));
+  useEffect(() => reset(JSON.parse(key)), [key, reset]);
+
+  const typed = useWatch({ control });
+  const preview = [typed.prefix?.trim().toUpperCase(), YEAR_FORMATS[typed.fyFormat]?.(item.financialYear), String(typed.nextSequence ?? '').padStart(typed.digits, '0')]
+    .filter(Boolean)
+    .join('/');
+
+  const save = useApiMutation(({ nextSequence, ...body }) =>
+    // Sent only when changed: new requests may have moved it on since this page opened.
+    settingsApi.updateNumbering(item.module, dirtyFields.nextSequence ? { ...body, nextSequence: Number(nextSequence) } : body));
+  const submit = handleSubmit((values) => save.mutateAsync(values).catch((error) => applyServerErrors(error, setError)));
+
+  const select = (name, label, options) => (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <TextField {...field} select label={label} error={Boolean(errors[name])} helperText={errors[name]?.message}>
+          {options.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
+        </TextField>
+      )}
+    />
+  );
+
+  return (
+    <Card sx={{ p: cardPadding }}>
+      <SectionHeader title={item.label} sx={{ mb: 2 }} />
+      <Box component="form" noValidate onSubmit={submit} sx={{ display: 'grid', gap: 2 }}>
+        <Box sx={{ p: 1.5, borderRadius: radius.md, bgcolor: 'surface.muted', textAlign: 'center' }}>
+          <Typography variant="caption" color="text.secondary">Next number</Typography>
+          <Typography sx={{ fontWeight: 700, fontSize: '1.125rem', overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>{preview}</Typography>
+        </Box>
+        <TextField label="Prefix" error={Boolean(errors.prefix)} helperText={errors.prefix?.message} {...register('prefix')} slotProps={{ htmlInput: { maxLength: 8, style: { textTransform: 'uppercase' } } }} />
+        {select('fyFormat', 'Financial year', Object.entries(YEAR_FORMATS).map(([value, show]) => ({ value, label: show(item.financialYear) || 'Not shown' })))}
+        {select('digits', 'Digits', DIGITS.map((n) => ({ value: n, label: `${n} (${'1'.padStart(n, '0')})` })))}
+        <TextField
+          label="Next running number"
+          error={Boolean(errors.nextSequence)}
+          helperText={errors.nextSequence?.message ?? 'Can only be raised: used numbers are never given out again.'}
+          {...register('nextSequence')}
+          slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+        />
+        <Button type="submit" variant="contained" disabled={!isDirty || save.isPending} startIcon={save.isPending ? <CircularProgress size={16} color="inherit" /> : <Save size={18} />}>Save</Button>
+      </Box>
+    </Card>
+  );
+}
+
+export function NumberingSettings({ data }) {
+  return (
+    <Box sx={{ display: 'grid', gap: 2 }}>
+      <Alert severity="info" variant="outlined">
+        Changes apply to new customers and requests; existing numbers stay as they are. While the financial year is shown, counting starts again at 1 every 1 April.
+      </Alert>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'repeat(3, minmax(0,1fr))' }, alignItems: 'start' }}>
+        {data.map((item) => <ModuleCard key={item.module} item={item} />)}
+      </Box>
+    </Box>
+  );
+}

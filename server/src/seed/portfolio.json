@@ -1,0 +1,101 @@
+[
+  {
+    "title": "Commercial AC Project",
+    "description": "Installation of VRF system for a large office complex.",
+    "image": "portfolio-commercial-ac.jpg",
+    "imageAlt": "Commercial AC Installation",
+    "categories": [
+      "AC Installation",
+      "Refrigeration"
+    ],
+    "sortOrder": 1
+  },
+  {
+    "title": "Restaurant Cold Room",
+    "description": "Custom walk-in chiller for a high-volume restaurant.",
+    "image": "portfolio-cold-room-restaurant.jpg",
+    "imageAlt": "Restaurant Cold Room",
+    "categories": [
+      "Cold Rooms",
+      "Refrigeration"
+    ],
+    "sortOrder": 2
+  },
+  {
+    "title": "Ducted AC for Residence",
+    "description": "Seamless ducted air conditioning integrated into a modern home.",
+    "image": "portfolio-ducted-ac.jpg",
+    "imageAlt": "Ducted AC Installation",
+    "categories": [
+      "AC Installation",
+      "Ducted AC",
+      "Residential AC"
+    ],
+    "sortOrder": 3
+  },
+  {
+    "title": "Residential AC Upgrade",
+    "description": "Multi-split AC installation for a modern home.",
+    "image": "portfolio-residential-ac.jpg",
+    "imageAlt": "Residential Split AC",
+    "categories": [
+      "AC Installation",
+      "Residential AC"
+    ],
+    "sortOrder": 4
+  },
+  {
+    "title": "Supermarket Freezer Section",
+    "description": "Installation of multiple commercial deep freezers.",
+    "image": "portfolio-supermarket-freezers.jpg",
+    "imageAlt": "Supermarket Deep Freezers",
+    "categories": [
+      "Deep Freezers",
+      "Refrigeration"
+    ],
+    "sortOrder": 5
+  },
+  {
+    "title": "Pharmaceutical Cold Storage",
+    "description": "Temperature-controlled cold room for medical supplies.",
+    "image": "portfolio-pharma-cold-storage.jpg",
+    "imageAlt": "Pharmaceutical Cold Storage",
+    "categories": [
+      "Cold Rooms",
+      "Refrigeration"
+    ],
+    "sortOrder": 6
+  },
+  {
+    "title": "Hotel Ice Production",
+    "description": "High-capacity ice machine installation for hotel services.",
+    "image": "portfolio-hotel-ice-machines.jpg",
+    "imageAlt": "Hotel Ice Machines",
+    "categories": [
+      "Refrigeration"
+    ],
+    "sortOrder": 7
+  },
+  {
+    "title": "Office Water Cooler Setup",
+    "description": "Installation of multiple commercial water coolers for an office building.",
+    "image": "portfolio-water-cooler-office.jpg",
+    "imageAlt": "Office Water Cooler Installation",
+    "categories": [
+      "Water Coolers",
+      "Refrigeration"
+    ],
+    "sortOrder": 8
+  },
+  {
+    "title": "Home Water Purification",
+    "description": "Installation of advanced RO system for pure drinking water.",
+    "image": "portfolio-water-purifier.jpg",
+    "imageAlt": "Residential Water Purifier Installation",
+    "categories": [
+      "Water Purifier",
+      "Residential AC"
+    ],
+    "sortOrder": 9
+  }
+]

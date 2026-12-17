@@ -1,0 +1,132 @@
+import { useState } from 'react';
+import { NavLink, useLocation } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { Box, Collapse, List, ListItemButton, ListItemIcon, ListItemText, Typography } from '@mui/material';
+import {
+  AirVent, BriefcaseBusiness, ChevronDown, Droplets, Filter, Inbox, LayoutDashboard, Newspaper, Settings, Snowflake, Sparkles, Refrigerator,
+} from 'lucide-react';
+import { brand, onBrand, radius } from '../../theme/theme';
+import { CATEGORIES, ROUTES } from '../../config/constants';
+import { inboxApi } from '../../api/services';
+import { queryKeys } from '../../api/queryKeys';
+import { useSiteSettings } from '../../hooks/useSiteSettings';
+import { BrandLogo } from '../common/BrandLogo';
+
+export const SIDEBAR_WIDTH = 264;
+
+const product = (slug, icon) => ({ label: CATEGORIES[slug].name, to: ROUTES.products(slug), icon });
+
+const NAV = [
+  { label: 'Dashboard', to: ROUTES.DASHBOARD, icon: LayoutDashboard },
+  { label: 'AC', icon: AirVent, items: [product('split-ac'), product('commercial-ac')] },
+  product('water-coolers', Droplets),
+  product('deep-freezers', Refrigerator),
+  product('ice-machines', Snowflake),
+  product('purifier', Filter),
+  product('blueaab', Sparkles),
+  { label: 'Portfolio', to: ROUTES.PORTFOLIO, icon: BriefcaseBusiness },
+  { label: 'Blog', to: ROUTES.BLOG, icon: Newspaper },
+  { label: 'Inbox', to: ROUTES.INBOX, icon: Inbox, badge: true },
+  { label: 'Settings', to: ROUTES.SETTINGS, icon: Settings },
+];
+
+const rowStyle = (active) => ({
+  mb: 0.25,
+  py: 0.9,
+  px: 1.5,
+  color: active ? onBrand.text : onBrand.textMuted,
+  bgcolor: active ? onBrand.selected : 'transparent',
+  position: 'relative',
+  '&:hover': { bgcolor: active ? onBrand.selectedHover : onBrand.hover, color: onBrand.text },
+  '&::before': active
+    ? { content: '""', position: 'absolute', left: -12, top: 8, bottom: 8, width: 4, borderRadius: radius.pill, bgcolor: brand.accentLight }
+    : undefined,
+});
+
+function RowContent({ item, active, children }) {
+  const Icon = item.icon;
+  return (
+    <>
+      <ListItemIcon sx={{ minWidth: 36, color: active ? brand.accentLight : 'inherit' }}>
+        {Icon ? <Icon size={19} strokeWidth={active ? 2.2 : 1.9} /> : <Box sx={{ width: 5, height: 5, ml: 0.9, borderRadius: radius.round, bgcolor: 'currentColor' }} />}
+      </ListItemIcon>
+      <ListItemText primary={item.label} slotProps={{ primary: { variant: 'body2', fontWeight: active ? 600 : 500 } }} />
+      {children}
+    </>
+  );
+}
+
+function NavItem({ item, active, count, onNavigate }) {
+  return (
+    <ListItemButton component={NavLink} to={item.to} onClick={onNavigate} aria-current={active ? 'page' : undefined} sx={rowStyle(active)}>
+      <RowContent item={item} active={active}>
+        {count > 0 && (
+          <Box
+            component="span"
+            aria-label={`${count} pending`}
+            sx={{ minWidth: 22, px: 0.75, borderRadius: radius.pill, bgcolor: brand.accentLight, color: brand.dark, typography: 'caption', fontWeight: 700, textAlign: 'center' }}
+          >
+            {count > 99 ? '99+' : count}
+          </Box>
+        )}
+      </RowContent>
+    </ListItemButton>
+  );
+}
+
+function NavGroup({ item, isActive, onNavigate }) {
+  const hasActive = item.items.some((i) => isActive(i.to));
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <ListItemButton onClick={() => setOpen((o) => !o)} aria-expanded={open} sx={rowStyle(hasActive && !open)}>
+        <RowContent item={item} active={hasActive && !open}>
+          <Box component={ChevronDown} size={16} sx={{ transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform .15s' }} />
+        </RowContent>
+      </ListItemButton>
+      <Collapse in={open}>
+        <List disablePadding sx={{ pl: 1.5 }}>
+          {item.items.map((i) => <NavItem key={i.to} item={i} active={isActive(i.to)} onNavigate={onNavigate} />)}
+        </List>
+      </Collapse>
+    </>
+  );
+}
+
+export function Sidebar({ onNavigate }) {
+  const { pathname } = useLocation();
+  const { siteName } = useSiteSettings();
+  const { data: counts } = useQuery({
+    queryKey: queryKeys.inboxCounts,
+    queryFn: () => inboxApi.counts().then((r) => r.data),
+    // New submissions show up without a reload.
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  });
+  const pending = Object.values(counts ?? {}).reduce((a, b) => a + b, 0);
+  const isActive = (to) => pathname === to || pathname.startsWith(`${to}/`);
+
+  return (
+    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', bgcolor: brand.dark, color: onBrand.text }}>
+      <Box sx={{ px: 2.5, pt: 2.5, pb: 1.5 }}>
+        <Box sx={{ bgcolor: 'common.white', borderRadius: radius.lg, p: 0.75, display: 'flex', alignItems: 'center', justifyContent: 'center', height: 64 }}>
+          <BrandLogo height={50} />
+        </Box>
+      </Box>
+      <Box sx={{ flexGrow: 1, overflowY: 'auto', px: 1.5, py: 1 }}>
+        <List disablePadding>
+          {NAV.map((item) =>
+            item.items ? (
+              <NavGroup key={item.label} item={item} isActive={isActive} onNavigate={onNavigate} />
+            ) : (
+              <NavItem key={item.label} item={item} active={isActive(item.to)} count={item.badge ? pending : 0} onNavigate={onNavigate} />
+            ),
+          )}
+        </List>
+      </Box>
+      <Box sx={{ px: 3, py: 2, borderTop: 1, borderColor: onBrand.divider }}>
+        <Typography variant="caption" sx={{ color: onBrand.textSubtle, display: 'block', lineHeight: 1.4 }}>{siteName}</Typography>
+      </Box>
+    </Box>
+  );
+}

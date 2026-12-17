@@ -1,0 +1,97 @@
+import { useQuery } from '@tanstack/react-query';
+import { Box, Card, Chip, Typography } from '@mui/material';
+import { ClipboardCheck, Clock, MessageSquareText, Settings2, UserPen, Wrench } from 'lucide-react';
+import { dashboardApi } from '../../api/services';
+import { queryKeys } from '../../api/queryKeys';
+import { INBOX, ROUTES } from '../../config/constants';
+import { appWall } from '../../utils/appTime';
+import { getErrorMessage } from '../../utils/errors';
+import { formatDateTime, formatNumber, formatRelativeTime } from '../../utils/format';
+import { BarChart, ChartCard, ChartLegend } from '../../components/charts/Charts';
+import { ListCard } from '../../components/common/ListCard';
+import { PageHeader } from '../../components/common/PageHeader';
+import { StatCard, StatGrid } from '../../components/common/StatCard';
+import { ErrorState } from '../../components/common/TableStates';
+
+const ICONS = { registrations: ClipboardCheck, installations: Settings2, services: Wrench, enquiries: MessageSquareText, updates: UserPen };
+const TYPES = Object.keys(INBOX);
+const SERIES = TYPES.map((key) => ({ key, label: INBOX[key].tab, color: `chart.${key}` }));
+const CHART_HEIGHT = 260;
+
+/** Page of the item an activity is about, when it still exists and has one. */
+function activityLink({ entity, entityId, action }) {
+  if (!entityId || action.endsWith('.delete')) return undefined;
+  if (INBOX[entity]) return ROUTES.inboxRecord(entity, entityId);
+  if (entity === 'portfolio') return ROUTES.project(entityId);
+  if (entity === 'blog') return ROUTES.post(entityId);
+  return undefined;
+}
+
+export default function DashboardPage() {
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: queryKeys.dashboard,
+    queryFn: () => dashboardApi.get().then((r) => r.data),
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  });
+
+  if (isError && !data) {
+    return (
+      <>
+        <PageHeader title="Dashboard" />
+        <Card><ErrorState message={getErrorMessage(error)} onRetry={refetch} /></Card>
+      </>
+    );
+  }
+
+  const points = (data?.monthly ?? []).map(({ month, ...counts }) => ({ label: appWall(`${month}-01`).format('MMM YY'), ...counts }));
+  const activities = (data?.activities ?? []).map((a) => ({
+    key: a._id,
+    to: activityLink(a),
+    primary: [a.label, a.summary].filter(Boolean).join(' · '),
+    secondary: `${formatDateTime(a.createdAt)} · ${a.byName || 'Website'}`,
+    end: <Typography variant="caption" color="text.secondary">{formatRelativeTime(a.createdAt)}</Typography>,
+  }));
+
+  return (
+    <>
+      <PageHeader title="Dashboard" subtitle="Submissions from the website and what still needs attention." />
+
+      <StatGrid columns={6}>
+        {TYPES.map((type) => (
+          <StatCard key={type} label={INBOX[type].short} value={formatNumber(data?.totals[type])} icon={ICONS[type]} loading={isLoading} helper="Total received" />
+        ))}
+        <StatCard label="Pending" value={formatNumber(data?.pending.total)} icon={Clock} tone="warning" loading={isLoading} helper="Not finished yet" />
+      </StatGrid>
+
+      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'minmax(0,1.7fr) minmax(0,1fr)' }, mb: 2 }}>
+        <ChartCard
+          title="Submissions by month"
+          subtitle="Last 6 months"
+          loading={isLoading}
+          height={CHART_HEIGHT}
+          rows={points}
+          columns={[{ key: 'label', label: 'Month' }, ...SERIES.map((s) => ({ key: s.key, label: s.label, format: formatNumber }))]}
+          chart={
+            <>
+              <BarChart title="Submissions by month" points={points} series={SERIES} height={CHART_HEIGHT} />
+              <ChartLegend series={SERIES} />
+            </>
+          }
+        />
+        <ListCard
+          title="Pending by type"
+          subtitle="Open requests waiting for action"
+          loading={isLoading}
+          skeletonRows={5}
+          rows={TYPES.map((type) => {
+            const count = data?.pending[type] ?? 0;
+            return { key: type, to: ROUTES.inbox(type), primary: INBOX[type].tab, end: <Chip size="small" label={formatNumber(count)} color={count ? 'warning' : 'default'} /> };
+          })}
+        />
+      </Box>
+
+      <ListCard title="Recent activity" subtitle="The last 10 submissions and changes" loading={isLoading} rows={activities} empty="Nothing has happened yet" viewAll={{ to: ROUTES.INBOX, label: 'Open inbox' }} />
+    </>
+  );
+}
