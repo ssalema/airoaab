@@ -14,16 +14,50 @@ export const MAX_PRODUCT_IMAGES = 6;
 
 /* ---------- categories ---------- */
 
-/** Creates missing main categories when the server starts. */
+/**
+ * Creates missing main categories when the server starts.
+ * Categories saved before search engine details existed get the first ones, once.
+ */
 export const ensureMainCategories = () =>
   ProductCategory.bulkWrite(
-    PRODUCT_CATEGORIES.map(({ slug, ...rest }) => ({ updateOne: { filter: { slug }, update: { $setOnInsert: rest }, upsert: true } })),
+    PRODUCT_CATEGORIES.flatMap(({ slug, seoTitle = '', seoDescription = '', ...rest }) => [
+      { updateOne: { filter: { slug }, update: { $setOnInsert: { ...rest, seoTitle, seoDescription } }, upsert: true } },
+      { updateOne: { filter: { slug, parent: null, seoTitle: { $exists: false } }, update: { $set: { seoTitle, seoDescription } } } },
+    ]),
   );
+
+/** Only BlueAab products have their own page. */
+export const PAGE_CATEGORY = 'blueaab';
+
+/** Gives BlueAab products saved before product pages existed their page address. Runs when the server starts. */
+export async function ensureProductSlugs() {
+  const category = await ProductCategory.findOne({ slug: PAGE_CATEGORY, parent: null }).select('_id').lean();
+  if (!category) return;
+  const missing = await Product.find({ category: category._id, slug: { $exists: false } }).sort({ createdAt: 1, _id: 1 }).select('name').lean();
+  for (const { _id, name } of missing) {
+    await Product.updateOne({ _id, slug: { $exists: false } }, { $set: { slug: await uniqueSlug(Product, name, _id) } });
+  }
+}
 
 export async function getMainCategory(slug) {
   const category = await ProductCategory.findOne({ slug, parent: null }).lean();
   if (!category) throw ApiError.notFound('Product category not found');
   return category;
+}
+
+const seoOf = ({ name, slug, seoTitle, seoDescription, updatedAt }) => ({ name, slug, seoTitle: seoTitle ?? '', seoDescription: seoDescription ?? '', updatedAt });
+
+/** Search engine details of a main category's page. */
+export const getCategorySeo = async (slug) => seoOf(await getMainCategory(slug));
+
+export async function updateCategorySeo(slug, { updatedAt, ...input }, actor) {
+  const category = await ProductCategory.findOne({ slug, parent: null });
+  if (!category) throw ApiError.notFound('Product category not found');
+  assertUnchanged(category, updatedAt, 'page');
+  category.set(input);
+  await category.save();
+  logActivity({ action: 'category.seo', entity: 'products', entityId: category._id, label: category.name, summary: 'Search engine details updated', actor });
+  return seoOf(category);
 }
 
 export async function listSubCategories(slug) {
@@ -125,8 +159,6 @@ function arrangeImages(current, order, uploaded) {
   return [...arranged, ...queue];
 }
 
-const nextSortOrder = async (Model, filter = {}) => ((await Model.findOne(filter).sort({ sortOrder: -1 }).select('sortOrder').lean())?.sortOrder ?? 0) + 1;
-
 const assertImageCount = (count) => {
   if (count > MAX_PRODUCT_IMAGES) {
     const message = `A product can have up to ${MAX_PRODUCT_IMAGES} images`;
@@ -135,9 +167,9 @@ const assertImageCount = (count) => {
 };
 
 /** Adds a product. If sent again, updates the one already added. */
-export async function createProduct({ category: slug, imageOrder, sortOrder, updatedAt: _version, ...input }, files, actor) {
+export async function createProduct({ category: slug, imageOrder, updatedAt: _version, ...input }, files, actor) {
   const findRepeat = () => (input.requestId ? Product.exists({ requestId: input.requestId }) : null);
-  const updateRepeat = ({ _id }) => updateProduct(_id, { ...input, imageOrder, sortOrder }, files, actor);
+  const updateRepeat = ({ _id }) => updateProduct(_id, { ...input, imageOrder }, files, actor);
   const repeat = await findRepeat();
   if (repeat) return updateRepeat(repeat);
   const category = await getMainCategory(slug);
@@ -148,8 +180,8 @@ export async function createProduct({ category: slug, imageOrder, sortOrder, upd
     const details = {
       ...input,
       category: category._id,
-      sortOrder: sortOrder ?? (await nextSortOrder(Product, { category: category._id })),
       images: arrangeImages([], imageOrder, uploaded),
+      ...(slug === PAGE_CATEGORY && { slug: await uniqueSlug(Product, input.name) }),
     };
     const [product] = await inTransaction(async (session) => {
       await assertSubCategory(input.subCategory, category._id, session);
@@ -165,7 +197,7 @@ export async function createProduct({ category: slug, imageOrder, sortOrder, upd
   }
 }
 
-export async function updateProduct(id, { category: _category, imageOrder, sortOrder, updatedAt, ...input }, files, actor) {
+export async function updateProduct(id, { category: _category, imageOrder, updatedAt, ...input }, files, actor) {
   const loadChecked = async (session) => {
     const product = await findProduct(id, session);
     assertUnchanged(product, updatedAt, 'product');
@@ -183,7 +215,7 @@ export async function updateProduct(id, { category: _category, imageOrder, sortO
     saved = await inTransaction(async (session) => {
       const { product, before } = await loadChecked(session);
       const images = arrangeImages(before, imageOrder, uploaded);
-      product.set({ ...input, images, ...(sortOrder !== undefined && { sortOrder }) });
+      product.set({ ...input, images });
       await product.save({ session });
       const stillUsed = new Set(images.map((image) => image.publicId));
       return { product, unused: before.filter((image) => !stillUsed.has(image.publicId)) };
@@ -223,7 +255,7 @@ export async function listRegistrableProducts() {
   if (!category) return [];
   const hidden = await ProductCategory.find({ parent: category._id, isActive: false }).distinct('_id');
   return Product.find({ category: category._id, isActive: true, subCategory: { $nin: hidden } })
-    .sort({ sortOrder: 1, _id: 1 })
+    .sort({ createdAt: -1, _id: -1 })
     .select('name modelNumber')
     .lean();
 }
@@ -235,18 +267,43 @@ export async function publicProducts(slug) {
   const category = await ProductCategory.findOne({ slug, parent: null, isActive: true }).lean();
   if (!category) throw ApiError.notFound('Product category not found');
   const [products, subCategories] = await Promise.all([
-    Product.find({ category: category._id, isActive: true }).sort({ sortOrder: 1, _id: 1 }).lean(),
+    Product.find({ category: category._id, isActive: true }).sort({ createdAt: -1, _id: -1 }).lean(),
     ProductCategory.find({ parent: category._id, isActive: true }).sort({ sortOrder: 1, _id: 1 }).select('name description').lean(),
   ]);
   const visible = new Set(subCategories.map((c) => String(c._id)));
   return {
-    category: { name: category.name, slug: category.slug },
+    category: { name: category.name, slug: category.slug, seo: { title: category.seoTitle ?? '', description: category.seoDescription ?? '' } },
     subCategories,
     products: products
       // Hidden categories hide their products too.
       .filter((p) => !p.subCategory || visible.has(String(p.subCategory)))
-      .map(({ _id, name, modelNumber, description, images, imageAlt, icon, specifications, subCategory }) => ({
-        _id, name, modelNumber, description, images: images.map(publicImage), imageAlt, icon, specifications, subCategory,
+      .map(({ _id, slug: page, name, modelNumber, description, images, icon, specifications, subCategory }) => ({
+        _id, slug: page, name, modelNumber, description, images: images.map(publicImage), icon, specifications, subCategory,
       })),
+  };
+}
+
+/** A BlueAab product's own page. Hidden products and products of hidden categories are not found. */
+export async function publicProduct(slug) {
+  const notFound = ApiError.notFound('Product not found');
+  const category = await ProductCategory.findOne({ slug: PAGE_CATEGORY, parent: null, isActive: true }).select('_id').lean();
+  if (!category) throw notFound;
+  const product = await Product.findOne({ category: category._id, slug, isActive: true }).lean();
+  if (!product) throw notFound;
+  const subCategory = product.subCategory && (await ProductCategory.findOne({ _id: product.subCategory, isActive: true }).select('name').lean());
+  if (product.subCategory && !subCategory) throw notFound;
+  const { _id, name, modelNumber, description, images, icon, specifications, seoTitle, seoDescription, updatedAt } = product;
+  return {
+    _id,
+    slug,
+    name,
+    modelNumber,
+    description,
+    images: images.map(publicImage),
+    icon,
+    specifications,
+    subCategory: subCategory?.name ?? '',
+    seo: { title: seoTitle ?? '', description: seoDescription ?? '' },
+    updatedAt,
   };
 }

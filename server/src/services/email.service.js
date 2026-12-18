@@ -72,7 +72,7 @@ export async function sendCustomerCode(customer, code) {
 }
 
 /** Queues an email to the customer, or to `to`. Never throws. */
-export async function queueEmail(template, record, { entity, to = record.customer?.email, ...context } = {}) {
+export async function queueEmail(template, record, { entity, to = record.customer?.email, replyTo = '', ...context } = {}) {
   if (!to) return null;
   try {
     const business = await BusinessSetting.getSingleton();
@@ -80,6 +80,7 @@ export async function queueEmail(template, record, { entity, to = record.custome
     const problem = !env.mail.enabled ? NOT_CONFIGURED : (await overDailyLimit(template, to)) ? OVER_LIMIT : '';
     const log = await EmailLog.create({
       to,
+      replyTo,
       subject,
       template,
       html,
@@ -113,7 +114,7 @@ async function deliver(log) {
     const info = await getTransport().sendMail({
       from: env.mail.from,
       to: log.to,
-      replyTo: env.mail.replyTo || email || undefined,
+      replyTo: log.replyTo || env.mail.replyTo || email || undefined,
       subject: log.subject,
       html: log.html,
       text: log.text,

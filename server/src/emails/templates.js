@@ -10,7 +10,7 @@ const formatDate = (date) =>
  * Emails sent before the team has checked the form.
  * Anyone can submit a form, so these must not repeat text that could hold a message or a link.
  */
-export const AUTOMATIC = new Set(['customerWelcome', 'productAdded', 'installationConfirmation', 'serviceConfirmation', 'updateReceived']);
+export const AUTOMATIC = new Set(['customerWelcome', 'productAdded', 'installationConfirmation', 'serviceConfirmation', 'updateReceived', 'enquiryAcknowledgement']);
 
 /** Returns the text only if it cannot hold a message or a link. */
 const plainName = (name) => (/^[\p{L}\p{M}'’ -]+(\.( |$)[\p{L}\p{M}'’ -]*)*$/u.test(name) && name.length <= 60 ? name : '');
@@ -157,6 +157,38 @@ export const templates = {
     reference: customerReference(r),
     tables: [requestedTable(r)],
     outro: ['If you did not ask for this, or have any question, please reply to this email or call us.'],
+  }),
+
+  /** To the business. It may repeat the message, since only the team reads it. */
+  enquiryReceived: (r) => ({
+    subject: `New enquiry: ${r.subject.slice(0, 80)}`,
+    heading: 'New Contact Enquiry',
+    greeting: 'Hello,',
+    intro: ['A visitor sent this message from the Contact Us page of the website. Reply to this email to answer them.'],
+    tables: [
+      {
+        title: 'Enquiry Details',
+        rows: [
+          ['Name', r.name],
+          ['Email Address', r.email],
+          ['Contact Number', formatPhone(r.contactNumber)],
+          ['Subject', r.subject],
+          ['Message', r.message],
+          ['Received', formatDate(r.createdAt)],
+        ],
+      },
+    ],
+    outro: ['The enquiry is also saved in the admin panel under Contact enquiries.'],
+  }),
+
+  /** To the visitor. */
+  enquiryAcknowledgement: (r) => ({
+    subject: 'Thanks for contacting us',
+    heading: 'We Received Your Enquiry',
+    greeting: `Dear ${plainName(r.name) || 'Customer'},`,
+    intro: ['Thank you for contacting us. We have received your enquiry and will be in touch shortly.'],
+    tables: [],
+    outro: ['If you did not send this enquiry, you can ignore this email.'],
   }),
 
   statusUpdate: (r, { type, note }) => ({

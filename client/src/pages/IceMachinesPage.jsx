@@ -6,6 +6,10 @@ import { IconList } from '../components/sections/IconList.jsx';
 import { PageHero } from '../components/sections/PageHero.jsx';
 import { PageSection } from '../components/sections/PageSection.jsx';
 import { SplitSection } from '../components/sections/SplitSection.jsx';
+import { findRoute } from '../config/routes.js';
+
+/** Banner text, also the page's search engine fallback. */
+const HERO = findRoute('/ice-machines');
 
 const FEATURES = [
   { icon: 'fa-cubes', title: 'High Production Capacity', text: 'Consistent ice supply to meet demand, from small businesses to large operations.' },
@@ -19,7 +23,7 @@ const FEATURES = [
 export default function IceMachinesPage() {
   return (
     <PageMain name="ice-machines">
-      <PageHero title="High-Performance Ice Machines" text="Efficient & Hygienic Ice Production for Every Need." image="/img/ice-machines-hero.jpg" />
+      <PageHero title={HERO.heading} text={HERO.text} image="/img/ice-machines-hero.jpg" />
       <SplitSection id="ice-machines-intro" title="Fresh Ice, Whenever You Need It" image="/img/ice-machines-intro.jpg" alt="Commercial ice machine producing ice cubes">
         <p>For restaurants, bars, hotels, healthcare facilities, or industrial applications, a consistent supply of quality ice is essential. Airoaab Technologies offers a comprehensive range of commercial and industrial ice machines designed for efficiency, reliability, and hygiene.</p>
         <p>Our ice makers produce various types of ice, from clear, solid cubes to flaked and nugget ice, catering to diverse requirements for drinks, food preservation, medical applications, and more. With robust construction and advanced features, our machines ensure a dependable ice supply while minimising operational costs.</p>

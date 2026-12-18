@@ -42,13 +42,9 @@ export const productApi = {
   update: (id, data, files, onProgress) => sendForm('put', `/admin/products/${id}`, { data, field: 'images', files, onProgress }),
   setActive: (id, isActive) => unwrap(http.patch(`/admin/products/${id}/active`, { isActive })),
   remove: (id) => unwrap(http.delete(`/admin/products/${id}`)),
-};
-
-export const subCategoryApi = {
-  list: (slug) => get(`/admin/categories/${slug}/sub`),
-  create: (slug, body) => unwrap(http.post(`/admin/categories/${slug}/sub`, body)),
-  update: (id, body) => unwrap(http.put(`/admin/sub-categories/${id}`, body)),
-  remove: (id) => unwrap(http.delete(`/admin/sub-categories/${id}`)),
+  /** Search engine details of the category's website page. */
+  getSeo: (category) => get(`/admin/categories/${category}/seo`),
+  updateSeo: (category, body) => unwrap(http.put(`/admin/categories/${category}/seo`, body)),
 };
 
 /** `kind`: portfolio | blog */
@@ -76,12 +72,6 @@ export const inboxApi = {
 export const customerApi = {
   get: (id) => get(`/admin/customers/${id}`),
   remove: (id) => unwrap(http.delete(`/admin/customers/${id}`)),
-};
-
-export const billingApi = {
-  list: (params) => get('/admin/billing', params),
-  import: (body) => unwrap(http.post('/admin/billing', body)),
-  remove: (id) => unwrap(http.delete(`/admin/billing/${id}`)),
 };
 
 export const settingsApi = {

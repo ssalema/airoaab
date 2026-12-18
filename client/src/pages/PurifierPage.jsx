@@ -1,14 +1,22 @@
 import { Link } from 'react-router';
 import { PageMain } from '../components/layout/PageMain.jsx';
-import { ProductGrid } from '../components/products/ProductGrid.jsx';
+import { CardGrid } from '../components/sections/CardGrid.jsx';
 import { CtaSection } from '../components/sections/CtaSection.jsx';
 import { IconList } from '../components/sections/IconList.jsx';
 import { PageHero } from '../components/sections/PageHero.jsx';
 import { PageSection } from '../components/sections/PageSection.jsx';
 import { SplitSection } from '../components/sections/SplitSection.jsx';
 
-/** The "Water Purifiers" card opens the BlueAab page. */
-const toBlueAab = ({ name }) => (/^water purifiers?\b/i.test(name.trim()) ? { to: '/blueaab', label: 'See the BlueAab Range' } : undefined);
+const button = (to, label, aria) => <Link to={to} className="btn btn-outline-primary" aria-label={aria}>{label}</Link>;
+const enquire = (title) => button('/contact', 'Enquire Now', `Enquire about ${title}`);
+
+/** Purifier types. Water purifiers open the BlueAab range. */
+const TYPES = [
+  { icon: 'fa-wind', title: 'Air Purifiers', text: 'Remove airborne allergens, dust, smoke, odors, and harmful particles for cleaner air.' },
+  { icon: 'fa-faucet', title: 'Water Purifiers (RO & UV)', text: 'Deliver safe, great-tasting drinking water by eliminating impurities and microbes.', to: '/blueaab', label: 'See the BlueAab Range' },
+  { icon: 'fa-house-chimney-medical', title: 'Whole-House Filtration', text: 'Comprehensive systems for purified water throughout your entire home.' },
+  { icon: 'fa-industry', title: 'Commercial & Industrial Purifiers', text: 'Heavy-duty systems for large spaces and specialized industrial needs.' },
+].map(({ to, label, ...card }) => ({ ...card, children: to ? button(to, label) : enquire(card.title) }));
 
 const FEATURES = [
   { icon: 'fa-filter', title: 'Multi-Stage Filtration', text: 'Comprehensive removal of impurities, chemicals, bacteria, and viruses.' },
@@ -26,10 +34,10 @@ export default function PurifierPage() {
       <SplitSection id="purifier-intro" title="Breathe Easy, Drink Pure" image="/img/purifier-intro.jpg" alt="Clean drinking water being poured, with an air purifier in the background" reverse>
         <p>In today's world, the quality of the air we breathe and the water we drink directly impacts our health and comfort. Airoaab Technologies provides cutting-edge air and water purification systems designed to eliminate contaminants, allergens, and pollutants, creating healthier indoor environments and ensuring access to safe, clean drinking water.</p>
         <p>Our range of purifiers utilises advanced filtration technologies, including HEPA filters, activated carbon, UV sterilisation, and reverse osmosis, to deliver exceptional purity. Whether for your home, office, or commercial space, we offer tailored solutions that enhance well-being and productivity.</p>
-        <Link to="/contact" className="btn btn-primary mt-3">Explore Purification Solutions</Link>
+        <Link to="#purifier-types" className="btn btn-primary mt-3">Explore Purification Solutions</Link>
       </SplitSection>
       <PageSection id="purifier-types" title="Our Diverse Range of Purifier Systems" tinted>
-        <ProductGrid category="purifier" linkOf={toBlueAab} />
+        <CardGrid items={TYPES} />
       </PageSection>
       <PageSection id="purifier-features" title="Benefits of Airoaab Purification Systems">
         <IconList items={FEATURES} columns />

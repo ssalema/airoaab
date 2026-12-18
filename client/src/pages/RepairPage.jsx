@@ -60,7 +60,6 @@ export default function RepairPage() {
           <div className="col-lg-6">
             <h2 className="section-title">Why Choose Airoaab for Repairs?</h2>
             <IconList items={BENEFITS} />
-            <Link to="/contact" className="btn btn-primary">Get Your System Repaired</Link>
           </div>
         </div>
       </PageSection>

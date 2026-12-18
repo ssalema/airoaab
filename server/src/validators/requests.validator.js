@@ -74,7 +74,7 @@ export const enquirySchema = z.object({
   name: requiredString('Name', 100, 2),
   email: requiredEmail,
   contactNumber,
-  subject: optionalString('Subject', 200),
+  subject: requiredString('Subject', 200),
   message: requiredString('Message', 3000),
   requestId,
 });

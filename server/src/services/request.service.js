@@ -1,5 +1,6 @@
 /** Website submissions: registrations, requests and enquiries. */
 import { NUMBERING } from '../constants/index.js';
+import { BusinessSetting } from '../models/BusinessSetting.js';
 import { ContactEnquiry } from '../models/ContactEnquiry.js';
 import { InstallationRequest } from '../models/InstallationRequest.js';
 import { ProductRegistration } from '../models/ProductRegistration.js';
@@ -207,7 +208,7 @@ export const createService = (input, files, session) =>
 
 /* ---------- Contact Us ---------- */
 
-/** Copy for the admin inbox. The visitor sends the message on WhatsApp. */
+/** Saves the message for the admin inbox and emails it to the business. */
 export async function createEnquiry(input) {
   if (input.requestId && (await ContactEnquiry.exists({ requestId: input.requestId }))) return;
   let record;
@@ -218,4 +219,10 @@ export async function createEnquiry(input) {
     throw err;
   }
   logActivity({ action: 'enquiry.create', entity: 'enquiries', entityId: record._id, label: record.name, summary: `Contact enquiry from ${record.name}` });
+  const saved = record.toObject();
+  const { email: businessEmail } = await BusinessSetting.getSingleton();
+  await Promise.all([
+    queueEmail('enquiryReceived', saved, { entity: 'enquiries', to: businessEmail, replyTo: saved.email }),
+    queueEmail('enquiryAcknowledgement', saved, { entity: 'enquiries', to: saved.email }),
+  ]);
 }

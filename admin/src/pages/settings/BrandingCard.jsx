@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Box, Card, Typography } from '@mui/material';
+import { Box, Card, Tooltip, Typography } from '@mui/material';
+import { Info } from 'lucide-react';
 import { settingsApi } from '../../api/services';
 import { useApiMutation } from '../../hooks/useApiMutation';
-import { useReportDirty } from '../../hooks/useDirtyForms';
+import { useSaveBarForm } from '../../hooks/useSaveBar';
 import { cardPadding } from '../../theme/theme';
 import { fileUrl, imageUrl } from '../../utils/media';
 import { ImagePickerBox } from '../../components/common/ImagePickerBox';
-import { SaveButton } from '../../components/common/SaveButton';
 import { SectionHeader } from '../../components/common/SectionHeader';
 
 const IMAGES = {
-  logo: { title: 'Logo', hint: 'Website header, emails and this panel. A transparent PNG about 600 × 200 px works best.', fallback: '/logo.png', height: 150 },
-  favicon: { title: 'Favicon', hint: 'Small icon in the browser tab. A square PNG, 96 × 96 px or larger.', fallback: '/favicon.png', height: 130 },
+  favicon: { title: 'Favicon', hint: 'Small icon in the browser tab. A square PNG, 96 × 96 px or larger. Up to 2 MB.', fallback: '/favicon.png', height: 130 },
+  logo: { title: 'Logo', hint: 'Website header, emails and this panel. A transparent PNG about 600 × 200 px works best. Up to 2 MB.', fallback: '/logo.png', height: 150 },
 };
 const revoke = (change) => change?.preview && URL.revokeObjectURL(change.preview);
 
@@ -23,7 +23,14 @@ function BrandImage({ field, url, change, progress, disabled, onChange }) {
   const removable = change?.file || (url && change !== 'remove');
   return (
     <div>
-      <Typography variant="subtitle2" sx={{ mb: 0.75 }}>{title}</Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.75 }}>
+        <Typography variant="subtitle2">{title}</Typography>
+        <Tooltip title={hint} placement="top" describeChild>
+          <Box component="span" tabIndex={0} aria-label={`About the ${title.toLowerCase()}`} sx={{ display: 'inline-flex', color: 'text.secondary', cursor: 'help', borderRadius: '50%', '&:focus-visible': { outline: 2, outlineColor: 'primary.main', outlineOffset: 2 } }}>
+            <Info size={16} />
+          </Box>
+        </Tooltip>
+      </Box>
       <ImagePickerBox
         src={custom || fallback}
         label={title.toLowerCase()}
@@ -36,9 +43,8 @@ function BrandImage({ field, url, change, progress, disabled, onChange }) {
         onRemove={removable ? () => onChange(change?.file ? undefined : 'remove') : undefined}
         sx={{ height }}
       />
-      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.75, mb: 0 }}>{hint} Up to 2 MB.</Typography>
       {change && (
-        <Typography variant="caption" color="warning.main" sx={{ display: 'block', fontWeight: 600 }}>
+        <Typography variant="caption" color="warning.main" sx={{ display: 'block', fontWeight: 600, mt: 0.75 }}>
           {change === 'remove' ? `The built-in ${title.toLowerCase()} will be used when you save` : `New ${title.toLowerCase()} will be used when you save`}
         </Typography>
       )}
@@ -46,8 +52,8 @@ function BrandImage({ field, url, change, progress, disabled, onChange }) {
   );
 }
 
-/** Logo and favicon. Changes apply on Save. */
-export function BrandingCard({ data, onDirty }) {
+/** Favicon and logo. Changes apply from the page's save bar. */
+export function BrandingCard({ data, bar }) {
   const [changes, setChanges] = useState({});
   // Current upload: { field, progress }
   const [upload, setUpload] = useState(null);
@@ -75,7 +81,16 @@ export function BrandingCard({ data, onDirty }) {
     },
   );
   const dirty = Object.values(changes).some(Boolean);
-  useReportDirty(onDirty, 'branding', dirty && !save.isPending);
+  useSaveBarForm(bar, 'branding', {
+    dirty,
+    saving: save.isPending,
+    // Errors are already shown by useApiMutation.
+    save: () => save.mutateAsync().catch(() => {}),
+    cancel: () => {
+      Object.values(changes).forEach(revoke);
+      setChanges({});
+    },
+  });
 
   const change = (field, next) => {
     revoke(changes[field]);
@@ -84,15 +99,8 @@ export function BrandingCard({ data, onDirty }) {
 
   return (
     <Card sx={{ p: cardPadding, height: '100%' }}>
-      <SectionHeader title="Branding" subtitle="Logo and browser tab icon." />
-      <Box
-        component="form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          save.mutate();
-        }}
-        sx={{ display: 'grid', gap: 2 }}
-      >
+      <SectionHeader title="Branding" />
+      <Box sx={{ display: 'grid', gap: 2 }}>
         {Object.keys(IMAGES).map((field) => (
           <BrandImage
             key={field}
@@ -104,7 +112,6 @@ export function BrandingCard({ data, onDirty }) {
             onChange={(next) => change(field, next)}
           />
         ))}
-        <SaveButton saving={save.isPending} disabled={!dirty} />
       </Box>
     </Card>
   );

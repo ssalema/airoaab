@@ -97,7 +97,7 @@ export function NewCustomerForm({ onRegistered, onBack, onDone }) {
         hint={
           <>
             <i className="fas fa-info-circle text-primary me-1" aria-hidden="true"></i>
-            Please use the same contact number that was provided during product billing. If the contact number does not match our billing records, your warranty registration request may be rejected.
+            Please use the same contact number that was provided during product billing. If the contact number does not match your purchase invoice, your warranty registration request may be rejected.
           </>
         }
         onChange={(e) => {

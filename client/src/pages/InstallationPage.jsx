@@ -35,7 +35,6 @@ export default function InstallationPage() {
       </PageSection>
       <SplitSection id="why-install-us" title="Benefits of Airoaab Installation" image="/img/installation-benefits.jpg" alt="Happy customers with their new AC" reverse>
         <IconList items={BENEFITS} />
-        <Link to="/contact" className="btn btn-primary">Schedule Your Installation</Link>
       </SplitSection>
       <CtaSection title="Ready for a Flawless Installation?" text="Contact Airoaab Technologies for expert setup of your AC & refrigeration systems." label="Get a Free Quote" />
     </PageMain>

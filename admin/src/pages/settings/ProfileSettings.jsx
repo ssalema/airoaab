@@ -77,7 +77,7 @@ function ProfileCard({ onDirty }) {
           {...register('username')}
           slotProps={{ htmlInput: { autoCapitalize: 'none', spellCheck: false } }}
         />
-        <SaveButton saving={save.isPending} disabled={!dirty} />
+        {(dirty || save.isPending) && <SaveButton saving={save.isPending} />}
       </Box>
     </Card>
   );
@@ -133,7 +133,7 @@ function PasswordCard({ onDirty }) {
           })}
         </Box>
         <PasswordField label="Confirm new password" autoComplete="new-password" registration={register('confirmPassword')} error={errors.confirmPassword} />
-        <SaveButton label="Change password" icon={KeyRound} saving={save.isPending} disabled={!isDirty} />
+        {(isDirty || save.isPending) && <SaveButton label="Change password" icon={KeyRound} saving={save.isPending} />}
       </Box>
     </Card>
   );

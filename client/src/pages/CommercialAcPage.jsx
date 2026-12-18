@@ -6,6 +6,10 @@ import { IconList } from '../components/sections/IconList.jsx';
 import { PageHero } from '../components/sections/PageHero.jsx';
 import { PageSection } from '../components/sections/PageSection.jsx';
 import { SplitSection } from '../components/sections/SplitSection.jsx';
+import { findRoute } from '../config/routes.js';
+
+/** Banner text, also the page's search engine fallback. */
+const HERO = findRoute('/commercial-ac');
 
 const FEATURES = [
   { icon: 'fa-leaf', title: 'Superior Energy Efficiency', text: 'Reduce operational costs with advanced systems designed for optimal energy consumption.' },
@@ -19,7 +23,7 @@ const FEATURES = [
 export default function CommercialAcPage() {
   return (
     <PageMain name="commercial-ac">
-      <PageHero title="Advanced Commercial AC Solutions" text="Efficient and Reliable Climate Control for Businesses of All Sizes." image="/img/commercial-ac-hero.jpg" />
+      <PageHero title={HERO.heading} text={HERO.text} image="/img/commercial-ac-hero.jpg" />
       <SplitSection id="commercial-ac-intro" title="Tailored Cooling for Your Business Needs" image="/img/commercial-ac-intro.jpg" alt="Modern office building with commercial AC units">
         <p>In commercial environments, effective and reliable air conditioning is crucial for employee comfort, productivity, and the protection of sensitive equipment. Airoaab Technologies specialises in designing, installing, and maintaining high-performance commercial AC systems for a diverse range of sectors.</p>
         <p>We understand that every business has unique requirements. Our experts work closely with you to assess your space, identify your specific cooling loads, and recommend the most energy-efficient and cost-effective solutions that guarantee optimal climate control and operational continuity.</p>

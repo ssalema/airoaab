@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { businessSchema, pageSchema, ROUTES, SITE_NAME } from '../src/config/routes.js';
+import { businessSchema, categoryHead, pageSchema, ROUTES, SITE_NAME } from '../src/config/routes.js';
+import { blueAabProductPath } from '../src/config/blueaab.js';
 import { SITE_DEFAULTS } from '../src/config/site.js';
 import { localImage } from '../src/utils/images.js';
 
@@ -97,6 +98,47 @@ async function blogUrls(apiUrl) {
   return found;
 }
 
+/** BlueAab product pages for the sitemap. Skipped when the API is unreachable. */
+async function productUrls(apiUrl) {
+  if (!/^https?:/.test(apiUrl)) return [];
+  try {
+    const res = await fetch(`${apiUrl}/public/products/blueaab`, { signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    const { data } = await res.json();
+    return data.products.filter((p) => p.slug).map((p) => ({ path: blueAabProductPath(p.slug) }));
+  } catch (err) {
+    console.warn(`Sitemap: BlueAab product pages left out (${err.message}). Build again when the API is online to add them.`);
+    return [];
+  }
+}
+
+/**
+ * Title and description of product category pages, set in the admin panel.
+ * When the API is unreachable, a page uses the heading and text of its top banner.
+ */
+async function withCategoryHeads(routes, apiUrl) {
+  const online = /^https?:/.test(apiUrl);
+  const missed = [];
+  const result = await Promise.all(
+    routes.map(async (route) => {
+      if (!route.category) return route;
+      let seo;
+      if (online) {
+        try {
+          const res = await fetch(`${apiUrl}/public/products/${route.category}`, { signal: AbortSignal.timeout(15_000) });
+          if (!res.ok) throw new Error(`status ${res.status}`);
+          seo = (await res.json()).data.category.seo;
+        } catch {
+          missed.push(route.path);
+        }
+      }
+      return { ...route, ...categoryHead(route, seo) };
+    }),
+  );
+  if (missed.length) console.warn(`SEO: ${missed.join(', ')} use their heading (API unreachable). Build again when the API is online.`);
+  return result;
+}
+
 /** Builds one HTML file per page with its own head tags, for search engines and link previews. */
 export function seoPlugin({ siteUrl, apiUrl, browserApi = '' }) {
   let outDir;
@@ -116,13 +158,13 @@ export function seoPlugin({ siteUrl, apiUrl, browserApi = '' }) {
       const template = path.join(outDir, 'index.html');
       if (!bundle || !fs.existsSync(template)) return;
       const html = fs.readFileSync(template, 'utf8');
-      for (const route of ROUTES) {
+      for (const route of await withCategoryHeads(ROUTES, apiUrl)) {
         const file = route.path === '/' ? 'index.html' : `${route.path.slice(1)}.html`;
         fs.mkdirSync(path.dirname(path.join(outDir, file)), { recursive: true });
         const page = html.replace('<!--seo-->', () => headTags(route, siteUrl)).replace('  </head>', (end) => `    ${preloadTags(route, bundle, root, browserApi)}\n${end}`);
         fs.writeFileSync(path.join(outDir, file), stylesAfterLoadingScreen(page));
       }
-      const urls = [...ROUTES, ...(await blogUrls(apiUrl))].map(
+      const urls = [...ROUTES, ...(await productUrls(apiUrl)), ...(await blogUrls(apiUrl))].map(
         ({ path: p, date }) => `  <url><loc>${siteUrl}${p}</loc>${date ? `<lastmod>${date}</lastmod>` : ''}</url>`,
       );
       fs.writeFileSync(

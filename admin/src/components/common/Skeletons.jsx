@@ -128,7 +128,7 @@ function TabsSkeleton({ count }) {
 }
 
 /** `fields` are the heights of the form fields. */
-function FormCardSkeleton({ fields, button = false }) {
+export function FormCardSkeleton({ fields, button = false }) {
   return (
     <Card sx={{ p: cardPadding }}>
       <Skeleton width={160} height={28} sx={{ mb: 2 }} />
@@ -237,6 +237,28 @@ export function DetailPageSkeleton() {
   );
 }
 
+/** Product, project or article page. */
+export function ViewPageSkeleton() {
+  return (
+    <Status>
+      <PageHeaderSkeleton breadcrumbs actions={2} />
+      <Box sx={twoColumns}>
+        <Box sx={stack}>
+          <FactsCardSkeleton count={3} />
+          <RowsCardSkeleton rows={3} />
+        </Box>
+        <Box sx={stack}>
+          <Card sx={{ p: cardPadding }}>
+            <Skeleton width={120} height={28} sx={{ mb: 2 }} />
+            <Skeleton variant="rounded" sx={{ height: 'auto', aspectRatio: '16 / 10', borderRadius: radius.md }} />
+          </Card>
+          <FactsCardSkeleton count={2} />
+        </Box>
+      </Box>
+    </Status>
+  );
+}
+
 export function CustomerPageSkeleton() {
   return (
     <Status>
@@ -274,6 +296,15 @@ export function SettingsPageSkeleton() {
     <Status>
       <PageHeaderSkeleton actions={0} />
       <TabsSkeleton count={4} />
+      <SettingsFormSkeleton />
+    </Status>
+  );
+}
+
+export function ProfilePageSkeleton() {
+  return (
+    <Status>
+      <PageHeaderSkeleton actions={0} />
       <SettingsFormSkeleton />
     </Status>
   );

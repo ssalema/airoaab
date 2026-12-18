@@ -2,7 +2,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
-export function Modal({ open, onClose, label, children }) {
+/** `narrow`: a small window for a short message. */
+export function Modal({ open, onClose, label, narrow = false, children }) {
   const panel = useRef(null);
 
   useEffect(() => {
@@ -45,7 +46,7 @@ export function Modal({ open, onClose, label, children }) {
             aria-modal="true"
             aria-label={label}
             tabIndex={-1}
-            className="tw:relative tw:max-h-[90dvh] tw:w-full tw:max-w-[900px] tw:overflow-y-auto tw:overscroll-contain tw:rounded-lg tw:bg-white tw:p-5 tw:shadow-2xl tw:outline-none tw:md:p-8"
+            className={`tw:relative tw:max-h-[90dvh] tw:w-full ${narrow ? 'tw:max-w-[440px]' : 'tw:max-w-[900px]'} tw:overflow-y-auto tw:overscroll-contain tw:rounded-lg tw:bg-white tw:p-5 tw:shadow-2xl tw:outline-none tw:md:p-8`}
             initial={{ y: 24 }}
             animate={{ y: 0 }}
             exit={{ y: 24 }}

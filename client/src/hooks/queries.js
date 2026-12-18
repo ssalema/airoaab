@@ -9,7 +9,9 @@ export function useSite() {
 }
 
 export const useFormOptions = () => useQuery({ queryKey: ['form-options'], queryFn: api.formOptions });
-export const useProducts = (slug) => useQuery({ queryKey: ['products', slug], queryFn: () => api.products(slug) });
+/** Without a `slug`, loads nothing. */
+export const useProducts = (slug) => useQuery({ queryKey: ['products', slug], queryFn: () => api.products(slug), enabled: Boolean(slug) });
+export const useBlueAabProduct = (slug) => useQuery({ queryKey: ['blueaab-product', slug], queryFn: () => api.blueAabProduct(slug) });
 export const usePortfolio = () => useQuery({ queryKey: ['portfolio'], queryFn: api.portfolio });
 export const useBlogSidebar = () => useQuery({ queryKey: ['blog', 'sidebar'], queryFn: api.blogSidebar });
 export const useBlogPost = (slug) => useQuery({ queryKey: ['blog', 'post', slug], queryFn: () => api.blogPost(slug) });

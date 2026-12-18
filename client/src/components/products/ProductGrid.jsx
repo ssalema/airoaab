@@ -17,14 +17,14 @@ const SKELETONS = 4;
 const hasDetails = (p) => Boolean(p.modelNumber || p.specifications.length || p.images.length > 1);
 
 function ProductCard({ product, onOpen, link }) {
-  const { name, description, images, imageAlt, icon } = product;
+  const { name, description, images, icon } = product;
   const button = 'btn btn-outline-primary';
   // Load the full icon set if a product uses an icon the website does not have.
   useEffect(() => {
     if (!images[0] && icon && !hasIcon(icon)) import('@fortawesome/fontawesome-free/css/all.css');
   }, [images, icon]);
   return (
-    <InfoCard icon={icon} image={images[0] && imageUrl(images[0].url, 600)} alt={imageAlt || name} title={name} text={description}>
+    <InfoCard icon={icon} image={images[0] && imageUrl(images[0].url, 600)} alt={name} title={name} text={description}>
       {link ? (
         <Link to={link.to} className={button}>{link.label}</Link>
       ) : hasDetails(product) ? (
@@ -42,8 +42,9 @@ const preload = () => loadModal().catch(() => {});
 /**
  * Products of a category. `filter` limits the list.
  * `linkOf` links a card to a page ({ to, label }) instead of its details.
+ * `actions` add buttons to the details window ({ to, title, icon }).
  */
-export function ProductGrid({ category, filter, linkOf, empty = 'Products will be added here soon.' }) {
+export function ProductGrid({ category, filter, linkOf, actions, empty = 'Products will be added here soon.' }) {
   const { data, isPending, isError, error, refetch } = useProducts(category);
   const [selected, setSelected] = useState(null);
   const [opened, setOpened] = useState(false);
@@ -92,7 +93,7 @@ export function ProductGrid({ category, filter, linkOf, empty = 'Products will b
       {failed && <p className="text-danger text-center mt-4 mb-0" role="alert">The details could not be loaded. Please check your connection and try again.</p>}
       {opened && (
         <Suspense fallback={null}>
-          <ProductModal product={selected} onClose={close} />
+          <ProductModal product={selected} onClose={close} actions={actions} />
         </Suspense>
       )}
     </>

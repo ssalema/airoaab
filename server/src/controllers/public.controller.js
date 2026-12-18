@@ -37,6 +37,7 @@ export const formOptions = read(async () => ({
   issueCategories: ISSUE_CATEGORIES,
 }));
 export const products = read((req) => cached(`products:${req.params.slug}`, () => catalog.publicProducts(req.params.slug)));
+export const product = read((req) => cached(`product:${req.params.slug}`, () => catalog.publicProduct(req.params.slug)));
 export const portfolio = read(() => cached('portfolio', content.publicPortfolio));
 export const posts = read(({ validatedQuery: query }) =>
   // Do not cache searches.

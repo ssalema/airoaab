@@ -38,6 +38,15 @@ const service = {
 const update = { customer, customerId, requested: { email: 'asha.new@example.com', address: '12, Sample Residency, Station Road\nMumbai, Maharashtra - 400001' } };
 
 /** `key` is the preview's file name. */
+const enquiry = {
+  name: 'Asha Rao',
+  email: 'asha@example.com',
+  contactNumber: '9876543210',
+  subject: 'Quote for a cold room',
+  message: 'We need a 10 x 8 ft cold room for vegetables.\nPlease share a quote.',
+  createdAt: day('2026-04-10'),
+};
+
 export const samples = [
   { key: 'otp', label: 'OTP', template: 'customerCode', record: { customer }, context: { code: '482913', minutes: CUSTOMER_CODE.TTL_MS / 60_000 } },
   { key: 'customer-welcome', label: 'First product registration received', template: 'customerWelcome', record: { ...registration, customerId: '', warranty: { expiresAt: day('2027-04-09') } } },
@@ -47,7 +56,7 @@ export const samples = [
     label: 'First registration rejected',
     template: 'statusUpdate',
     record: { ...registration, customerId: '', status: 'rejected' },
-    context: { type: 'registrations', note: 'The contact number does not match our billing records.' },
+    context: { type: 'registrations', note: 'The purchase invoice does not match the product details.' },
   },
   { key: 'product-added', label: 'Another product registered', template: 'productAdded', record: { ...registration, warranty: { expiresAt: day('2027-04-09') } } },
   { key: 'installation-received', label: 'Installation request received', template: 'installationConfirmation', record: installation },
@@ -75,5 +84,11 @@ export const samples = [
     template: 'statusUpdate',
     record: { ...service, status: 'resolved', scheduledDate: day('2026-04-20') },
     context: { type: 'services', note: 'The filter was replaced.' },
+  },  {
+    key: 'enquiry-received',
+    label: 'Contact enquiry (to the business)',
+    template: 'enquiryReceived',
+    record: enquiry,
   },
+  { key: 'enquiry-acknowledgement', label: 'Contact enquiry (to the visitor)', template: 'enquiryAcknowledgement', record: enquiry },
 ];

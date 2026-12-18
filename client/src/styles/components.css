@@ -119,3 +119,15 @@
 .legal a { overflow-wrap: anywhere; }
 .legal__logo { display: block; width: min(320px, 80%); height: auto; margin: 0 auto 2rem; }
 .legal .legal__contact { margin-bottom: 2rem; padding: 1.25rem; border-radius: var(--radius); background: var(--light-gray); list-style: none; }
+
+/* ---------- Contact Us ---------- */
+.surface > .icon-list:last-child > li:last-child { margin-bottom: 0; }
+.contact-map-title { margin-bottom: 0.75rem; font-size: var(--text-lg); }
+.contact-map {
+    display: block;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 300px;
+    border: 0;
+    border-radius: var(--radius);
+}

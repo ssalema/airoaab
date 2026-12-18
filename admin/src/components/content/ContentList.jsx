@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Box, Button, Switch } from '@mui/material';
+import { Box, Button } from '@mui/material';
 import { Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { contentApi } from '../../api/services';
 import { queryKeys } from '../../api/queryKeys';
@@ -14,27 +14,28 @@ import { FilterSelect } from '../common/FilterSelect';
 import { PageHeader } from '../common/PageHeader';
 import { PaginationBar } from '../common/PaginationBar';
 import { SearchField } from '../common/SearchField';
+import { STATUS_FILTER, StatusButton, useStatusToggle } from '../common/StatusButton';
 import { EmptyState } from '../common/TableStates';
-
-const PUBLISHED = [{ value: 'all', label: 'All' }, { value: 'true', label: 'Published' }, { value: 'false', label: 'Not published' }];
 
 /**
  * List page for products, portfolio and blog.
  * source = { queryKey(params), list(params), setPublished(id, on), remove(id) }
+ * A row opens the item (`itemTo`); the pencil opens its editor (`editTo`).
+ * `children` are shown below the list.
  */
 export function ItemList({
-  source, fields, params: names, title, subtitle, noun, icon, columns, sorts, searchPlaceholder, newTo, itemTo, categories, actions, deleteMessage,
+  source, fields, params: names, title, subtitle, noun, icon, columns, sorts, searchPlaceholder, newTo, itemTo, editTo, categories, actions, deleteMessage, children,
 }) {
   const navigate = useNavigate();
   const list = useListState();
-  const [published, setPublished] = useQueryParam(names.published, PUBLISHED.map((p) => p.value), 'all');
+  const [published, setPublished] = useQueryParam(names.published, STATUS_FILTER.map((p) => p.value), 'all');
   const [sort, setSort] = useQueryParam('sort', sorts.map((s) => s.value), sorts[0].value);
   const [category, setCategory] = useRawParam(names.category);
-  const reset = useResetParams([names.published, 'sort', names.category]);
+  const reset = useResetParams([names.published, 'sort', names.category].filter(Boolean));
   const [deleting, setDeleting] = useState(null);
 
   const params = {
-    [names.published]: published, [names.category]: category, search: list.search, sort, order: sorts.find((s) => s.value === sort).order, page: list.page, limit: list.limit,
+    [names.published]: published, ...(names.category && { [names.category]: category }), search: list.search, sort, order: sorts.find((s) => s.value === sort).order, page: list.page, limit: list.limit,
   };
   const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: source.queryKey(params),
@@ -44,7 +45,7 @@ export function ItemList({
   const meta = data?.meta;
   useClampPage(meta, list.page, list.setPage);
 
-  const toggle = useApiMutation(({ id, on }) => source.setPublished(id, on));
+  const toggle = useStatusToggle(source.setPublished);
   const remove = useApiMutation((id) => source.remove(id), { onSuccess: () => setDeleting(null) });
 
   const filtered = Boolean(list.search || category) || published !== 'all';
@@ -54,17 +55,14 @@ export function ItemList({
   const allColumns = [
     ...columns,
     {
-      key: 'published',
-      label: 'Published',
+      key: 'status',
+      label: 'Status',
       render: (item) => (
-        <Switch
-          size="small"
-          checked={item[fields.published]}
-          disabled={toggle.isPending && toggle.variables.id === item._id}
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
-          onChange={(e) => toggle.mutate({ id: item._id, on: e.target.checked })}
-          slotProps={{ input: { 'aria-label': `Publish ${nameOf(item)}` } }}
+        <StatusButton
+          active={item[fields.published]}
+          name={nameOf(item)}
+          loading={toggle.isPending && toggle.variables.id === item._id}
+          onToggle={(on) => toggle.mutate({ id: item._id, on, name: nameOf(item) })}
         />
       ),
     },
@@ -74,7 +72,7 @@ export function ItemList({
       align: 'right',
       render: (item) => (
         <RowActions>
-          <ActionIconButton title="Edit" ariaLabel={`Edit ${nameOf(item)}`} onClick={() => navigate(itemTo(item._id))}><Pencil size={16} /></ActionIconButton>
+          <ActionIconButton title="Edit" ariaLabel={`Edit ${nameOf(item)}`} onClick={() => navigate(editTo(item._id))}><Pencil size={16} /></ActionIconButton>
           <ActionIconButton title="Delete" ariaLabel={`Delete ${nameOf(item)}`} color="error" onClick={() => setDeleting(item)}><Trash2 size={16} /></ActionIconButton>
         </RowActions>
       ),
@@ -93,7 +91,7 @@ export function ItemList({
         error={error}
         onRetry={refetch}
         onRowClick={(item) => navigate(itemTo(item._id))}
-        rowLabel={(item) => `Edit ${nameOf(item)}`}
+        rowLabel={(item) => `View ${nameOf(item)}`}
         minWidth={820}
         toolbar={
           <ListToolbar>
@@ -102,7 +100,7 @@ export function ItemList({
               {categories && (
                 <FilterSelect label="Category" value={categories.some((c) => c.value === category) ? category : ''} onChange={setCategory} options={[{ value: '', label: 'All' }, ...categories]} />
               )}
-              <FilterSelect label="Published" value={published} onChange={setPublished} options={PUBLISHED} minWidth={140} />
+              <FilterSelect label="Status" value={published} onChange={setPublished} options={STATUS_FILTER} minWidth={140} />
               <FilterSelect label="Sort by" value={sort} onChange={setSort} options={sorts} />
               {(filtered || sort !== sorts[0].value) && <ResetFiltersButton onClick={reset} />}
             </Box>
@@ -118,6 +116,7 @@ export function ItemList({
         }
         footer={<PaginationBar page={list.page} limit={list.limit} total={meta?.total ?? 0} onPageChange={list.setPage} onLimitChange={list.setLimit} disabled={isLoading} />}
       />
+      {children && <Box sx={{ display: 'grid', gap: 2, mt: 2 }}>{children}</Box>}
       <ConfirmDialog
         open={Boolean(deleting)}
         title={`Delete this ${noun}?`}

@@ -92,14 +92,31 @@ function LinkDialog({ open, current, onSave, onClose }) {
   );
 }
 
+const extensions = [
+  // Only formatting that the server keeps.
+  StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, defaultProtocol: 'https' } }),
+];
+
+/** Read-only article, styled like the website. */
+export function ArticleView({ value }) {
+  const editor = useEditor({
+    extensions,
+    content: value,
+    editable: false,
+    editorProps: { attributes: { class: 'article-text', 'aria-label': 'Article text' } },
+  }, [value]);
+  return (
+    <Box sx={{ ...articleStyle, '& .article-text': { ...articleStyle['& .article-text'], minHeight: 0, p: 0 } }}>
+      <EditorContent editor={editor} />
+    </Box>
+  );
+}
+
 /** `value` is read only once. `onChange` gets HTML, or an empty string. */
 export default function ArticleEditor({ value, onChange, disabled, error }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const editor = useEditor({
-    extensions: [
-      // Only formatting that the server keeps.
-      StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, defaultProtocol: 'https' } }),
-    ],
+    extensions,
     content: value,
     onUpdate: ({ editor: e }) => onChange(e.isEmpty ? '' : e.getHTML()),
     editorProps: { attributes: { class: 'article-text', 'aria-label': 'Article text', role: 'textbox', 'aria-multiline': 'true' } },

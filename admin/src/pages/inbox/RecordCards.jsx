@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Box, Card, Divider, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { Mail, RotateCw } from 'lucide-react';
 import { inboxApi } from '../../api/services';
 import { ROUTES, STATUS_META } from '../../config/constants';
@@ -46,16 +47,36 @@ export function LinkedCard({ linked }) {
   );
 }
 
+/** Colour of a timeline dot: the current step takes its status colour, every earlier step is done. */
+const stepColor = (t, h, current) => {
+  const key = current && !h.received ? STATUS_META[h.status]?.color : 'success';
+  return t.palette[key]?.main ?? t.palette.grey[500];
+};
+
 export function HistoryCard({ record }) {
   const entries = [...[...record.statusHistory].reverse(), { at: record.createdAt, received: true }];
   return (
     <Card sx={{ p: cardPadding }}>
       <SectionHeader title="Status history" />
-      <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 1.5 }}>
+      <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0 }}>
         {entries.map((h, i) => (
           <Box component="li" key={i} sx={{ display: 'flex', gap: 1.5 }}>
-            <Box sx={{ width: 10, height: 10, mt: 0.75, flexShrink: 0, borderRadius: radius.round, bgcolor: i === 0 ? 'primary.main' : 'divider' }} />
-            <Box sx={{ minWidth: 0 }}>
+            {/* Dot, then a line down to the next (older) step's dot. */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0, width: 10 }}>
+              <Box
+                sx={(t) => ({
+                  width: 10,
+                  height: 10,
+                  mt: 0.75,
+                  flexShrink: 0,
+                  borderRadius: radius.round,
+                  bgcolor: stepColor(t, h, i === 0),
+                  boxShadow: i === 0 ? `0 0 0 3px ${alpha(stepColor(t, h, true), 0.2)}` : 'none',
+                })}
+              />
+              {i < entries.length - 1 && <Box sx={{ width: 2, flexGrow: 1, mb: -0.75, bgcolor: 'success.main' }} />}
+            </Box>
+            <Box sx={{ minWidth: 0, pb: i < entries.length - 1 ? 1.5 : 0 }}>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>{h.received ? 'Received from the website' : STATUS_META[h.status]?.label}</Typography>
               {h.note && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{h.note}</Typography>}
               <Typography variant="caption" color="text.secondary">{[h.byName, formatDateTime(h.at)].filter(Boolean).join(' · ')}</Typography>

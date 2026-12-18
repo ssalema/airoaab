@@ -1,9 +1,13 @@
 /**
  * SEO details of every page, used by hooks/useSeo.js and seo/seoPlugin.js.
  * Keep titles under 60 characters and descriptions under 155.
+ * Product category pages (`category`) get theirs from the admin panel; `heading` and `text` are their banner and the fallback.
  */
 export const SITE_NAME = 'Airoaab Technologies';
 const brand = (text) => `${text} | ${SITE_NAME}`;
+
+/** Title and description of a product category page. `seo`: what the admin panel set, if loaded. */
+export const categoryHead = (route, seo) => ({ title: seo?.title || brand(route.heading), description: seo?.description || route.text });
 
 export const ROUTES = [
   {
@@ -47,15 +51,17 @@ export const ROUTES = [
   {
     path: '/split-ac',
     name: 'Split AC',
-    title: brand('Split AC Sales & Installation in Mumbai'),
-    description: 'Quiet, energy-efficient split air conditioners for homes and offices in Mumbai, with expert advice, professional installation and after-sales service.',
+    category: 'split-ac',
+    heading: 'Optimal Comfort with Split AC Systems',
+    text: 'Quiet, Efficient, and Powerful Cooling Solutions for Your Home or Office.',
     image: '/img/split-ac-hero.jpg',
   },
   {
     path: '/commercial-ac',
     name: 'Commercial AC',
-    title: brand('Commercial AC Systems in Mumbai'),
-    description: 'Commercial air conditioning for offices, shops and industry: VRV / VRF systems, chiller plants, ductable, cassette and package units in Mumbai.',
+    category: 'commercial-ac',
+    heading: 'Advanced Commercial AC Solutions',
+    text: 'Efficient and Reliable Climate Control for Businesses of All Sizes.',
     image: '/img/commercial-ac-hero.jpg',
   },
   {
@@ -68,15 +74,17 @@ export const ROUTES = [
   {
     path: '/water-coolers',
     name: 'Water Coolers',
-    title: brand('Water Coolers & Dispensers in Mumbai'),
-    description: 'Bottled, plumbed-in and industrial water coolers and water dispensers for homes, offices and factories, supplied and installed in Mumbai.',
+    category: 'water-coolers',
+    heading: 'Refreshingly Cool Water Solutions',
+    text: 'Healthy Hydration for Homes, Offices & Industries.',
     image: '/img/water-cooler-hero.jpg',
   },
   {
     path: '/deep-freezers',
     name: 'Deep Freezers',
-    title: brand('Commercial Deep Freezers in Mumbai'),
-    description: 'Chest, upright, island display and ultra-low temperature deep freezers for restaurants, shops and laboratories in Mumbai.',
+    category: 'deep-freezers',
+    heading: 'Reliable Deep Freezing Solutions',
+    text: 'Preserving Perishables with Precision and Power.',
     image: '/img/deep-freezers-hero.jpg',
   },
   {
@@ -89,8 +97,9 @@ export const ROUTES = [
   {
     path: '/ice-machines',
     name: 'Ice Machines',
-    title: brand('Commercial Ice Machines in Mumbai'),
-    description: 'Cube, flake, nugget and gourmet ice machines for bars, restaurants, hotels and healthcare in Mumbai, with installation and service.',
+    category: 'ice-machines',
+    heading: 'High-Performance Ice Machines',
+    text: 'Efficient & Hygienic Ice Production for Every Need.',
     image: '/img/ice-machines-hero.jpg',
   },
   {
@@ -103,8 +112,9 @@ export const ROUTES = [
   {
     path: '/blueaab',
     name: 'BlueAab',
-    title: brand('BlueAab Products'),
-    description: 'See the BlueAab range with product details and specifications. Register your BlueAab product and request installation or service online.',
+    category: 'blueaab',
+    heading: 'BlueAab',
+    text: 'Explore the BlueAab Range from Airoaab Technologies.',
     image: '/img/water-cooler-hero.jpg',
   },
   {

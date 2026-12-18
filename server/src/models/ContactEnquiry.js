@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { INBOX } from '../constants/index.js';
 import { addInboxIndexes, inboxFields } from './shared.js';
 
-/** Contact Us messages. The visitor also sends them on WhatsApp. */
+/** Contact Us messages, also emailed to the business. */
 const contactEnquirySchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 100 },

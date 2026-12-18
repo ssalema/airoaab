@@ -13,10 +13,8 @@ import { ContentLoader } from '../../components/content/ContentLoader';
 const schema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(160, 'Title is too long'),
   description: z.string().trim().min(1, 'Description is required').max(500, 'Description is too long'),
-  imageAlt: z.string().trim().max(200, 'Too long'),
   categories: z.array(z.string()).min(1, 'Select at least one category').max(10, 'Up to 10 categories'),
   isPublished: z.boolean(),
-  sortOrder: z.string().trim().regex(/^\d{0,4}$/, 'Enter a number from 0 to 9999'),
 });
 
 function ProjectForm({ item, options }) {
@@ -25,27 +23,27 @@ function ProjectForm({ item, options }) {
     defaultValues: {
       title: item?.title ?? '',
       description: item?.description ?? '',
-      imageAlt: item?.imageAlt ?? '',
       categories: item?.categories ?? [],
       isPublished: item?.isPublished ?? true,
-      sortOrder: item ? String(item.sortOrder ?? '') : '',
     },
   });
   const { register, control, formState: { errors } } = form;
-  const editor = useContentEditor({ kind: 'portfolio', item, form, backTo: ROUTES.PORTFOLIO, toBody: (v) => v });
+  // An edit returns to the project's page, a new project to the list.
+  const backTo = item ? ROUTES.project(item._id) : ROUTES.PORTFOLIO;
+  const editor = useContentEditor({ kind: 'portfolio', item, form, backTo, listTo: ROUTES.PORTFOLIO, toBody: (v) => v });
   const field = (name, hint) => ({ ...register(name), error: Boolean(errors[name]), helperText: errors[name]?.message ?? hint });
 
   return (
     <EditorFrame
       title={item ? 'Edit project' : 'Add project'}
-      breadcrumbs={[{ label: 'Portfolio', to: ROUTES.PORTFOLIO }, { label: item?.title ?? 'New project' }]}
+      breadcrumbs={item ? [{ label: 'Portfolio', to: ROUTES.PORTFOLIO }, { label: item.title, to: backTo }, { label: 'Edit' }] : [{ label: 'Portfolio', to: ROUTES.PORTFOLIO }, { label: 'New project' }]}
       onSubmit={editor.submit}
       dirty={editor.dirty}
       saving={editor.saving}
       reading={editor.reading}
       progress={editor.progress}
       saveLabel={item ? 'Save changes' : 'Add project'}
-      backTo={ROUTES.PORTFOLIO}
+      backTo={backTo}
       remove={item && { title: 'Delete this project?', message: `"${item.title}" will be removed from the website for good.`, loading: editor.remove.isPending, onConfirm: () => editor.remove.mutate() }}
       main={
         <EditorCard title="Project details">
@@ -56,13 +54,11 @@ function ProjectForm({ item, options }) {
       }
       side={
         <>
-          <EditorCard title="Picture">
+          <EditorCard title="Image">
             <PictureField preview={editor.picture} saved={item?.image?.url} onPick={editor.pickPicture} reading={editor.reading} onReading={editor.setReading} disabled={editor.saving} error={errors.image} />
-            <TextField label="Picture description" {...field('imageAlt', 'For search engines and screen readers. Uses the title when empty.')} />
           </EditorCard>
-          <EditorCard title="Publishing">
-            <SwitchField control={control} name="isPublished" label="Published" hint="Turn off to hide this project." />
-            <TextField label="Position in the list" {...field('sortOrder', 'Lower numbers come first. Leave empty to add it at the end.')} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
+          <EditorCard title="Status">
+            <SwitchField control={control} name="isPublished" label="Active" hint="Turn off to make it inactive and hide it from the website." />
           </EditorCard>
         </>
       }

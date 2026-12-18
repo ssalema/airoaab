@@ -22,6 +22,8 @@ const slugParam = z.object({ slug: z.string().max(220).regex(/^[a-z0-9-]+$/, 'In
 router.get('/site', c.site);
 router.get('/form-options', c.formOptions);
 router.get('/products/:slug', validate({ params: slugParam }), c.products);
+/** A BlueAab product's own page. */
+router.get('/blueaab/products/:slug', validate({ params: slugParam }), c.product);
 router.get('/portfolio', c.portfolio);
 router.get('/blog', validate({ query: listQuery(['publishedAt'], { filters: { category: name, tag: name } }) }), c.posts);
 router.get('/blog/sidebar', c.blogSidebar);

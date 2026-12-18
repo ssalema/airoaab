@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router';
-import { businessSchema, findRoute, pageSchema, SITE_NAME } from '../config/routes.js';
-import { useSite } from './queries.js';
+import { businessSchema, categoryHead, findRoute, pageSchema, SITE_NAME } from '../config/routes.js';
+import { useProducts, useSite } from './queries.js';
 
 export const SITE_URL = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/+$/, '');
 
@@ -30,14 +30,20 @@ export function useSeo({ title, description, image, type = 'website', schema, no
   const site = useSite();
   const route = findRoute(pathname);
   const path = route?.path ?? pathname.replace(/\/+$/, '');
+  // A product category page's details come from the admin panel, with its products.
+  const products = useProducts(route?.category);
+  const head = route?.category ? categoryHead(route, products.data?.category.seo) : route;
+  // Keeps the current tags until they load, so the title does not change twice.
+  const waiting = Boolean(route?.category) && products.isPending;
   const seo = JSON.stringify({
-    title: title ?? route?.title ?? SITE_NAME,
-    description: description ?? route?.description ?? '',
+    title: title ?? head?.title ?? SITE_NAME,
+    description: description ?? head?.description ?? '',
     image: image ?? `${SITE_URL}${route?.image ?? '/img/hero-slide-1.jpg'}`,
     schema: pageSchema(route, SITE_URL, [businessSchema(SITE_URL, site), ...(schema ? [schema] : [])]),
   });
 
   useEffect(() => {
+    if (waiting) return;
     const s = JSON.parse(seo);
     const url = `${SITE_URL}${path}`;
     document.title = s.title;
@@ -50,5 +56,5 @@ export function useSeo({ title, description, image, type = 'website', schema, no
     setTag('meta', 'property', 'og:url', 'content', url);
     setTag('meta', 'property', 'og:image', 'content', s.image);
     setSchema(s.schema);
-  }, [seo, path, type, noIndex]);
+  }, [seo, path, type, noIndex, waiting]);
 }

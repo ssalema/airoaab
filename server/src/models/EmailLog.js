@@ -4,6 +4,8 @@ import mongoose from 'mongoose';
 const emailLogSchema = new mongoose.Schema(
   {
     to: { type: String, required: true },
+    // Where replies go, if not to the business.
+    replyTo: { type: String, default: '' },
     subject: { type: String, required: true },
     template: { type: String, required: true },
     html: { type: String, required: true },

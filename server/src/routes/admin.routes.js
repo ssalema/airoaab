@@ -20,7 +20,9 @@ const byId = validate({ params: v.idParam });
 router.get('/dashboard', c.dashboard);
 
 /* categories and products */
-router.get('/categories/:slug/sub', validate({ params: v.slugParam }), c.categories.listSub);
+router.get('/categories/:slug/seo', validate({ params: v.slugParam }), c.categories.getSeo);
+router.put('/categories/:slug/seo', validate({ params: v.slugParam, body: v.categorySeoSchema }), c.categories.updateSeo);
+router.get('/categories/:slug/sub',validate({ params: v.slugParam }), c.categories.listSub);
 router.post('/categories/:slug/sub', validate({ params: v.slugParam, body: v.subCategorySchema }), c.categories.createSub);
 router.put('/sub-categories/:id', validate({ params: v.idParam, body: v.subCategorySchema }), c.categories.updateSub);
 router.delete('/sub-categories/:id', byId, c.categories.removeSub);
@@ -63,10 +65,6 @@ router.get('/customers/:id', byId, c.customerHandlers.get);
 router.delete('/customers/:id', byId, c.customerHandlers.remove);
 router.post('/emails/:id/resend', byId, c.resend);
 
-/* billing records */
-router.get('/billing', validate({ query: v.billingListQuery }), c.billingHandlers.list);
-router.post('/billing', validate({ body: v.billingImportSchema }), c.billingHandlers.import);
-router.delete('/billing/:id', byId, c.billingHandlers.remove);
 
 /* settings */
 const settings = c.settingsHandlers;

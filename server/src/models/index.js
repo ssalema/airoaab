@@ -1,6 +1,5 @@
 export { ActivityLog } from './ActivityLog.js';
 export { AdminUser } from './AdminUser.js';
-export { BillingRecord } from './BillingRecord.js';
 export { BlogPost } from './BlogPost.js';
 export { BusinessSetting } from './BusinessSetting.js';
 export { ContactEnquiry } from './ContactEnquiry.js';

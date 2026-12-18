@@ -13,7 +13,6 @@ import { inTransaction } from '../utils/concurrency.js';
 import { buildPaginationMeta, dateRange, escapeRegex, sortSpec } from '../utils/query.js';
 import { assertReason, isRefused, reasonOf } from '../utils/statusReason.js';
 import { logActivity } from './activity.service.js';
-import { checkBilling } from './billing.service.js';
 import { customerSnapshot, decideUpdate } from './customer.service.js';
 import { listEmails, queueEmail } from './email.service.js';
 import { allocateNumber } from './numbering.service.js';
@@ -137,7 +136,6 @@ export async function getInboxRecord(type, id) {
   record.statusReason = reasonOf(record);
   if (type === 'registrations') {
     record.warranty = warrantyOf(record, warranty);
-    record.billing = await checkBilling(record.customer.contactNumber);
   }
   if (linked.registration) linked.registration.warranty = warrantyOf(linked.registration, warranty);
 

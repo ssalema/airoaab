@@ -6,6 +6,10 @@ import { CtaSection } from '../components/sections/CtaSection.jsx';
 import { PageHero } from '../components/sections/PageHero.jsx';
 import { PageSection } from '../components/sections/PageSection.jsx';
 import { SplitSection } from '../components/sections/SplitSection.jsx';
+import { findRoute } from '../config/routes.js';
+
+/** Banner text, also the page's search engine fallback. */
+const HERO = findRoute('/split-ac');
 
 const FEATURES = [
   { icon: 'fa-fan', title: 'Quiet Operation', text: 'The noisier compressor unit is located outside, ensuring peaceful indoor environments.' },
@@ -19,7 +23,7 @@ const FEATURES = [
 export default function SplitAcPage() {
   return (
     <PageMain name="split-ac">
-      <PageHero title="Optimal Comfort with Split AC Systems" text="Quiet, Efficient, and Powerful Cooling Solutions for Your Home or Office." image="/img/split-ac-hero.jpg" />
+      <PageHero title={HERO.heading} text={HERO.text} image="/img/split-ac-hero.jpg" />
       <SplitSection id="split-ac-intro" title="Discover the Versatility of Split ACs" image="/img/split-ac-intro.jpg" alt="Modern split AC unit installed in a living room" reverse>
         <p>Split Air Conditioning systems are a popular choice for residential and commercial spaces due to their efficiency, quiet operation, and sleek design. Unlike window units, split ACs have two main components: an outdoor compressor unit and an indoor air handling unit, connected by a conduit.</p>
         <p>This design allows for significantly quieter indoor operation and flexible installation options. Airoaab Technologies offers a wide range of split AC units from leading brands, ensuring you find the perfect match for your cooling needs and aesthetic preferences.</p>

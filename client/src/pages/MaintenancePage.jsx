@@ -49,7 +49,6 @@ export default function MaintenancePage() {
       <SplitSection id="maintenance-checklist" title="Comprehensive Checks for Peak Performance" image="/img/maintenance-checklist.jpg" alt="Technician testing an AC unit during a maintenance visit" reverse>
         <p className="mb-4">Our skilled technicians perform a thorough multi-point inspection and tune-up during every maintenance visit, including:</p>
         <IconList items={CHECKS} />
-        <Link to="/contact" className="btn btn-primary">Book a Maintenance Visit</Link>
       </SplitSection>
       <CtaSection title="Ready to Safeguard Your Comfort?" text="Don't wait for issues. Schedule your preventative maintenance today." label="Book Maintenance Now" />
     </PageMain>

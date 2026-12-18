@@ -1,4 +1,3 @@
-import * as billing from '../services/billing.service.js';
 import * as catalog from '../services/catalog.service.js';
 import * as customers from '../services/customer.service.js';
 import * as content from '../services/content.service.js';
@@ -37,6 +36,8 @@ export const products = {
 };
 
 export const categories = {
+  getSeo: handle((req) => catalog.getCategorySeo(req.params.slug)),
+  updateSeo: handle((req) => catalog.updateCategorySeo(req.params.slug, req.body, req.user), { message: 'Search engine details saved' }),
   listSub: handle((req) => catalog.listSubCategories(req.params.slug)),
   createSub: handle((req) => catalog.createSubCategory(req.params.slug, req.body, req.user), { message: 'Category added', statusCode: 201 }),
   updateSub: handle((req) => catalog.updateSubCategory(req.params.id, req.body, req.user), { message: 'Category saved' }),
@@ -67,11 +68,7 @@ export const customerHandlers = {
   get: handle((req) => customers.getCustomer(req.params.id)),
   remove: handle((req) => customers.deleteCustomer(req.params.id, req.user), { message: 'Customer deleted' }),
 };
-export const billingHandlers = {
-  list: handle((req) => billing.listBilling(req.validatedQuery)),
-  import: handle((req) => billing.importBilling(req.body, req.user), { message: 'Billing records saved' }),
-  remove: handle((req) => billing.deleteBilling(req.params.id, req.user), { message: 'Billing record deleted' }),
-};
+
 export const resend = handle((req) => resendEmail(req.params.id), { message: 'Email is being sent' });
 
 export const settingsHandlers = {

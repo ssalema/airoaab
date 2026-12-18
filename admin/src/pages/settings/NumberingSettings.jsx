@@ -5,12 +5,12 @@ import { z } from 'zod';
 import { Alert, Box, Card, MenuItem, TextField, Typography } from '@mui/material';
 import { settingsApi } from '../../api/services';
 import { useApiMutation } from '../../hooks/useApiMutation';
-import { useDirtyForms, useReportDirty } from '../../hooks/useDirtyForms';
+import { useSaveBar, useSaveBarForm } from '../../hooks/useSaveBar';
 import { cardPadding, radius } from '../../theme/theme';
 import { applyServerErrors } from '../../utils/errors';
-import { SaveButton } from '../../components/common/SaveButton';
+import { preventEnterSubmit } from '../../components/common/FormActionBar';
+import { SaveBar } from '../../components/common/SaveBar';
 import { SectionHeader } from '../../components/common/SectionHeader';
-import { UnsavedChangesDialog } from '../../components/common/UnsavedChangesDialog';
 
 /** Must match services/numbering.service.js on the server. */
 const YEAR_FORMATS = {
@@ -32,7 +32,7 @@ const schema = z
 
 const toForm = (n) => ({ prefix: n.prefix, fyFormat: n.fyFormat, digits: n.digits, nextSequence: String(n.nextSequence) });
 
-function ModuleCard({ item, onDirty }) {
+function ModuleCard({ item, bar }) {
   const { register, control, handleSubmit, reset, setError, formState: { errors, isDirty, dirtyFields } } = useForm({ resolver: zodResolver(schema), defaultValues: toForm(item) });
   const key = JSON.stringify(toForm(item));
   useEffect(() => reset(JSON.parse(key)), [key, reset]);
@@ -45,8 +45,8 @@ function ModuleCard({ item, onDirty }) {
   const save = useApiMutation(({ nextSequence, ...body }) =>
     // Send only if changed: new requests may have moved the number.
     settingsApi.updateNumbering(item.module, dirtyFields.nextSequence ? { ...body, nextSequence: Number(nextSequence) } : body));
-  useReportDirty(onDirty, item.module, isDirty && !save.isPending);
   const submit = handleSubmit((values) => save.mutateAsync(values).catch((error) => applyServerErrors(error, setError)));
+  useSaveBarForm(bar, item.module, { dirty: isDirty, saving: save.isPending, save: submit, cancel: () => reset() });
 
   const select = (name, label, options) => (
     <Controller
@@ -63,7 +63,7 @@ function ModuleCard({ item, onDirty }) {
   return (
     <Card sx={{ p: cardPadding }}>
       <SectionHeader title={item.label} />
-      <Box component="form" noValidate onSubmit={submit} sx={{ display: 'grid', gap: 2 }}>
+      <Box component="form" noValidate onSubmit={submit} onKeyDown={preventEnterSubmit} sx={{ display: 'grid', gap: 2 }}>
         <Box sx={{ p: 1.5, borderRadius: radius.md, bgcolor: 'surface.muted', textAlign: 'center' }}>
           <Typography variant="caption" color="text.secondary">{item.random ? 'Format' : 'Next number'}</Typography>
           <Typography sx={{ fontWeight: 700, fontSize: '1.125rem', overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>{preview}</Typography>
@@ -80,23 +80,22 @@ function ModuleCard({ item, onDirty }) {
           {...register('nextSequence')}
           slotProps={{ htmlInput: { inputMode: 'numeric' } }}
         />}
-        <SaveButton saving={save.isPending} disabled={!isDirty} />
       </Box>
     </Card>
   );
 }
 
 export function NumberingSettings({ data }) {
-  const [dirty, onDirty] = useDirtyForms();
+  const bar = useSaveBar();
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
       <Alert severity="info" variant="outlined">
         Changes apply to new customers and requests; existing numbers stay as they are. While the financial year is shown, request numbers start again at 1 every 1 April.
       </Alert>
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'repeat(3, minmax(0,1fr))' }, alignItems: 'start' }}>
-        {data.map((item) => <ModuleCard key={item.module} item={item} onDirty={onDirty} />)}
+        {data.map((item) => <ModuleCard key={item.module} item={item} bar={bar} />)}
       </Box>
-      <UnsavedChangesDialog when={dirty} />
+      <SaveBar bar={bar} />
     </Box>
   );
 }

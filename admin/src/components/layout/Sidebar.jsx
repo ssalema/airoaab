@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Box, Collapse, List, ListItemButton, ListItemIcon, ListItemText, Typography } from '@mui/material';
 import {
-  AirVent, BriefcaseBusiness, ChevronDown, Droplets, Filter, Inbox, LayoutDashboard, Newspaper, Settings, Snowflake, Sparkles, Refrigerator,
+  AirVent, BriefcaseBusiness, ChevronDown, Droplets, Inbox, LayoutDashboard, Newspaper, Settings, Snowflake, Sparkles, Refrigerator,
 } from 'lucide-react';
 import { brand, onBrand, radius } from '../../theme/theme';
 import { CATEGORIES, ROUTES } from '../../config/constants';
@@ -22,7 +22,6 @@ const NAV = [
   product('water-coolers', Droplets),
   product('deep-freezers', Refrigerator),
   product('ice-machines', Snowflake),
-  product('purifier', Filter),
   product('blueaab', Sparkles),
   { label: 'Portfolio', to: ROUTES.PORTFOLIO, icon: BriefcaseBusiness },
   { label: 'Blog', to: ROUTES.BLOG, icon: Newspaper },

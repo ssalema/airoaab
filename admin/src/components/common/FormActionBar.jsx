@@ -9,13 +9,14 @@ export function preventEnterSubmit(e) {
   if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.currentTarget.contains(e.target)) e.preventDefault();
 }
 
-/** Sticky save bar. Must be inside the <form>. `cancelTo` adds a Cancel link. */
+/** Sticky save bar. Must be inside the <form>. `cancelTo` adds a Cancel link, `onCancel` a Cancel button. */
 export function FormActionBar({
   message,
   saveLabel = 'Save changes',
   saving = false,
   disabled = false,
   cancelTo,
+  onCancel,
 }) {
   return (
     <Card
@@ -42,6 +43,11 @@ export function FormActionBar({
       <Box sx={{ display: 'flex', gap: 1.5, ml: 'auto', flex: { xs: '1 1 100%', sm: '0 0 auto' }, '& > *': { flex: { xs: 1, sm: 'none' } } }}>
         {cancelTo && (
           <Button color="inherit" disabled={saving} component={RouterLink} to={cancelTo}>
+            Cancel
+          </Button>
+        )}
+        {!cancelTo && onCancel && (
+          <Button color="inherit" disabled={saving} onClick={onCancel}>
             Cancel
           </Button>
         )}

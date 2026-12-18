@@ -23,16 +23,58 @@ export const UPLOADS = Object.freeze({
   photos: { mimes: IMAGES, label: 'PNG, JPG or WEBP', maxSize: 5 * MB, maxFiles: 5 },
 });
 
-/** `slug` links a category to its website page. */
+/**
+ * `slug` links a category to its website page.
+ * `seoTitle` and `seoDescription` are the first search engine details of the page. The admin panel edits them.
+ */
 export const PRODUCT_CATEGORIES = Object.freeze([
-  { slug: 'split-ac', name: 'Split AC', sortOrder: 1 },
-  { slug: 'commercial-ac', name: 'Commercial AC', sortOrder: 2 },
-  { slug: 'water-coolers', name: 'Water Coolers', sortOrder: 3 },
-  { slug: 'deep-freezers', name: 'Deep Freezers', sortOrder: 4 },
-  { slug: 'ice-machines', name: 'Ice Machines', sortOrder: 5 },
+  {
+    slug: 'split-ac',
+    name: 'Split AC',
+    sortOrder: 1,
+    seoTitle: 'Split AC Sales & Installation in Mumbai | Airoaab Technologies',
+    seoDescription: 'Quiet, energy-efficient split air conditioners for homes and offices in Mumbai, with expert advice, professional installation and after-sales service.',
+  },
+  {
+    slug: 'commercial-ac',
+    name: 'Commercial AC',
+    sortOrder: 2,
+    seoTitle: 'Commercial AC Systems in Mumbai | Airoaab Technologies',
+    seoDescription: 'Commercial air conditioning for offices, shops and industry: VRV / VRF systems, chiller plants, ductable, cassette and package units in Mumbai.',
+  },
+  {
+    slug: 'water-coolers',
+    name: 'Water Coolers',
+    sortOrder: 3,
+    seoTitle: 'Water Coolers & Dispensers in Mumbai | Airoaab Technologies',
+    seoDescription: 'Bottled, plumbed-in and industrial water coolers and water dispensers for homes, offices and factories, supplied and installed in Mumbai.',
+  },
+  {
+    slug: 'deep-freezers',
+    name: 'Deep Freezers',
+    sortOrder: 4,
+    seoTitle: 'Commercial Deep Freezers in Mumbai | Airoaab Technologies',
+    seoDescription: 'Chest, upright, island display and ultra-low temperature deep freezers for restaurants, shops and laboratories in Mumbai.',
+  },
+  {
+    slug: 'ice-machines',
+    name: 'Ice Machines',
+    sortOrder: 5,
+    seoTitle: 'Commercial Ice Machines in Mumbai | Airoaab Technologies',
+    seoDescription: 'Cube, flake, nugget and gourmet ice machines for bars, restaurants, hotels and healthcare in Mumbai, with installation and service.',
+  },
   { slug: 'purifier', name: 'Purifier', sortOrder: 6 },
-  { slug: 'blueaab', name: 'BlueAab', sortOrder: 7 },
+  {
+    slug: 'blueaab',
+    name: 'BlueAab',
+    sortOrder: 7,
+    seoTitle: 'BlueAab Products | Airoaab Technologies',
+    seoDescription: 'See the BlueAab range with product details and specifications. Register your BlueAab product and request installation or service online.',
+  },
 ]);
+
+/** Longest search engine title and description. */
+export const SEO_LIMITS = Object.freeze({ title: 70, description: 200 });
 
 /** Filter buttons of the Portfolio page, in order. Projects may add new ones. */
 export const PORTFOLIO_CATEGORIES = Object.freeze([

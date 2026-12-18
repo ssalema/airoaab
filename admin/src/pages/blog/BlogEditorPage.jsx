@@ -19,7 +19,6 @@ const schema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200, 'Title is too long'),
   excerpt: z.string().trim().min(1, 'Short description is required').max(600, 'Short description is too long'),
   content: z.string().max(100_000, 'Article is too long'),
-  imageAlt: z.string().trim().max(200, 'Too long'),
   category: z.string().trim().min(1, 'Category is required').max(60, 'Category is too long'),
   tags: z.array(z.string()).max(15, 'Up to 15 tags'),
   isFeatured: z.boolean(),
@@ -34,7 +33,6 @@ function ArticleForm({ item, options }) {
       title: item?.title ?? '',
       excerpt: item?.excerpt ?? '',
       content: item?.content ?? '',
-      imageAlt: item?.imageAlt ?? '',
       category: item?.category ?? '',
       tags: item?.tags ?? [],
       isFeatured: item?.isFeatured ?? false,
@@ -47,7 +45,9 @@ function ArticleForm({ item, options }) {
     kind: 'blog',
     item,
     form,
-    backTo: ROUTES.BLOG,
+    // An edit returns to the article's page, a new article to the list.
+    backTo: item ? ROUTES.post(item._id) : ROUTES.BLOG,
+    listTo: ROUTES.BLOG,
     toBody: (v) => ({ ...v, publishedAt: v.publishedAt ? appTime(v.publishedAt).format('YYYY-MM-DD') : null }),
   });
   const field = (name, hint) => ({ ...register(name), error: Boolean(errors[name]), helperText: errors[name]?.message ?? hint });
@@ -55,14 +55,14 @@ function ArticleForm({ item, options }) {
   return (
     <EditorFrame
       title={item ? 'Edit article' : 'Add article'}
-      breadcrumbs={[{ label: 'Blog', to: ROUTES.BLOG }, { label: item?.title ?? 'New article' }]}
+      breadcrumbs={item ? [{ label: 'Blog', to: ROUTES.BLOG }, { label: item.title, to: ROUTES.post(item._id) }, { label: 'Edit' }] : [{ label: 'Blog', to: ROUTES.BLOG }, { label: 'New article' }]}
       onSubmit={editor.submit}
       dirty={editor.dirty}
       saving={editor.saving}
       reading={editor.reading}
       progress={editor.progress}
       saveLabel={item ? 'Save changes' : 'Add article'}
-      backTo={ROUTES.BLOG}
+      backTo={item ? ROUTES.post(item._id) : ROUTES.BLOG}
       remove={item && { title: 'Delete this article?', message: `"${item.title}" will be removed from the website for good.`, loading: editor.remove.isPending, onConfirm: () => editor.remove.mutate() }}
       main={
         <>
@@ -86,7 +86,7 @@ function ArticleForm({ item, options }) {
       side={
         <>
           <EditorCard title="Publishing">
-            <SwitchField control={control} name="isPublished" label="Published" hint="Turn off to keep it as a draft." />
+            <SwitchField control={control} name="isPublished" label="Active" hint="Turn off to make it inactive and keep it as a draft." />
             <SwitchField control={control} name="isFeatured" label="Featured" hint="The large article at the top of the Blog page. Replaces the current one." />
             <Controller
               control={control}
@@ -96,9 +96,8 @@ function ArticleForm({ item, options }) {
               )}
             />
           </EditorCard>
-          <EditorCard title="Picture">
+          <EditorCard title="Image">
             <PictureField preview={editor.picture} saved={item?.image?.url} onPick={editor.pickPicture} reading={editor.reading} onReading={editor.setReading} disabled={editor.saving} error={errors.image} />
-            <TextField label="Picture description" {...field('imageAlt', 'For search engines and screen readers. Uses the title when empty.')} />
           </EditorCard>
           <EditorCard title="Category and tags">
             <ChipsField control={control} name="category" label="Category" required options={options.categories} error={errors.category} helperText="Choose one or type a new name." />

@@ -21,7 +21,7 @@ export function warrantyOf(registration, setting) {
   return { months, startsAt: registration.purchaseDate, expiresAt: new Date(endsBefore.getTime() - 1), active: endsBefore > new Date() };
 }
 
-const blueAabProducts = async () => Product.find({ category: (await getMainCategory('blueaab'))._id }).sort({ sortOrder: 1, _id: 1 }).select('name modelNumber isActive').lean();
+const blueAabProducts = async () => Product.find({ category: (await getMainCategory('blueaab'))._id }).sort({ createdAt: -1, _id: -1 }).select('name modelNumber isActive').lean();
 
 export async function getWarrantySettings() {
   const [setting, products] = await Promise.all([WarrantySetting.getSingleton(), blueAabProducts()]);

@@ -21,7 +21,7 @@ export function PictureField({ preview, saved, onPick, reading, onReading, disab
     <div>
       <ImagePickerBox
         src={preview || imageUrl(saved, 480)}
-        label="picture"
+        label="image"
         accept={IMAGE_TYPES}
         // Checked again after resizing.
         maxSize={40 * 1024 * 1024}

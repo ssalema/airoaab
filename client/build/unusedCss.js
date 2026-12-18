@@ -11,15 +11,13 @@ const LIBRARIES = /node_modules[\\/](bootstrap|@fortawesome|animate\.css)[\\/].*
 const ICON_CSS = path.join(ROOT, 'node_modules/@fortawesome/fontawesome-free/css/all.min.css');
 const FONTS = { 'Font Awesome 6 Free': 'fa-solid-900.woff2', 'Font Awesome 6 Brands': 'fa-brands-400.woff2' };
 const CACHE = path.join(ROOT, 'node_modules/.cache/icons');
-/** Icons used by products in the database. Others load in ProductGrid.jsx. */
-const PRODUCT_ICONS = ['fa-faucet', 'fa-house-chimney-medical', 'fa-industry', 'fa-wind'];
 
 /** Every word in the website's code and Bootstrap's scripts. */
 function usedWords() {
   const files = fs.readdirSync(path.join(ROOT, 'src'), { recursive: true }).filter((f) => /\.jsx?$/.test(f)).map((f) => path.join(ROOT, 'src', f));
   const scripts = path.join(ROOT, 'node_modules/bootstrap/js/dist');
   files.push(...['carousel.js', 'collapse.js', 'dropdown.js'].map((f) => path.join(scripts, f)));
-  return new Set([...PRODUCT_ICONS, ...files.flatMap((f) => fs.readFileSync(f, 'utf8').split(/[^\w-]+/))]);
+  return new Set([...files.flatMap((f) => fs.readFileSync(f, 'utf8').split(/[^\w-]+/))]);
 }
 
 const classesIn = (selector) => [...selector.replace(/:not\([^)]*\)/g, '').matchAll(/\.(-?[a-z_][\w-]*)/gi)].map(([, name]) => name);

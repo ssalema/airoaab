@@ -1,12 +1,11 @@
 import { z } from 'zod';
-import { FY_FORMATS, INBOX, NUMBERING, PRODUCT_CATEGORIES } from '../constants/index.js';
+import { FY_FORMATS, INBOX, NUMBERING, PRODUCT_CATEGORIES, SEO_LIMITS } from '../constants/index.js';
 import {
   calendarDate, idParam, listQuery, contactNumber, objectId, optionalCalendarDate, optionalEmail, optionalFilter, optionalContactNumber, optionalObjectId,
   optionalString, queryDate, queryFlag, requestId, requiredString,
 } from './common.js';
 
 const categorySlug = z.enum(PRODUCT_CATEGORIES.map((c) => c.slug), { error: 'Unknown product category' });
-const sortOrder = z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.number().int().min(0).max(9999).optional());
 
 /** When the form loaded the item. The save is refused if it changed since. */
 const updatedAt = z.coerce.date({ error: 'Invalid date' }).optional();
@@ -15,8 +14,7 @@ export { idParam };
 export const slugParam = z.object({ slug: categorySlug });
 
 /* products */
-export const productListQuery = listQuery(['sortOrder', 'name', 'modelNumber', 'createdAt', 'updatedAt'], {
-  order: 'asc',
+export const productListQuery = listQuery(['createdAt', 'name', 'modelNumber', 'updatedAt'], {
   filters: { category: categorySlug, subCategory: optionalFilter(objectId), active: queryFlag },
 });
 export const productSchema = z.object({
@@ -24,20 +22,27 @@ export const productSchema = z.object({
   name: requiredString('Product name', 160),
   modelNumber: optionalString('Model number', 80),
   description: optionalString('Description', 2000),
-  imageAlt: optionalString('Image description', 200),
+  /** Used by BlueAab products, which have their own page. */
+  seoTitle: optionalString('SEO title', SEO_LIMITS.title),
+  seoDescription: optionalString('SEO description', SEO_LIMITS.description),
   icon: z.preprocess((v) => v ?? '', z.string().trim().regex(/^(fa-[a-z0-9-]+)?$/, 'Use a Font Awesome name such as fa-wind').max(60)),
   specifications: z
     .array(z.object({ label: requiredString('Specification', 80), value: requiredString('Value', 300) }))
     .max(40, 'Up to 40 specifications')
     .default([]),
   isActive: z.boolean().default(true),
-  sortOrder,
   /** Kept image ids and "new" for each upload, in order. */
   imageOrder: z.array(z.string().max(300)).max(12).default([]),
   updatedAt,
 });
 export const createProductSchema = productSchema.extend({ category: categorySlug, requestId });
 export const activeSchema = z.object({ isActive: z.boolean() });
+/** Search engine details of a category's page. */
+export const categorySeoSchema = z.object({
+  seoTitle: optionalString('SEO title', SEO_LIMITS.title),
+  seoDescription: optionalString('SEO description', SEO_LIMITS.description),
+  updatedAt,
+});
 export const subCategorySchema = z.object({
   name: requiredString('Category name', 80),
   description: optionalString('Description', 500),
@@ -48,7 +53,7 @@ export const subCategorySchema = z.object({
 
 /* portfolio and blog */
 const contentFilters = { published: queryFlag, category: optionalFilter(z.string().trim().max(60)) };
-export const portfolioListQuery = listQuery(['sortOrder', 'title', 'createdAt', 'updatedAt'], { order: 'asc', filters: contentFilters });
+export const portfolioListQuery = listQuery(['createdAt', 'title', 'updatedAt'], { filters: contentFilters });
 export const blogListQuery = listQuery(['createdAt', 'title', 'publishedAt', 'updatedAt'], { filters: contentFilters });
 export const publishedSchema = z.object({ isPublished: z.boolean() });
 
@@ -61,7 +66,6 @@ export const portfolioSchema = z.object({
   imageAlt: optionalString('Image description', 200),
   categories: names(10, 60).refine((v) => v.length, 'Select at least one category'),
   isPublished: z.boolean().default(false),
-  sortOrder,
   updatedAt,
 });
 export const blogSchema = z.object({
@@ -95,24 +99,6 @@ export const statusSchema = z.object({
   notify: z.boolean().default(false),
 });
 export const remarkSchema = z.object({ text: requiredString('Remark', 1000), requestId });
-
-/* billing records */
-export const billingListQuery = listQuery(['updatedAt', 'contactNumber']);
-/** One record per line: contact number, then an optional name or invoice number. */
-export const billingImportSchema = z.object({ text: requiredString('List of contact numbers', 200_000) }).transform(({ text }, ctx) => {
-  const records = new Map();
-  const skipped = [];
-  text.split(/\r?\n/).forEach((line, i) => {
-    if (!line.trim()) return;
-    const [first, ...rest] = line.split(/[,;\t]/);
-    const parsed = contactNumber.safeParse(first);
-    if (parsed.success) records.set(parsed.data, { contactNumber: parsed.data, reference: rest.map((v) => v.trim()).filter(Boolean).join(', ').slice(0, 200) });
-    else skipped.push(i + 1);
-  });
-  if (records.size) return { records: [...records.values()], skipped };
-  ctx.addIssue({ code: 'custom', path: ['text'], message: 'No valid contact number found. Start each line with a 10-digit contact number.' });
-  return z.NEVER;
-});
 
 /* settings */
 const warrantyMonths = z.coerce.number({ error: 'Enter the number of months' }).int('Enter whole months').min(1, 'Between 1 and 240').max(240, 'Between 1 and 240');

@@ -2,11 +2,14 @@ import { useEffect } from 'react';
 import { useBlocker } from 'react-router';
 import { ConfirmDialog } from './ConfirmDialog';
 
-/** Warns before leaving, reloading or closing with unsaved changes. */
-export function UnsavedChangesDialog({ when }) {
+/**
+ * Warns before leaving, reloading or closing with unsaved changes.
+ * `keepOnSearch`: the form stays on screen when the address's search part changes (filters of a list).
+ */
+export function UnsavedChangesDialog({ when, keepOnSearch = false }) {
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      when && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search),
+      when && (currentLocation.pathname !== nextLocation.pathname || (!keepOnSearch && currentLocation.search !== nextLocation.search)),
   );
 
   useEffect(() => {

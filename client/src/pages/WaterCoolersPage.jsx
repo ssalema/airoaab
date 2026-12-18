@@ -6,6 +6,10 @@ import { IconList } from '../components/sections/IconList.jsx';
 import { PageHero } from '../components/sections/PageHero.jsx';
 import { PageSection } from '../components/sections/PageSection.jsx';
 import { SplitSection } from '../components/sections/SplitSection.jsx';
+import { findRoute } from '../config/routes.js';
+
+/** Banner text, also the page's search engine fallback. */
+const HERO = findRoute('/water-coolers');
 
 const FEATURES = [
   { icon: 'fa-hand-holding-water', title: 'Pure & Hygienic Water', text: 'Advanced filtration systems (for Platinum Series models) ensure safe, great-tasting water.' },
@@ -19,7 +23,7 @@ const FEATURES = [
 export default function WaterCoolersPage() {
   return (
     <PageMain name="water-coolers">
-      <PageHero title="Refreshingly Cool Water Solutions" text="Healthy Hydration for Homes, Offices & Industries." image="/img/water-cooler-hero.jpg" />
+      <PageHero title={HERO.heading} text={HERO.text} image="/img/water-cooler-hero.jpg" />
       <SplitSection id="water-coolers-intro" title="Clean, Chilled Water at Your Fingertips" image="/img/water-cooler-intro.jpg" alt="Family drinking water from a modern water cooler">
         <p>Access to clean and refreshing drinking water is essential for health, productivity, and comfort in any environment. Airoaab Technologies offers a comprehensive range of water coolers designed to provide instant access to perfectly chilled water for homes, offices, schools, and industrial facilities.</p>
         <p>Our selection includes various models, from compact bottled water dispensers to heavy-duty plumbed-in units, all built with hygiene, efficiency, and durability in mind. Ensure your space always has a reliable source of hydration with our trusted water cooler solutions.</p>

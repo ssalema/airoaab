@@ -57,9 +57,11 @@ export function WarrantySettings({ data }) {
             </Box>
           </Box>
         ))}
-        <Box sx={{ display: 'grid', mt: 2 }}>
-          <SaveButton saving={save.isPending} disabled={!isDirty} />
-        </Box>
+        {(isDirty || save.isPending) && (
+          <Box sx={{ display: 'grid', mt: 2 }}>
+            <SaveButton saving={save.isPending} />
+          </Box>
+        )}
       </Card>
       <UnsavedChangesDialog when={isDirty && !save.isPending} />
     </Box>

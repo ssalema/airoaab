@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { SEO_LIMITS } from '../constants/index.js';
 import { assetSchema } from './shared.js';
 
 const { ObjectId } = mongoose.Schema.Types;
@@ -12,7 +13,6 @@ const productSchema = new mongoose.Schema(
     modelNumber: { type: String, trim: true, maxlength: 80, default: '' },
     description: { type: String, trim: true, maxlength: 2000, default: '' },
     images: { type: [assetSchema], default: [] },
-    imageAlt: { type: String, trim: true, maxlength: 200, default: '' },
     /** Icon shown when there is no image, e.g. "fa-wind". */
     icon: { type: String, trim: true, maxlength: 60, default: '' },
     specifications: {
@@ -25,16 +25,21 @@ const productSchema = new mongoose.Schema(
       default: [],
     },
     isActive: { type: Boolean, default: true },
-    sortOrder: { type: Number, default: 0 },
+    /** Address of a BlueAab product's own page: /blueaab/products/<slug>. Never changes, so shared links keep working. */
+    slug: { type: String, trim: true, lowercase: true, maxlength: 100 },
+    /** Search engine details of that page. Empty: the page uses the product name and description. */
+    seoTitle: { type: String, trim: true, maxlength: SEO_LIMITS.title, default: '' },
+    seoDescription: { type: String, trim: true, maxlength: SEO_LIMITS.description, default: '' },
     /** Prevents duplicates when a save is repeated. */
     requestId: { type: String, select: false },
   },
   { timestamps: true, versionKey: false, collection: 'products' },
 );
 
-productSchema.index({ category: 1, isActive: 1, sortOrder: 1, _id: 1 });
+productSchema.index({ category: 1, isActive: 1, createdAt: -1, _id: -1 });
 productSchema.index({ subCategory: 1 });
 productSchema.index({ modelNumber: 1 });
-productSchema.index({ requestId: 1 }, { unique: true, partialFilterExpression: { requestId: { $type: 'string' } } });
+productSchema.index({ slug: 1 }, { unique: true, partialFilterExpression: { slug: { $type: 'string' } } });
+productSchema.index({ requestId: 1 },{ unique: true, partialFilterExpression: { requestId: { $type: 'string' } } });
 
 export const Product = mongoose.model('Product', productSchema);

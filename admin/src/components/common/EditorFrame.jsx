@@ -23,7 +23,9 @@ export function EditorCard({ title, subtitle, action, children }) {
  */
 export function EditorFrame({ title, breadcrumbs, main, side, onSubmit, dirty, saving, reading = false, progress, saveLabel, backTo, remove }) {
   const [confirming, setConfirming] = useState(false);
-  const message = saving ? (progress !== null && progress < 100 ? `Uploading ${progress}%` : 'Saving…') : reading ? 'Preparing picture…' : dirty ? 'You have unsaved changes.' : 'No changes to save.';
+  const message = saving ? (progress !== null && progress < 100 ? `Uploading ${progress}%` : 'Saving…') : reading ? 'Preparing image…' : 'You have unsaved changes.';
+  // The save bar appears only once something has changed.
+  const showBar = dirty || saving || reading;
   return (
     <Box component="form" noValidate onSubmit={onSubmit} onKeyDown={preventEnterSubmit}>
       <PageHeader
@@ -35,7 +37,7 @@ export function EditorFrame({ title, breadcrumbs, main, side, onSubmit, dirty, s
         <Box sx={{ display: 'grid', gap: 2 }}>{main}</Box>
         <Box sx={{ display: 'grid', gap: 2 }}>{side}</Box>
       </Box>
-      <FormActionBar message={message} saving={saving} disabled={!dirty || reading} saveLabel={saveLabel} cancelTo={backTo} />
+      {showBar && <FormActionBar message={message} saving={saving} disabled={!dirty || reading} saveLabel={saveLabel} cancelTo={backTo} />}
       {saving && progress !== null && <LinearProgress variant={progress < 100 ? 'determinate' : 'indeterminate'} value={progress} sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 'tooltip' }} />}
       <UnsavedChangesDialog when={dirty && !saving} />
       {remove && (

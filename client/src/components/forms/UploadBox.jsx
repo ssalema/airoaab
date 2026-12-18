@@ -14,13 +14,13 @@ function Preview({ file, onRemove, disabled }) {
     return () => URL.revokeObjectURL(objectUrl);
   }, [file]);
   return (
-    <li className="tw:flex tw:items-center tw:gap-3 tw:rounded tw:border tw:border-gray-200 tw:p-2">
-      {url ? <img src={url} alt="" className="tw:h-12 tw:w-12 tw:rounded tw:object-cover" /> : <i className="fas fa-file-alt fa-2x text-primary" aria-hidden="true"></i>}
+    <li className="tw:flex tw:min-w-0 tw:items-center tw:gap-3 tw:rounded tw:border tw:border-gray-200 tw:p-2">
+      {url ? <img src={url} alt="" className="tw:h-12 tw:w-12 tw:shrink-0 tw:rounded tw:object-cover" /> : <i className="fas fa-file-alt fa-2x text-primary tw:shrink-0" aria-hidden="true"></i>}
       <span className="tw:min-w-0 tw:flex-1">
         <span className="tw:block tw:truncate">{file.name}</span>
         <small className="text-muted">{sizeText(file.size)}</small>
       </span>
-      <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onRemove} disabled={disabled} aria-label={`Remove ${file.name}`}>
+      <button type="button" className="btn btn-sm btn-outline-secondary tw:shrink-0" onClick={onRemove} disabled={disabled} aria-label={`Remove ${file.name}`}>
         <i className="fas fa-times" aria-hidden="true"></i>
       </button>
     </li>
@@ -106,7 +106,7 @@ export function UploadBox({ label, required, title, formats, accept, maxFiles = 
         </label>
       )}
       {value.length > 0 && (
-        <ul className="list-unstyled tw:mt-2 tw:grid tw:gap-2 mb-0">
+        <ul className="list-unstyled tw:mt-2 tw:grid tw:grid-cols-1 tw:gap-2 mb-0">
           {value.map((file, i) => (
             <Preview key={`${file.name}${file.lastModified}${file.size}`} file={file} disabled={disabled} onRemove={() => onChange(value.filter((_, n) => n !== i))} />
           ))}

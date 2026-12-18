@@ -111,10 +111,10 @@ export function Topbar({ onMenuClick, showMenuButton }) {
           slotProps={{ paper: { sx: { minWidth: 200, mt: 1 } } }}
         >
           <MenuItem
-            selected={pathname === ROUTES.SETTINGS}
+            selected={pathname === ROUTES.PROFILE}
             onClick={() => {
               setAnchor(null);
-              navigate(ROUTES.settingsTab('profile'));
+              navigate(ROUTES.PROFILE);
             }}
           >
             <ListItemIcon>

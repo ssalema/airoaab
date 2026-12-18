@@ -22,7 +22,7 @@ export function ProductImages({ value, onChange, reading, onReading, disabled, e
   const room = MAX_PRODUCT_IMAGES - value.length;
 
   const add = async (files) => {
-    if (files.length > room) enqueueSnackbar(`A product can have up to ${MAX_PRODUCT_IMAGES} pictures`, { variant: 'warning' });
+    if (files.length > room) enqueueSnackbar(`A product can have up to ${MAX_PRODUCT_IMAGES} images`, { variant: 'warning' });
     onReading(true);
     const added = [];
     for (const file of files.slice(0, room)) {
@@ -49,7 +49,7 @@ export function ProductImages({ value, onChange, reading, onReading, disabled, e
       <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))' }}>
         {value.map((image, i) => (
           <Box key={image.key} sx={tile}>
-            <Box component="img" src={image.file ? image.url : imageUrl(image.url, 220)} alt={`Picture ${i + 1}`} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+            <Box component="img" src={image.file ? image.url : imageUrl(image.url, 220)} alt={`Image ${i + 1}`} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
             {i === 0 && (
               <Typography variant="caption" sx={{ position: 'absolute', top: 6, left: 6, px: 0.75, borderRadius: radius.sm, bgcolor: 'primary.main', color: 'common.white', fontWeight: 600 }}>Main</Typography>
             )}
@@ -61,7 +61,7 @@ export function ProductImages({ value, onChange, reading, onReading, disabled, e
               ].map(({ label, Icon, run, off }) => (
                 <Tooltip key={label} title={label}>
                   <span>
-                    <IconButton size="small" aria-label={`${label}: picture ${i + 1}`} disabled={disabled || off} onClick={run} sx={{ color: 'common.white', '&.Mui-disabled': { color: onBrand.textSubtle } }}>
+                    <IconButton size="small" aria-label={`${label}: image ${i + 1}`} disabled={disabled || off} onClick={run} sx={{ color: 'common.white', '&.Mui-disabled': { color: onBrand.textSubtle } }}>
                       <Icon size={16} />
                     </IconButton>
                   </span>
@@ -79,7 +79,7 @@ export function ProductImages({ value, onChange, reading, onReading, disabled, e
             sx={{ ...tile, borderStyle: 'dashed', borderColor: 'outline.main', display: 'grid', placeContent: 'center', justifyItems: 'center', gap: 0.5, font: 'inherit', color: 'text.secondary', cursor: 'pointer', '&:hover, &:focus-visible': { borderColor: 'primary.main', color: 'primary.main' } }}
           >
             {reading ? <CircularProgress size={22} /> : <ImagePlus size={24} strokeWidth={iconStroke.badge} />}
-            <Typography variant="caption">Add pictures</Typography>
+            <Typography variant="caption">Add images</Typography>
           </Box>
         )}
       </Box>
@@ -96,7 +96,7 @@ export function ProductImages({ value, onChange, reading, onReading, disabled, e
         }}
       />
       <Typography variant="caption" color={error ? 'error' : 'text.secondary'}>
-        {error?.message ?? `PNG, JPG or WEBP, up to ${MAX_PRODUCT_IMAGES} pictures. Large photos are made smaller automatically.`}
+        {error?.message ?? `PNG, JPG or WEBP, up to ${MAX_PRODUCT_IMAGES} images. Large photos are made smaller automatically.`}
       </Typography>
     </>
   );

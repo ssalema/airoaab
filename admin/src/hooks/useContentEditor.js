@@ -6,8 +6,11 @@ import { newRequestId } from '../utils/requestId';
 import { useApiMutation } from './useApiMutation';
 import { useSavedRedirect } from './useSavedRedirect';
 
-/** Save, delete and picture logic of an editor. `kind`: portfolio | blog */
-export function useContentEditor({ kind, item, form, backTo, toBody }) {
+/**
+ * Save, delete and picture logic of an editor. `kind`: portfolio | blog
+ * Saving returns to `backTo`; deleting to `listTo`.
+ */
+export function useContentEditor({ kind, item, form, backTo, listTo = backTo, toBody }) {
   // Newly chosen picture: { file, url }
   const [picture, setPicture] = useState(null);
   const [reading, setReading] = useState(false);
@@ -17,7 +20,6 @@ export function useContentEditor({ kind, item, form, backTo, toBody }) {
   // Same id on every attempt, so a retry does not add it twice.
   const [requestId] = useState(newRequestId);
   const { saved, leaveTo } = useSavedRedirect();
-  const onSuccess = () => leaveTo(backTo);
 
   const save = useApiMutation(
     (values) => {
@@ -25,13 +27,13 @@ export function useContentEditor({ kind, item, form, backTo, toBody }) {
       setProgress(picture ? 0 : null);
       return item ? contentApi.update(kind, item._id, body, picture?.file, setProgress) : contentApi.create(kind, { ...body, requestId }, picture?.file, setProgress);
     },
-    { onSuccess },
+    { onSuccess: () => leaveTo(backTo) },
   );
-  const remove = useApiMutation(() => contentApi.remove(kind, item._id), { gone: queryKeys.contentItem(kind, item?._id), onSuccess });
+  const remove = useApiMutation(() => contentApi.remove(kind, item._id), { gone: queryKeys.contentItem(kind, item?._id), onSuccess: () => leaveTo(listTo) });
 
   const submit = form.handleSubmit((values) => {
     if (!picture && !item?.image?.url) {
-      form.setError('image', { type: 'custom', message: 'Please add a picture' });
+      form.setError('image', { type: 'custom', message: 'Please add an image' });
       return undefined;
     }
     return save.mutateAsync(values).catch((error) => applyServerErrors(error, form.setError));

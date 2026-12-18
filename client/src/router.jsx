@@ -69,6 +69,7 @@ export const router = createBrowserRouter([
         children: [
           ...Object.entries(PAGES).map(([path, load]) => ({ path, ...page(load) })),
           { path: '/blog/:slug', ...page(() => import('./pages/BlogPostPage.jsx')) },
+          { path: '/blueaab/products/:slug', ...page(() => import('./pages/BlueAabProductPage.jsx')) },
           // Keeps old website links ("/split-ac.html") working.
           ...ROUTES.map(({ path }) => ({ path: path === '/' ? '/index.html' : `${path}.html`, element: <Navigate to={path} replace /> })),
           ...Object.entries(MOVED).flatMap(([from, to]) => [from, `${from}.html`].map((path) => ({ path, element: <Navigate to={to} replace /> }))),

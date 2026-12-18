@@ -12,18 +12,22 @@ export const ROUTES = Object.freeze({
   products: (category) => `/products/${category}`,
   productNew: (category) => `/products/${category}/new`,
   product: (category, id) => `/products/${category}/${id}`,
+  productEdit: (category, id) => `/products/${category}/${id}/edit`,
   PORTFOLIO: '/portfolio',
   PORTFOLIO_NEW: '/portfolio/new',
   project: (id) => `/portfolio/${id}`,
+  projectEdit: (id) => `/portfolio/${id}/edit`,
   BLOG: '/blog',
   BLOG_NEW: '/blog/new',
   post: (id) => `/blog/${id}`,
+  postEdit: (id) => `/blog/${id}/edit`,
   INBOX: '/inbox',
   inbox: (type) => `/inbox/${type}`,
   /** Only records that still need work. */
   inboxOpen: (type) => `/inbox/${type}?status=open`,
   inboxRecord: (type, id) => `/inbox/${type}/${id}`,
   customer: (id) => `/inbox/customers/${id}`,
+  PROFILE: '/profile',
   SETTINGS: '/settings',
   settingsTab: (tab) => `/settings?tab=${tab}`,
 });
@@ -35,8 +39,7 @@ export const CATEGORIES = Object.freeze({
   'water-coolers': { name: 'Water Coolers', subtitle: 'Products on the Water Coolers page.' },
   'deep-freezers': { name: 'Deep Freezers', subtitle: 'Products on the Deep Freezers page.' },
   'ice-machines': { name: 'Ice Machine', subtitle: 'Products on the Ice Machines page.' },
-  purifier: { name: 'Purifier', subtitle: 'Products on the Purifier page.' },
-  blueaab: { name: 'BlueAab', subtitle: 'Products and categories on the BlueAab page.', subCategories: true },
+  blueaab: { name: 'BlueAab', subtitle: 'Products on the BlueAab page.' },
 });
 export const MAX_PRODUCT_IMAGES = 6;
 

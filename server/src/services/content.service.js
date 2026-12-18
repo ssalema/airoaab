@@ -58,8 +58,6 @@ async function applyDerived(kind, item) {
   if (kind === 'blog') {
     if (!item.slug) item.slug = await uniqueSlug(BlogPost, item.title, item._id);
     if (item.isPublished && !item.publishedAt) item.publishedAt = new Date();
-  } else if (item.isNew && !item.sortOrder) {
-    item.sortOrder = ((await PortfolioProject.findOne().sort({ sortOrder: -1 }).select('sortOrder').lean())?.sortOrder ?? 0) + 1;
   }
 }
 
@@ -149,7 +147,7 @@ const CARD = 'title slug excerpt image.url imageAlt category tags isFeatured pub
 export async function publicPortfolio() {
   const projects = await PortfolioProject.find({ isPublished: true })
     .select('title description image.url imageAlt categories')
-    .sort({ sortOrder: 1, _id: 1 })
+    .sort({ createdAt: -1, _id: -1 })
     .lean();
   const used = new Set(projects.flatMap((p) => p.categories));
   const extra = [...used].filter((c) => !PORTFOLIO_CATEGORIES.includes(c)).sort();

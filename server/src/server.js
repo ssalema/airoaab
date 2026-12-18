@@ -3,12 +3,13 @@ import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { AdminUser, BusinessSetting } from './models/index.js';
-import { ensureMainCategories } from './services/catalog.service.js';
+import { ensureMainCategories, ensureProductSlugs } from './services/catalog.service.js';
 import { startEmailWorker, stopEmailWorker } from './services/email.service.js';
 
 async function bootstrap() {
   await connectDatabase();
   await ensureMainCategories();
+  await ensureProductSlugs();
   await BusinessSetting.getSingleton();
   if (!(await AdminUser.exists({}))) logger.warn('No admin account yet. Run "npm run admin:create" to make one.');
   if (!env.cloudinaryEnabled) logger.warn('Cloudinary is not set up: files are kept in server/.data/uploads (development only).');

@@ -8,11 +8,11 @@ import { PageSection } from '../components/sections/PageSection.jsx';
 import { SplitSection } from '../components/sections/SplitSection.jsx';
 
 const TYPES = [
-  { to: '/contact', icon: 'fa-temperature-low', title: 'Chiller Rooms (+0°C to +10°C)', text: 'Ideal for fresh produce, dairy, beverages, and general refrigerated storage.' },
-  { to: '/contact', icon: 'fa-snowflake', title: 'Freezer Rooms (-18°C to -25°C)', text: 'Perfect for long-term storage of meats, frozen foods, and other deep-freeze items.' },
-  { to: '/contact', icon: 'fa-flask', title: 'Controlled Atmosphere (CA) Rooms', text: 'Specialised for fruit and vegetable storage, extending freshness with gas control.' },
-  { to: '/contact', icon: 'fa-cloud-meatball', title: 'Blast Freezers/Chillers', text: 'Rapid cooling/freezing for quick preservation of food products and minimising bacterial growth.' },
-  { to: '/contact', icon: 'fa-box-open', title: 'Modular Cold Rooms', text: 'Flexible, customisable solutions that can be easily expanded or relocated.' },
+  { icon: 'fa-temperature-low', title: 'Chiller Rooms (+0°C to +10°C)', text: 'Ideal for fresh produce, dairy, beverages, and general refrigerated storage.' },
+  { icon: 'fa-snowflake', title: 'Freezer Rooms (-18°C to -25°C)', text: 'Perfect for long-term storage of meats, frozen foods, and other deep-freeze items.' },
+  { icon: 'fa-flask', title: 'Controlled Atmosphere (CA) Rooms', text: 'Specialised for fruit and vegetable storage, extending freshness with gas control.' },
+  { icon: 'fa-cloud-meatball', title: 'Blast Freezers/Chillers', text: 'Rapid cooling/freezing for quick preservation of food products and minimising bacterial growth.' },
+  { icon: 'fa-box-open', title: 'Modular Cold Rooms', text: 'Flexible, customisable solutions that can be easily expanded or relocated.' },
 ];
 const FEATURES = [
   { icon: 'fa-pencil-ruler', title: 'Custom Design & Engineering', text: 'Tailored solutions that fit your specific space, capacity, and temperature requirements.' },
