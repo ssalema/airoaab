@@ -4,6 +4,7 @@ import { AdminUser } from '../models/AdminUser.js';
 import { RefreshToken } from '../models/RefreshToken.js';
 import { ApiError } from '../utils/ApiError.js';
 import { inTransaction } from '../utils/concurrency.js';
+import { weaknessOf } from '../utils/weakPassword.js';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { logActivity } from './activity.service.js';
@@ -217,6 +218,8 @@ export async function changePassword(userId, { currentPassword, newPassword }, m
     const message = 'Current password is incorrect';
     throw ApiError.badRequest(message, [{ field: 'currentPassword', message }]);
   }
+  const weakness = weaknessOf(newPassword, { username: user.username });
+  if (weakness) throw ApiError.badRequest(weakness, [{ field: 'newPassword', message: weakness }]);
   if (await user.comparePassword(newPassword)) {
     const message = 'New password must be different from the current one';
     throw ApiError.badRequest(message, [{ field: 'newPassword', message }]);
