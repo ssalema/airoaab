@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { AVAILABILITY_SLOTS, INBOX } from '../constants/index.js';
-import { addInboxIndexes, customerRefFields, customerSchema, inboxFields, productSnapshotSchema } from './shared.js';
+import { addInboxIndexes, assigneeSchema, customerRefFields, customerSchema, inboxFields, productSnapshotSchema } from './shared.js';
 
 const installationRequestSchema = new mongoose.Schema(
   {
@@ -14,6 +14,8 @@ const installationRequestSchema = new mongoose.Schema(
     instructions: { type: String, trim: true, maxlength: 1000, default: '' },
     additionalDetails: { type: String, trim: true, maxlength: 1000, default: '' },
     scheduledDate: { type: Date, default: null },
+    /** Who visits the customer. Required once scheduled. */
+    assignee: { type: assigneeSchema, default: null },
     /** True until completed or cancelled. Only one open request per product. */
     active: { type: Boolean, default: true },
     ...inboxFields(INBOX.installations.statuses),
@@ -22,6 +24,7 @@ const installationRequestSchema = new mongoose.Schema(
 );
 
 addInboxIndexes(installationRequestSchema);
+installationRequestSchema.index({ 'assignee.employee': 1, status: 1 });
 installationRequestSchema.index({ customerRef: 1, createdAt: -1 });
 installationRequestSchema.index({ registration: 1, createdAt: -1 });
 installationRequestSchema.index({ registration: 1 }, { name: 'one_open_per_registration', unique: true, partialFilterExpression: { active: true } });

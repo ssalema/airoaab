@@ -20,7 +20,7 @@ export default function RegistrationSuccessPage() {
         emailSentTo={result.emailSentTo}
         rows={[['Product', result.productName], ['Product Model', result.modelNumber], ['Serial Number', result.serialNumber]]}
       >
-        {registered && <Link to="/blueaab/requests" className="btn btn-primary">Installation / Service Requests</Link>}
+        {registered && <Link to="/blueaab/requests" className="btn btn-primary">Installation / Service Tickets</Link>}
         {registered && <Link to="/blueaab/product-registration" state={{ addProduct: true }} className="btn btn-outline-primary">Add Another Product</Link>}
         <Link to="/blueaab" className={`btn ${registered ? 'btn-outline-primary' : 'btn-primary'}`}>Back to BlueAab</Link>
       </SuccessPanel>

@@ -4,6 +4,7 @@ export const queryKeys = {
   settings: ['settings'],
   numbering: ['numbering'],
   warranty: ['warranty'],
+  employees: ['employees'],
   dashboard: ['dashboard'],
   products: (params) => ['products', 'list', params],
   product: (id) => ['products', 'detail', id],
@@ -14,5 +15,6 @@ export const queryKeys = {
   inboxCounts: ['inbox', 'counts'],
   inbox: (type, params) => ['inbox', 'list', type, params],
   inboxRecord: (type, id) => ['inbox', 'detail', type, id],
+  customers: (params) => ['inbox', 'customers', params],
   customer: (id) => ['inbox', 'detail', 'customer', id],
 };

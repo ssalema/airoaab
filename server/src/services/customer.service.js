@@ -10,6 +10,7 @@ import { ServiceRequest } from '../models/ServiceRequest.js';
 import { WarrantySetting } from '../models/WarrantySetting.js';
 import { ApiError } from '../utils/ApiError.js';
 import { hold, inTransaction } from '../utils/concurrency.js';
+import { buildPaginationMeta, escapeRegex, sortSpec } from '../utils/query.js';
 import { assertReason, reasonOf } from '../utils/statusReason.js';
 import { signCustomerToken } from '../utils/tokens.js';
 import { logActivity } from './activity.service.js';
@@ -218,6 +219,31 @@ async function findCustomer(id, session = null) {
   const customer = await Customer.findById(id).session(session).lean();
   if (!customer) throw ApiError.notFound('Customer not found');
   return customer;
+}
+
+/** Customers with their product counts. `registered`: true for those with a Customer ID, false for those still waiting for one. */
+export async function listCustomers({ page, limit, search, sort, order, registered }) {
+  const filter = {};
+  if (registered !== undefined) filter.customerId = registered ? { $type: 'string' } : { $not: { $type: 'string' } };
+  if (search) {
+    const $regex = escapeRegex(search);
+    filter.$or = ['customerId', 'name', 'contactNumber', 'email'].map((field) => ({ [field]: { $regex, $options: 'i' } }));
+  }
+  const [customers, total] = await Promise.all([
+    Customer.find(filter).select('customerId name contactNumber email address createdAt').sort(sortSpec(sort, order))
+      .skip((page - 1) * limit).limit(limit).maxTimeMS(10_000).lean(),
+    Customer.countDocuments(filter).maxTimeMS(10_000),
+  ]);
+  const counts = await ProductRegistration.aggregate([
+    { $match: { customerRef: { $in: customers.map((c) => c._id) } } },
+    { $group: { _id: '$customerRef', products: { $sum: 1 }, approved: { $sum: { $cond: [{ $eq: ['$status', 'approved'] }, 1, 0] } } } },
+  ]);
+  const byCustomer = new Map(counts.map((c) => [String(c._id), c]));
+  const items = customers.map((c) => {
+    const { products = 0, approved = 0 } = byCustomer.get(String(c._id)) ?? {};
+    return { ...c, customerId: c.customerId ?? '', products, approvedProducts: approved };
+  });
+  return { items, meta: buildPaginationMeta({ page, limit, total }) };
 }
 
 /** The customer with all their records. */

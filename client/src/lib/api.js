@@ -82,6 +82,7 @@ export const api = {
   products: (slug) => get(`/products/${slug}`).then((r) => r.data),
   blueAabProduct: (slug) => get(`/blueaab/products/${slug}`).then((r) => r.data),
   portfolio: () => get('/portfolio').then((r) => r.data),
+  testimonials: () => get('/testimonials').then((r) => r.data),
   blogPosts: (params, signal) => get('/blog', params, signal),
   blogSidebar: () => get('/blog/sidebar').then((r) => r.data),
   blogPost: (slug) => get(`/blog/posts/${slug}`).then((r) => r.data),

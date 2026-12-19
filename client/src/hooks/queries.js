@@ -13,6 +13,7 @@ export const useFormOptions = () => useQuery({ queryKey: ['form-options'], query
 export const useProducts = (slug) => useQuery({ queryKey: ['products', slug], queryFn: () => api.products(slug), enabled: Boolean(slug) });
 export const useBlueAabProduct = (slug) => useQuery({ queryKey: ['blueaab-product', slug], queryFn: () => api.blueAabProduct(slug) });
 export const usePortfolio = () => useQuery({ queryKey: ['portfolio'], queryFn: api.portfolio });
+export const useTestimonials = () => useQuery({ queryKey: ['testimonials'], queryFn: api.testimonials });
 export const useBlogSidebar = () => useQuery({ queryKey: ['blog', 'sidebar'], queryFn: api.blogSidebar });
 export const useBlogPost = (slug) => useQuery({ queryKey: ['blog', 'post', slug], queryFn: () => api.blogPost(slug) });
 export const useBlogPosts = (params) =>

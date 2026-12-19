@@ -6,6 +6,7 @@ import { CARD_SIZES, cardColumn } from '../components/sections/CardGrid.jsx';
 import { CtaSection } from '../components/sections/CtaSection.jsx';
 import { PageSection } from '../components/sections/PageSection.jsx';
 import { Strengths } from '../components/sections/Strengths.jsx';
+import { Testimonials } from '../components/sections/Testimonials.jsx';
 import { useCarousels } from '../hooks/useCarousels.js';
 
 const SLIDES = [
@@ -90,16 +91,17 @@ export default function HomePage() {
       </PageSection>
       <PageSection id="product-categories" title="Our Product Range" tinted>
         <div className="row g-4 justify-content-center">
-          {PRODUCTS.map(({ to, image, title }) => (
+          {PRODUCTS.map(({ to, image, title }, index) => (
             <div className={cardColumn(PRODUCTS.length)} key={to}>
               <Link to={to} className="surface surface--link media-card">
                 <Picture src={image} className="media-card__image" sizes={CARD_SIZES} loading="lazy" />
-                <h3 className="media-card__label on-dark">{title}</h3>
+                <h3 className={`media-card__label on-dark${index % 2 ? ' media-card__label--green' : ''}`}>{title}</h3>
               </Link>
             </div>
           ))}
         </div>
       </PageSection>
+      <Testimonials />
       <CtaSection title="Ready to Enhance Your Comfort & Efficiency?" text="Contact us today for a free consultation and personalised solutions." label="Get a Free Consultation" />
     </PageMain>
   );

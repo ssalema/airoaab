@@ -16,8 +16,8 @@ import { EmailStatusChip, StatusChip } from '../../components/common/StatusChip'
 /** [key in `linked`, inbox section, label] */
 const LINKED = [
   ['registration', 'registrations', 'Product registration'],
-  ['installations', 'installations', 'Installation request'],
-  ['services', 'services', 'Service request'],
+  ['installations', 'installations', 'Installation ticket'],
+  ['services', 'services', 'Service ticket'],
 ];
 
 /** Other records of the same product. */
@@ -89,13 +89,14 @@ export function HistoryCard({ record }) {
 }
 
 /** Emails about this record, with a button to send again. */
-export function EmailsCard({ emails }) {
+/** `recipient`: who the emails went to, for the texts. */
+export function EmailsCard({ emails, title = 'Emails to the customer', recipient = 'the customer', emptyText = 'None. The customer did not give an email address.' }) {
   const [sending, setSending] = useState(null);
   const resend = useApiMutation((id) => inboxApi.resendEmail(id));
   return (
     <Card sx={{ p: cardPadding }}>
-      <SectionHeader title="Emails to the customer" />
-      {!emails.length && <Typography variant="body2" color="text.secondary">None. The customer did not give an email address.</Typography>}
+      <SectionHeader title={title} />
+      {!emails.length && <Typography variant="body2" color="text.secondary">{emptyText}</Typography>}
       {emails.map((e, i) => (
         <Box key={e._id}>
           {i > 0 && <Divider />}
@@ -115,7 +116,7 @@ export function EmailsCard({ emails }) {
       <ConfirmDialog
         open={Boolean(sending)}
         title="Send this email again?"
-        message={`"${sending?.subject}" will be sent again to the customer.`}
+        message={`"${sending?.subject}" will be sent again to ${recipient}.`}
         confirmLabel="Send again"
         tone="primary"
         icon={Mail}

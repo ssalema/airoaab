@@ -113,21 +113,21 @@ export const templates = {
   }),
 
   installationConfirmation: (r) => ({
-    subject: `Installation Request ${r.number}`,
-    heading: 'Installation Request Received',
+    subject: `Installation Ticket ${r.number}`,
+    heading: 'Installation Ticket Received',
     greeting: greeting(r),
-    intro: ['We have received your installation request. Our team will contact you to confirm the visit.'],
-    reference: { label: 'Installation Request Number', value: r.number },
+    intro: ['We have received your installation ticket. Our team will contact you to confirm the visit.'],
+    reference: { label: 'Installation Ticket Number', value: r.number },
     tables: [installationTable({ ...r, instructions: '', additionalDetails: '' }), plainProductTable(r.product), customerTable(r)],
     outro: ['Please keep this number for reference.'],
   }),
 
   serviceConfirmation: (r) => ({
-    subject: `Service Request ${r.number}`,
-    heading: 'Service Request Received',
+    subject: `Service Ticket ${r.number}`,
+    heading: 'Service Ticket Received',
     greeting: greeting(r),
-    intro: ['We have received your service request. Our team will contact you soon.'],
-    reference: { label: 'Service Request Number', value: r.number },
+    intro: ['We have received your service ticket. Our team will contact you soon.'],
+    reference: { label: 'Service Ticket Number', value: r.number },
     tables: [serviceTable({ ...r, description: '', additionalDetails: '' }), plainProductTable(r.product), customerTable(r)],
     outro: ['Please keep this number for reference.'],
   }),
@@ -191,12 +191,52 @@ export const templates = {
     outro: ['If you did not send this enquiry, you can ignore this email.'],
   }),
 
+  /** To the assigned employee. Sent by the team, so it may repeat what the customer wrote. */
+  employeeAssignment: (r, { type, employee, update }) => {
+    const kind = type === 'installations' ? 'installation' : 'service';
+    return {
+      subject: `${update ? 'Visit updated' : 'New assignment'}: ${INBOX[type].label} ${r.number}`,
+      heading: update ? 'Visit Details Updated' : `New ${type === 'installations' ? 'Installation' : 'Service'} Assignment`,
+      greeting: `Dear ${employee.name || 'Team Member'},`,
+      intro: [
+        update
+          ? `The details of the ${kind} visit assigned to you have changed. Please see the latest details below.`
+          : `You have been assigned the ${kind} ticket below. Please contact the customer before the visit.`,
+      ],
+      reference: { label: 'Ticket Number', value: r.number },
+      tables: [
+        {
+          title: 'Visit Details',
+          rows: [
+            ['Scheduled Visit Date', formatDate(r.scheduledDate) || 'To be confirmed'],
+            ...(type === 'installations' ? [['Customer Availability', r.availability], ['Preferred Date', formatDate(r.preferredDate)]] : []),
+          ],
+        },
+        {
+          title: 'Customer Details',
+          rows: [
+            ['Customer ID', r.customerId],
+            ['Name', r.customer.name],
+            ['Contact Number', formatPhone(r.customer.contactNumber)],
+            ['Email Address', r.customer.email],
+            ['Address', r.customer.address],
+          ],
+        },
+        productTable(r.product),
+        type === 'installations'
+          ? { title: 'Installation Instructions', rows: [['Instructions', r.instructions], ['Additional Remarks', r.additionalDetails]] }
+          : { title: 'Reported Issue', rows: [['Issue Category', r.issueCategory], ['Problem Description', r.description], ['Additional Remarks', r.additionalDetails]] },
+      ],
+      outro: ['For any question about this visit, please contact the office.'],
+    };
+  },
+
   statusUpdate: (r, { type, note }) => ({
     subject: `${INBOX[type].label} ${r.number ?? r.modelNumber}: ${STATUS_LABELS[r.status]}`,
     heading: `${INBOX[type].label} Update`,
     greeting: greeting(r),
     intro: [`The status of your ${INBOX[type].label.toLowerCase()} is now "${STATUS_LABELS[r.status]}".`, ...noteLine(r, note)],
-    reference: r.number ? { label: 'Request Number', value: r.number } : customerReference(r),
+    reference: r.number ? { label: 'Ticket Number', value: r.number } : customerReference(r),
     tables: type === 'registrations' ? [productTable(r)] : [type === 'installations' ? installationTable(r) : serviceTable(r), productTable(r.product)],
     outro: [
       ...(type === 'registrations' && r.status === 'rejected' && !r.customerId ? ['You can correct the details and register again on our website as a new customer.'] : []),

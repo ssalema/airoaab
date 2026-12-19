@@ -12,25 +12,23 @@ import { preventEnterSubmit } from '../../components/common/FormActionBar';
 import { SaveBar } from '../../components/common/SaveBar';
 import { SectionHeader } from '../../components/common/SectionHeader';
 
-/** Must match services/numbering.service.js on the server. */
-const YEAR_FORMATS = {
-  'YY-YY': (year) => `${String(year).slice(2)}-${String(year + 1).slice(2)}`,
-  'YYYY-YY': (year) => `${year}-${String(year + 1).slice(2)}`,
-  'YYYY-YYYY': (year) => `${year}-${year + 1}`,
-  NONE: () => '',
-};
 const DIGITS = [3, 4, 5, 6, 7, 8];
 
 const schema = z
   .object({
     prefix: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{1,8}$/, 'Use 1 to 8 letters, numbers or hyphens'),
-    fyFormat: z.enum(Object.keys(YEAR_FORMATS)),
     digits: z.number(),
     nextSequence: z.string().trim().regex(/^[1-9]\d*$/, 'Enter a whole number, 1 or more'),
   })
   .refine((v) => v.nextSequence.length <= v.digits, { path: ['nextSequence'], message: 'Longer than the chosen number of digits' });
 
-const toForm = (n) => ({ prefix: n.prefix, fyFormat: n.fyFormat, digits: n.digits, nextSequence: String(n.nextSequence) });
+const toForm = (n) => ({ prefix: n.prefix, digits: n.digits, nextSequence: String(n.nextSequence) });
+
+/** Must match services/numbering.service.js on the server: Customer ID = prefix + random digits, ticket = prefix + YYMMDD + running number. */
+const formatPreview = (item, { prefix = '', digits, nextSequence = '' }) => {
+  const head = prefix.trim().toUpperCase();
+  return item.random ? `${head}${'X'.repeat(item.digits)}` : `${head}${item.dateStamp}${String(nextSequence).trim().padStart(digits, '0')}`;
+};
 
 function ModuleCard({ item, bar }) {
   const { register, control, handleSubmit, reset, setError, formState: { errors, isDirty, dirtyFields } } = useForm({ resolver: zodResolver(schema), defaultValues: toForm(item) });
@@ -38,9 +36,7 @@ function ModuleCard({ item, bar }) {
   useEffect(() => reset(JSON.parse(key)), [key, reset]);
 
   const typed = useWatch({ control });
-  const preview = [typed.prefix?.trim().toUpperCase(), YEAR_FORMATS[typed.fyFormat]?.(item.financialYear), item.random ? 'X'.repeat(item.digits) : String(typed.nextSequence ?? '').padStart(typed.digits, '0')]
-    .filter(Boolean)
-    .join('/');
+  const preview = formatPreview(item, typed);
 
   const save = useApiMutation(({ nextSequence, ...body }) =>
     // Send only if changed: new requests may have moved the number.
@@ -69,14 +65,13 @@ function ModuleCard({ item, bar }) {
           <Typography sx={{ fontWeight: 700, fontSize: '1.125rem', overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>{preview}</Typography>
         </Box>
         <TextField label="Prefix" error={Boolean(errors.prefix)} helperText={errors.prefix?.message} {...register('prefix')} slotProps={{ htmlInput: { maxLength: 8, style: { textTransform: 'uppercase' } } }} />
-        {select('fyFormat', 'Financial year', Object.entries(YEAR_FORMATS).map(([value, show]) => ({ value, label: show(item.financialYear) || 'Not shown' })))}
         {item.random ? (
           <Typography variant="body2" color="text.secondary">Each Customer ID ends in a random {item.digits}-digit number that no other customer has. It is issued when the first registration is approved.</Typography>
         ) : select('digits', 'Digits', DIGITS.map((n) => ({ value: n, label: `${n} (${'1'.padStart(n, '0')})` })))}
         {!item.random && <TextField
           label="Next running number"
           error={Boolean(errors.nextSequence)}
-          helperText={errors.nextSequence?.message ?? 'Can only be raised: used numbers are never given out again.'}
+          helperText={errors.nextSequence?.message ?? "For today. Starts again at 1 each day and can only be raised."}
           {...register('nextSequence')}
           slotProps={{ htmlInput: { inputMode: 'numeric' } }}
         />}
@@ -90,7 +85,7 @@ export function NumberingSettings({ data }) {
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
       <Alert severity="info" variant="outlined">
-        Changes apply to new customers and requests; existing numbers stay as they are. While the financial year is shown, request numbers start again at 1 every 1 April.
+        Changes apply to new customers and tickets; existing numbers stay as they are. Ticket numbers are the prefix, the date (YYMMDD) and a running number that starts again at 1 each day.
       </Alert>
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'repeat(3, minmax(0,1fr))' }, alignItems: 'start' }}>
         {data.map((item) => <ModuleCard key={item.module} item={item} bar={bar} />)}

@@ -78,12 +78,12 @@ export function Header() {
               <Item to="/blog">Blog</Item>
               <Item to="/contact">Contact Us</Item>
             </ul>
-            <Link to="/contact" className="btn btn-primary ms-lg-3">
-              Get a Free Quote
-            </Link>
             <NavLink to="/blueaab" className="blueaab-link ms-lg-3">
               <Picture src="/img/blueaab-logo.png" sizes="134px" alt="BlueAab" />
             </NavLink>
+            <Link to="/contact" className="btn btn-primary ms-lg-3">
+              Get a Free Quote
+            </Link>
           </div>
         </div>
       </nav>

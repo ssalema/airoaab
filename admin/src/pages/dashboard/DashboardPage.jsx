@@ -24,6 +24,7 @@ function activityLink({ entity, entityId, action }) {
   if (INBOX[entity]) return ROUTES.inboxRecord(entity, entityId);
   if (entity === 'portfolio') return ROUTES.project(entityId);
   if (entity === 'blog') return ROUTES.post(entityId);
+  if (entity === 'testimonial') return ROUTES.testimonial(entityId);
   return undefined;
 }
 

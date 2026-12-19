@@ -107,13 +107,13 @@ export const INBOX = Object.freeze({
     released: ['rejected'],
   },
   installations: {
-    label: 'Installation request',
+    label: 'Installation ticket',
     statuses: ['pending', 'scheduled', 'in_progress', 'completed', 'cancelled'],
     open: ['pending', 'scheduled', 'in_progress'],
     released: ['completed', 'cancelled'],
   },
   services: {
-    label: 'Service request',
+    label: 'Service ticket',
     statuses: ['pending', 'scheduled', 'in_progress', 'resolved', 'cancelled'],
     open: ['pending', 'scheduled', 'in_progress'],
     released: ['resolved', 'cancelled'],
@@ -140,13 +140,12 @@ export const STATUS_LABELS = Object.freeze({
 /** Changing to one of these needs a reason, which the customer can see. */
 export const REFUSED_STATUSES = Object.freeze(['rejected', 'cancelled']);
 
-/** Reference numbers, one counter per module. `random`: 8 random digits instead of a counter. */
+/** Reference numbers. Tickets: prefix + YYMMDD + a counter that starts again each day. `random`: prefix + 8 random digits. */
 export const NUMBERING = Object.freeze({
   customer: { label: 'Customer ID', prefix: 'CUST', random: true },
-  installation: { label: 'Installation Request Number', prefix: 'INST' },
-  service: { label: 'Service Request Number', prefix: 'SERV' },
+  installation: { label: 'Installation Ticket Number', prefix: 'INST' },
+  service: { label: 'Service Ticket Number', prefix: 'SERV' },
 });
-export const FY_FORMATS = Object.freeze(['YY-YY', 'YYYY-YY', 'YYYY-YYYY', 'NONE']);
 
 export const EMAIL = Object.freeze({ MAX_ATTEMPTS: 5, RETRY_DELAYS_MIN: [1, 5, 30, 120], WORKER_INTERVAL_MS: 30_000, MAX_PER_RECIPIENT_DAY: 20 });
 

@@ -1,8 +1,9 @@
-/** Portfolio projects and blog posts. */
+/** Portfolio projects, blog posts and testimonials. */
 import { PORTFOLIO_CATEGORIES } from '../constants/index.js';
 import { BlogPost } from '../models/BlogPost.js';
 import { BusinessSetting } from '../models/BusinessSetting.js';
 import { PortfolioProject } from '../models/PortfolioProject.js';
+import { Testimonial } from '../models/Testimonial.js';
 import { ApiError } from '../utils/ApiError.js';
 import { assertUnchanged, hold, inTransaction } from '../utils/concurrency.js';
 import { buildPaginationMeta, escapeRegex, sortSpec } from '../utils/query.js';
@@ -10,10 +11,14 @@ import { uniqueSlug } from '../utils/slug.js';
 import { logActivity } from './activity.service.js';
 import { removeAsset, storeFile } from './storage.service.js';
 
+/** `noun`: used in messages. `image`: needs a picture. `nameField`: the item's display name. */
 const KINDS = {
-  portfolio: { Model: PortfolioProject, label: 'Project', folder: 'portfolio', search: ['title', 'description', 'categories'], category: 'categories' },
-  blog: { Model: BlogPost, label: 'Blog post', folder: 'blog', search: ['title', 'excerpt', 'category', 'tags'], category: 'category' },
+  portfolio: { Model: PortfolioProject, label: 'Project', noun: 'project', folder: 'portfolio', image: true, nameField: 'title', search: ['title', 'description', 'categories'], category: 'categories' },
+  blog: { Model: BlogPost, label: 'Blog post', noun: 'article', folder: 'blog', image: true, nameField: 'title', search: ['title', 'excerpt', 'category', 'tags'], category: 'category' },
+  testimonial: { Model: Testimonial, label: 'Testimonial', noun: 'testimonial', image: false, nameField: 'name', search: ['name', 'role', 'quote'] },
 };
+
+const nameOf = (kind, item) => item[KINDS[kind].nameField];
 
 const searchFilter = (fields, search) => {
   const $regex = escapeRegex(search);
@@ -32,7 +37,7 @@ export function listContent(kind, { search, published, category, ...paging }) {
   const { Model, search: fields, category: categoryField } = KINDS[kind];
   const filter = {};
   if (published !== undefined) filter.isPublished = published;
-  if (category) filter[categoryField] = category;
+  if (category && categoryField) filter[categoryField] = category;
   if (search) filter.$or = searchFilter(fields, search);
   return paginate(Model, filter, paging, '-content');
 }
@@ -50,6 +55,7 @@ export async function contentOptions(kind) {
     const used = await PortfolioProject.distinct('categories');
     return { categories: [...new Set([...PORTFOLIO_CATEGORIES, ...used])] };
   }
+  if (kind === 'testimonial') return {};
   const [categories, tags] = await Promise.all([BlogPost.distinct('category'), BlogPost.distinct('tags')]);
   return { categories: categories.filter(Boolean).sort(), tags: tags.filter(Boolean).sort() };
 }
@@ -76,15 +82,17 @@ const imageRequired = () => ApiError.badRequest('Please add an image', [{ field:
 
 /** Adds an item. If sent again, updates the one already added. */
 export async function createContent(kind, { updatedAt: _version, ...input }, file, actor) {
-  const { Model, folder, label } = KINDS[kind];
-  if (!file) throw imageRequired();
+  const { Model, folder, label, image: needsImage } = KINDS[kind];
+  // Kinds without a picture ignore any file sent.
+  if (!needsImage) file = null;
+  else if (!file) throw imageRequired();
   const findRepeat = () => (input.requestId ? Model.exists({ requestId: input.requestId }) : null);
   const repeat = await findRepeat();
   if (repeat) return updateContent(kind, repeat._id, input, file, actor);
-  const image = await storeFile(file, { folder });
+  const image = file ? await storeFile(file, { folder }) : null;
   try {
-    const item = await inTransaction((session) => saveItem(kind, new Model({ ...input, image }), session));
-    logActivity({ action: `${kind}.create`, entity: kind, entityId: item._id, label: item.title, summary: `${label} added`, actor });
+    const item = await inTransaction((session) => saveItem(kind, new Model({ ...input, ...(image && { image }) }), session));
+    logActivity({ action: `${kind}.create`, entity: kind, entityId: item._id, label: nameOf(kind, item), summary: `${label} added`, actor });
     return item;
   } catch (err) {
     await removeAsset(image);
@@ -95,11 +103,12 @@ export async function createContent(kind, { updatedAt: _version, ...input }, fil
 }
 
 export async function updateContent(kind, id, { updatedAt, ...input }, file, actor) {
-  const { folder, label } = KINDS[kind];
+  const { folder, label, noun, image: needsImage } = KINDS[kind];
+  if (!needsImage) file = null;
   const loadChecked = async (session) => {
     const found = await load(kind, id, session);
-    assertUnchanged(found, updatedAt, kind === 'blog' ? 'article' : 'project');
-    if (!file && !found.image?.publicId) throw imageRequired();
+    assertUnchanged(found, updatedAt, noun);
+    if (needsImage && !file && !found.image?.publicId) throw imageRequired();
     return found;
   };
   // Check before uploading the picture, and again while saving.
@@ -120,7 +129,7 @@ export async function updateContent(kind, id, { updatedAt, ...input }, file, act
     throw err;
   }
   if (image) await removeAsset(previous);
-  logActivity({ action: `${kind}.update`, entity: kind, entityId: item._id, label: item.title, summary: `${label} updated`, actor });
+  logActivity({ action: `${kind}.update`, entity: kind, entityId: item._id, label: nameOf(kind, item), summary: `${label} updated`, actor });
   return item;
 }
 
@@ -129,7 +138,7 @@ export async function setPublished(kind, id, isPublished, actor) {
   item.isPublished = isPublished;
   await applyDerived(kind, item);
   await item.save();
-  logActivity({ action: `${kind}.status`, entity: kind, entityId: item._id, label: item.title, summary: `${KINDS[kind].label} ${isPublished ? 'published' : 'unpublished'}`, actor });
+  logActivity({ action: `${kind}.status`, entity: kind, entityId: item._id, label: nameOf(kind, item), summary: `${KINDS[kind].label} ${isPublished ? 'published' : 'unpublished'}`, actor });
   return item;
 }
 
@@ -137,7 +146,7 @@ export async function deleteContent(kind, id, actor) {
   const item = await load(kind, id);
   await item.deleteOne();
   await removeAsset(item.image);
-  logActivity({ action: `${kind}.delete`, entity: kind, label: item.title, summary: `${KINDS[kind].label} deleted`, actor });
+  logActivity({ action: `${kind}.delete`, entity: kind, label: nameOf(kind, item), summary: `${KINDS[kind].label} deleted`, actor });
 }
 
 /* ---------- website ---------- */
@@ -152,6 +161,14 @@ export async function publicPortfolio() {
   const used = new Set(projects.flatMap((p) => p.categories));
   const extra = [...used].filter((c) => !PORTFOLIO_CATEGORIES.includes(c)).sort();
   return { categories: [...PORTFOLIO_CATEGORIES, ...extra], projects };
+}
+
+export async function publicTestimonials() {
+  return Testimonial.find({ isPublished: true })
+    .select('name role quote')
+    .sort({ sortOrder: 1, createdAt: -1, _id: -1 })
+    .limit(30)
+    .lean();
 }
 
 const live = () => ({ isPublished: true, publishedAt: { $lte: new Date() } });

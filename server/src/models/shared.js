@@ -44,6 +44,22 @@ export const productSnapshotSchema = new mongoose.Schema(
   { _id: false },
 );
 
+/**
+ * Employee assigned to a ticket, with the details they had then.
+ * The ticket keeps them if the employee is deleted later.
+ */
+export const assigneeSchema = new mongoose.Schema(
+  {
+    employee: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee', required: true },
+    name: { type: String, default: '' },
+    contactNumber: { type: String, default: '' },
+    email: { type: String, default: '' },
+    assignedAt: { type: Date, default: Date.now },
+    byName: { type: String, default: '' },
+  },
+  { _id: false },
+);
+
 const remarkSchema = new mongoose.Schema({
   text: { type: String, required: true, trim: true, maxlength: 1000 },
   byName: { type: String, default: '' },

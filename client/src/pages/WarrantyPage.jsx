@@ -13,6 +13,7 @@ export default function WarrantyPage() {
         <div className="surface surface--padded legal">
           <Picture src="/img/blueaab-logo.png" sizes="320px" className="legal__logo" alt="BlueAab: Pure Water. Healthy Life. RO Purifiers and UV Purifiers" />
           <h2>PRODUCT WARRANTY – TERMS & CONDITIONS</h2>
+          <p className="legal__note"><i className="fas fa-circle-info" aria-hidden="true" /> This Warranty only applicable for BlueAab Products.</p>
           <ul className="legal__contact">
             <li><strong>Website:</strong> <a href="https://www.airoaab.com">www.airoaab.com</a></li>
             <li><strong>Email:</strong> <a href="mailto:blueaabcustomercare@gmail.com">blueaabcustomercare@gmail.com</a></li>

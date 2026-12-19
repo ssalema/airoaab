@@ -1,3 +1,4 @@
+import { env } from '../config/env.js';
 import { AVAILABILITY_SLOTS, ISSUE_CATEGORIES } from '../constants/index.js';
 import * as catalog from '../services/catalog.service.js';
 import * as customers from '../services/customer.service.js';
@@ -39,6 +40,7 @@ export const formOptions = read(async () => ({
 export const products = read((req) => cached(`products:${req.params.slug}`, () => catalog.publicProducts(req.params.slug)));
 export const product = read((req) => cached(`product:${req.params.slug}`, () => catalog.publicProduct(req.params.slug)));
 export const portfolio = read(() => cached('portfolio', content.publicPortfolio));
+export const testimonials = read(() => cached('testimonials', content.publicTestimonials));
 export const posts = read(({ validatedQuery: query }) =>
   // Do not cache searches.
   query.search ? content.publicPosts(query) : cached(`posts:${JSON.stringify(query)}`, () => content.publicPosts(query)),
@@ -52,17 +54,19 @@ export const verifyCustomer = personal((req) => customers.verifyCustomer(req.bod
 export const customerProfile = personal((req) => customers.customerProfile(req.customer));
 
 export const createRegistration = submit((req) => requests.createRegistration(req.body, req.file, req.customer), 'Product registered successfully');
-export const createInstallation = submit((req) => requests.createInstallation(req.body, req.customer), 'Installation request submitted');
-export const createService = submit((req) => requests.createService(req.body, req.files, req.customer), 'Service request submitted');
+export const createInstallation = submit((req) => requests.createInstallation(req.body, req.customer), 'Installation ticket submitted');
+export const createService = submit((req) => requests.createService(req.body, req.files, req.customer), 'Service ticket submitted');
 export const requestUpdate = submit((req) => customers.requestUpdate(req.body, req.customer), 'Update request submitted');
 export const createEnquiry = submit((req) => requests.createEnquiry(req.body), 'Message received');
 
 /** Private files in development, opened with a signed link. */
 export const privateFile = asyncHandler(async (req, res) => {
   const { file, mime, name } = openLink(req.params.token);
-  // This policy would stop the browser from showing a PDF.
-  res.removeHeader('Content-Security-Policy');
+  // The default policy would stop the browser from showing a PDF.
+  // Only the admin panel may show the file inside its own page.
+  res.removeHeader('X-Frame-Options');
   res.set({
+    'Content-Security-Policy': `frame-ancestors 'self' ${env.adminOrigins.join(' ')}`,
     'Content-Type': mime,
     'Cache-Control': 'private, no-store',
     'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(name || 'file')}`,

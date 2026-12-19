@@ -21,12 +21,17 @@ export const ROUTES = Object.freeze({
   BLOG_NEW: '/blog/new',
   post: (id) => `/blog/${id}`,
   postEdit: (id) => `/blog/${id}/edit`,
+  TESTIMONIALS: '/testimonials',
+  TESTIMONIALS_NEW: '/testimonials/new',
+  testimonial: (id) => `/testimonials/${id}`,
+  testimonialEdit: (id) => `/testimonials/${id}/edit`,
   INBOX: '/inbox',
   inbox: (type) => `/inbox/${type}`,
   /** Only records that still need work. */
   inboxOpen: (type) => `/inbox/${type}?status=open`,
   inboxRecord: (type, id) => `/inbox/${type}/${id}`,
-  customer: (id) => `/inbox/customers/${id}`,
+  CUSTOMERS: '/customers',
+  customer: (id) => `/customers/${id}`,
   PROFILE: '/profile',
   SETTINGS: '/settings',
   settingsTab: (tab) => `/settings?tab=${tab}`,
@@ -49,10 +54,10 @@ export const INBOX = Object.freeze({
     tab: 'Product registrations', short: 'Registrations', single: 'Product registration', statuses: ['pending', 'approved', 'rejected'],
   },
   installations: {
-    tab: 'Installation requests', short: 'Installations', single: 'Installation request', statuses: ['pending', 'scheduled', 'in_progress', 'completed', 'cancelled'], scheduled: true,
+    tab: 'Installation tickets', short: 'Installations', single: 'Installation ticket', statuses: ['pending', 'scheduled', 'in_progress', 'completed', 'cancelled'], scheduled: true,
   },
   services: {
-    tab: 'Service requests', short: 'Services', single: 'Service request', statuses: ['pending', 'scheduled', 'in_progress', 'resolved', 'cancelled'], scheduled: true,
+    tab: 'Service tickets', short: 'Services', single: 'Service ticket', statuses: ['pending', 'scheduled', 'in_progress', 'resolved', 'cancelled'], scheduled: true,
   },
   enquiries: { tab: 'Contact enquiries', short: 'Enquiries', single: 'Contact enquiry', statuses: ['new', 'in_progress', 'closed'] },
   updates: {

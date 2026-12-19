@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { FY_FORMATS, INBOX, NUMBERING, PRODUCT_CATEGORIES, SEO_LIMITS } from '../constants/index.js';
+import { INBOX, NUMBERING, PRODUCT_CATEGORIES, SEO_LIMITS } from '../constants/index.js';
 import {
   calendarDate, idParam, listQuery, contactNumber, objectId, optionalCalendarDate, optionalEmail, optionalFilter, optionalContactNumber, optionalObjectId,
-  optionalString, queryDate, queryFlag, requestId, requiredString,
+  optionalString, queryDate, queryFlag, requestId, requiredEmail, requiredString,
 } from './common.js';
 
 const categorySlug = z.enum(PRODUCT_CATEGORIES.map((c) => c.slug), { error: 'Unknown product category' });
@@ -51,10 +51,11 @@ export const subCategorySchema = z.object({
   updatedAt,
 });
 
-/* portfolio and blog */
+/* portfolio, blog and testimonials */
 const contentFilters = { published: queryFlag, category: optionalFilter(z.string().trim().max(60)) };
 export const portfolioListQuery = listQuery(['createdAt', 'title', 'updatedAt'], { filters: contentFilters });
 export const blogListQuery = listQuery(['createdAt', 'title', 'publishedAt', 'updatedAt'], { filters: contentFilters });
+export const testimonialListQuery = listQuery(['sortOrder', 'createdAt', 'name', 'updatedAt'], { order: 'asc', filters: { published: queryFlag } });
 export const publishedSchema = z.object({ isPublished: z.boolean() });
 
 const names = (max, length) =>
@@ -81,8 +82,18 @@ export const blogSchema = z.object({
   updatedAt,
 });
 
+export const testimonialSchema = z.object({
+  name: requiredString('Customer name', 100),
+  role: optionalString('Role or company', 100),
+  quote: requiredString('Testimonial', 500),
+  sortOrder: z.coerce.number({ error: 'Enter a number' }).int('Enter a whole number').min(0, 'Between 0 and 9999').max(9999, 'Between 0 and 9999').default(0),
+  isPublished: z.boolean().default(false),
+  updatedAt,
+});
+
 export const createPortfolioSchema = portfolioSchema.extend({ requestId });
 export const createBlogSchema = blogSchema.extend({ requestId });
+export const createTestimonialSchema = testimonialSchema.extend({ requestId });
 
 /* inbox */
 export const inboxParam = z.object({ type: z.enum(Object.keys(INBOX), { error: 'Unknown inbox section' }) });
@@ -91,14 +102,28 @@ export const remarkParam = inboxRecordParam.extend({ remarkId: objectId });
 export const inboxListQuery = listQuery(['createdAt', 'number', 'name', 'status'], {
   filters: { status: optionalFilter(z.string().max(30)), from: queryDate, to: queryDate },
 });
+export const customerListQuery = listQuery(['createdAt', 'name', 'customerId'], { filters: { registered: queryFlag } });
 export const statusSchema = z.object({
   status: z.string({ error: 'Select a status' }).min(1, 'Select a status').max(30),
   note: optionalString('Note', 500),
   // Missing: keep the date. Empty: clear it.
   scheduledDate: z.preprocess((v) => (v === '' ? null : v), calendarDate('Visit date').nullish()),
   notify: z.boolean().default(false),
+  // Missing: keep the assigned employee.
+  assignedTo: z.preprocess((v) => v || undefined, objectId.optional()),
 });
 export const remarkSchema = z.object({ text: requiredString('Remark', 1000), requestId });
+
+/* employees */
+export const employeeSchema = z.object({
+  name: requiredString('Name', 100),
+  contactNumber,
+  email: requiredEmail,
+  isActive: z.boolean().default(true),
+  removePhoto: z.boolean().default(false),
+  updatedAt,
+});
+export const createEmployeeSchema = employeeSchema.extend({ requestId });
 
 /* settings */
 const warrantyMonths = z.coerce.number({ error: 'Enter the number of months' }).int('Enter whole months').min(1, 'Between 1 and 240').max(240, 'Between 1 and 240');
@@ -154,7 +179,6 @@ export const numberingSchema = z
   .object({
     prefix: z.string({ error: 'Prefix is required' }).trim().toUpperCase().regex(/^[A-Z0-9-]{1,8}$/, 'Use 1 to 8 letters, numbers or hyphens'),
     digits: z.coerce.number({ error: 'Select the number of digits' }).int().min(3, 'Between 3 and 8').max(8, 'Between 3 and 8'),
-    fyFormat: z.enum(FY_FORMATS, { error: 'Select a financial year format' }),
     nextSequence: z.coerce.number({ error: 'Enter a number' }).int('Enter a whole number').min(1, 'Must be 1 or more').optional(),
   })
   .refine((v) => v.nextSequence === undefined || String(v.nextSequence).length <= v.digits, {

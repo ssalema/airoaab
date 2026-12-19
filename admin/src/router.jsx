@@ -21,8 +21,12 @@ const PortfolioEditorPage = lazy(pages.portfolioEditor);
 const BlogPage = lazy(pages.blog);
 const BlogViewPage = lazy(pages.blogView);
 const BlogEditorPage = lazy(pages.blogEditor);
+const TestimonialsPage = lazy(pages.testimonials);
+const TestimonialViewPage = lazy(pages.testimonialView);
+const TestimonialEditorPage = lazy(pages.testimonialEditor);
 const InboxPage = lazy(pages.inbox);
 const InboxRecordPage = lazy(pages.inboxRecord);
+const CustomersPage = lazy(pages.customers);
 const CustomerPage = lazy(pages.customer);
 const ProfilePage = lazy(pages.profile);
 const SettingsPage = lazy(pages.settings);
@@ -38,6 +42,12 @@ function ById({ page: Page, allowed, param }) {
   if (allowed && !(params[param] in allowed)) return <NotFoundPage />;
   return <Page key={Object.values(params).join('/')} />;
 }
+/** Customer pages used to be under the Inbox. */
+function OldCustomerLink() {
+  const { id } = useParams();
+  return <Navigate to={ROUTES.customer(id)} replace />;
+}
+
 const product = { allowed: CATEGORIES, param: 'category' };
 const inbox = { allowed: INBOX, param: 'type' };
 
@@ -72,10 +82,16 @@ export const router = createBrowserRouter([
               { path: 'blog/new', element: page(<BlogEditorPage key="new" />, EditorPageSkeleton) },
               { path: 'blog/:id', element: page(<ById page={BlogViewPage} />, ViewPageSkeleton) },
               { path: 'blog/:id/edit', element: page(<ById page={BlogEditorPage} />, EditorPageSkeleton) },
+              { path: 'testimonials', element: page(<TestimonialsPage />, ListPageSkeleton) },
+              { path: 'testimonials/new', element: page(<TestimonialEditorPage key="new" />, EditorPageSkeleton) },
+              { path: 'testimonials/:id', element: page(<ById page={TestimonialViewPage} />, ViewPageSkeleton) },
+              { path: 'testimonials/:id/edit', element: page(<ById page={TestimonialEditorPage} />, EditorPageSkeleton) },
               { path: 'inbox', element: <Navigate to={ROUTES.inbox('registrations')} replace /> },
               { path: 'inbox/:type', element: page(<ById page={InboxPage} {...inbox} />, InboxPageSkeleton) },
-              { path: 'inbox/customers/:id', element: page(<ById page={CustomerPage} />, CustomerPageSkeleton) },
+              { path: 'inbox/customers/:id', element: <OldCustomerLink /> },
               { path: 'inbox/:type/:id', element: page(<ById page={InboxRecordPage} {...inbox} />, DetailPageSkeleton) },
+              { path: 'customers', element: page(<CustomersPage />, ListPageSkeleton) },
+              { path: 'customers/:id', element: page(<ById page={CustomerPage} />, CustomerPageSkeleton) },
               { path: 'profile', element: page(<ProfilePage />, ProfilePageSkeleton) },
               { path: 'settings', element: page(<SettingsPage />, SettingsPageSkeleton) },
               { path: '*', element: page(<NotFoundPage />, SimplePageSkeleton) },

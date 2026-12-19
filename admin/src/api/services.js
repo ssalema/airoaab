@@ -47,7 +47,7 @@ export const productApi = {
   updateSeo: (category, body) => unwrap(http.put(`/admin/categories/${category}/seo`, body)),
 };
 
-/** `kind`: portfolio | blog */
+/** `kind`: portfolio | blog | testimonial */
 export const contentApi = {
   list: (kind, params) => get(`/admin/${kind}`, params),
   options: (kind) => get(`/admin/${kind}/options`),
@@ -70,8 +70,17 @@ export const inboxApi = {
 };
 
 export const customerApi = {
+  list: (params) => get('/admin/customers', params),
   get: (id) => get(`/admin/customers/${id}`),
   remove: (id) => unwrap(http.delete(`/admin/customers/${id}`)),
+};
+
+/** Employees assigned to installation and service tickets. */
+export const employeeApi = {
+  list: () => get('/admin/employees'),
+  create: (data, photo, onProgress) => sendForm('post', '/admin/employees', { data, field: 'photo', files: photo ? [photo] : [], onProgress }),
+  update: (id, data, photo, onProgress) => sendForm('put', `/admin/employees/${id}`, { data, field: 'photo', files: photo ? [photo] : [], onProgress }),
+  remove: (id) => unwrap(http.delete(`/admin/employees/${id}`)),
 };
 
 export const settingsApi = {

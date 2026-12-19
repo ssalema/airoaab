@@ -1,7 +1,7 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useSnackbar } from 'notistack';
 import { Box, CircularProgress, IconButton, Tooltip, Typography } from '@mui/material';
-import { ArrowLeft, ArrowRight, ImagePlus, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ImagePlus, ImageUp, Trash2 } from 'lucide-react';
 import { MAX_PRODUCT_IMAGES } from '../../config/constants';
 import { iconStroke, onBrand, radius } from '../../theme/theme';
 import { imageUrl } from '../../utils/media';
@@ -15,6 +15,10 @@ const tile = { position: 'relative', aspectRatio: '4 / 3', borderRadius: radius.
  */
 export function ProductImages({ value, onChange, reading, onReading, disabled, error }) {
   const input = useRef(null);
+  const swapInput = useRef(null);
+  // Key of the picture being replaced, so its tile can show progress.
+  const swapKey = useRef(null);
+  const [swapping, setSwapping] = useState(null);
   // The list can change while new pictures are read, so use the latest one.
   const latest = useRef(value);
   latest.current = value;
@@ -38,6 +42,35 @@ export function ProductImages({ value, onChange, reading, onReading, disabled, e
     if (added.length) onChange([...latest.current, ...added]);
   };
 
+  const startReplace = (key) => {
+    swapKey.current = key;
+    swapInput.current?.click();
+  };
+
+  // Puts the new picture in the same place, so the order (and Main) stays.
+  const replace = async (file) => {
+    const key = swapKey.current;
+    swapKey.current = null;
+    if (!key) return;
+    setSwapping(key);
+    onReading(true);
+    try {
+      const ready = await prepareImage(file);
+      const url = URL.createObjectURL(ready);
+      const list = latest.current;
+      if (list.some((v) => v.key === key)) {
+        onChange(list.map((v) => (v.key === key ? { key: url, url, file: ready } : v)));
+      } else {
+        URL.revokeObjectURL(url);
+      }
+    } catch (e) {
+      enqueueSnackbar(e.message, { variant: 'warning' });
+    } finally {
+      setSwapping(null);
+      onReading(false);
+    }
+  };
+
   const move = (index, step) => {
     const next = [...value];
     [next[index], next[index + step]] = [next[index + step], next[index]];
@@ -53,9 +86,15 @@ export function ProductImages({ value, onChange, reading, onReading, disabled, e
             {i === 0 && (
               <Typography variant="caption" sx={{ position: 'absolute', top: 6, left: 6, px: 0.75, borderRadius: radius.sm, bgcolor: 'primary.main', color: 'common.white', fontWeight: 600 }}>Main</Typography>
             )}
+            {swapping === image.key && (
+              <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', bgcolor: 'overlay.toolbar' }}>
+                <CircularProgress size={22} sx={{ color: 'common.white' }} />
+              </Box>
+            )}
             <Box sx={{ position: 'absolute', bottom: 0, left: 0, right: 0, display: 'flex', justifyContent: 'center', bgcolor: 'overlay.toolbar' }}>
               {[
                 { label: 'Move earlier', Icon: ArrowLeft, run: () => move(i, -1), off: i === 0 },
+                { label: 'Replace', Icon: ImageUp, run: () => startReplace(image.key), off: reading },
                 { label: 'Remove', Icon: Trash2, run: () => onChange(value.filter((v) => v !== image)) },
                 { label: 'Move later', Icon: ArrowRight, run: () => move(i, 1), off: i === value.length - 1 },
               ].map(({ label, Icon, run, off }) => (
@@ -93,6 +132,18 @@ export function ProductImages({ value, onChange, reading, onReading, disabled, e
           const files = [...e.target.files];
           e.target.value = '';
           if (files.length) add(files);
+        }}
+      />
+      <input
+        ref={swapInput}
+        type="file"
+        hidden
+        accept={IMAGE_TYPES.join(',')}
+        onChange={(e) => {
+          const [file] = e.target.files;
+          e.target.value = '';
+          if (file) replace(file);
+          else swapKey.current = null;
         }}
       />
       <Typography variant="caption" color={error ? 'error' : 'text.secondary'}>

@@ -59,8 +59,8 @@ export const samples = [
     context: { type: 'registrations', note: 'The purchase invoice does not match the product details.' },
   },
   { key: 'product-added', label: 'Another product registered', template: 'productAdded', record: { ...registration, warranty: { expiresAt: day('2027-04-09') } } },
-  { key: 'installation-received', label: 'Installation request received', template: 'installationConfirmation', record: installation },
-  { key: 'service-received', label: 'Service request received', template: 'serviceConfirmation', record: service },
+  { key: 'installation-received', label: 'Installation ticket received', template: 'installationConfirmation', record: installation },
+  { key: 'service-received', label: 'Service ticket received', template: 'serviceConfirmation', record: service },
   { key: 'update-received', label: 'Details update requested', template: 'updateReceived', record: update },
   { key: 'update-approved', label: 'Details update approved', template: 'updateDecision', record: { ...update, status: 'approved' }, context: { note: '' } },
   {
@@ -73,18 +73,33 @@ export const samples = [
   { key: 'registration-status', label: 'Status: product registration', template: 'statusUpdate', record: { ...registration, status: 'approved' }, context: { type: 'registrations', note: '' } },
   {
     key: 'installation-status',
-    label: 'Status: installation request',
+    label: 'Status: installation ticket',
     template: 'statusUpdate',
     record: { ...installation, status: 'scheduled', scheduledDate: day('2026-04-16') },
     context: { type: 'installations', note: 'Our technician will call you before the visit.' },
   },
   {
     key: 'service-status',
-    label: 'Status: service request',
+    label: 'Status: service ticket',
     template: 'statusUpdate',
     record: { ...service, status: 'resolved', scheduledDate: day('2026-04-20') },
     context: { type: 'services', note: 'The filter was replaced.' },
-  },  {
+  },
+  {
+    key: 'installation-assignment',
+    label: 'Employee assigned: installation ticket',
+    template: 'employeeAssignment',
+    record: { ...installation, customer: { ...customer, address: '12, Sample Residency, Station Road\nMumbai, Maharashtra - 400001' }, scheduledDate: day('2026-04-16') },
+    context: { type: 'installations', employee: { name: 'Rahul Shinde' } },
+  },
+  {
+    key: 'service-assignment-update',
+    label: 'Employee assigned: service visit updated',
+    template: 'employeeAssignment',
+    record: { ...service, customer: { ...customer, address: '12, Sample Residency, Station Road\nMumbai, Maharashtra - 400001' }, scheduledDate: day('2026-04-20') },
+    context: { type: 'services', employee: { name: 'Rahul Shinde' }, update: true },
+  },
+  {
     key: 'enquiry-received',
     label: 'Contact enquiry (to the business)',
     template: 'enquiryReceived',

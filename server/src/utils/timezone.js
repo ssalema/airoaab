@@ -54,8 +54,8 @@ export function addMonths(date, months) {
   return zonedMidnight(y, m, Math.min(day, lastDay));
 }
 
-/** Start year of the financial year (1 April to 31 March). */
-export function financialYearStart(date) {
-  const { year, month } = toYearMonth(date);
-  return month >= 4 ? year : year - 1;
+/** The date's day in the app timezone as YYMMDD, e.g. 261219. */
+export function appDateStamp(date) {
+  const { year, month, day } = toYearMonth(date);
+  return [year % 100, month, day].map((n) => String(n).padStart(2, '0')).join('');
 }

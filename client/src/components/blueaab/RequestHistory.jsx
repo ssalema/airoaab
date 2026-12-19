@@ -2,7 +2,7 @@ import { formatDate } from '../../utils/date.js';
 import { reasonText, STATUS_LABELS } from '../../utils/details.js';
 import { SectionTitle } from '../forms/RequestPage.jsx';
 
-const TYPES = { installation: 'Installation Request', service: 'Service Request', update: 'Customer Details Update' };
+const TYPES = { installation: 'Installation Ticket', service: 'Service Ticket', update: 'Customer Details Update' };
 
 const requestedText = ({ email, address }) => [email && 'Email address', address && 'Installation address'].filter(Boolean).join(', ');
 

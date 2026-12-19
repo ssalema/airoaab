@@ -102,7 +102,7 @@ export function getErrorMessage(error, fallback = 'Something went wrong. Please 
 }
 
 // Upload errors show as a message, since they have no form input.
-const NON_FORM_FIELDS = new Set(['images', 'image', 'avatar']);
+const NON_FORM_FIELDS = new Set(['images', 'image', 'avatar', 'photo']);
 
 /** Shows the server's field errors in the form. */
 export function applyServerErrors(error, setError) {

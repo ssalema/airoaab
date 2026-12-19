@@ -25,6 +25,8 @@ router.get('/products/:slug', validate({ params: slugParam }), c.products);
 /** A BlueAab product's own page. */
 router.get('/blueaab/products/:slug', validate({ params: slugParam }), c.product);
 router.get('/portfolio', c.portfolio);
+/** "What Our Customers Say" on the home page. */
+router.get('/testimonials', c.testimonials);
 router.get('/blog', validate({ query: listQuery(['publishedAt'], { filters: { category: name, tag: name } }) }), c.posts);
 router.get('/blog/sidebar', c.blogSidebar);
 router.get('/blog/posts/:slug', validate({ params: slugParam }), c.post);

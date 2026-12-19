@@ -3,6 +3,7 @@ import * as customers from '../services/customer.service.js';
 import * as content from '../services/content.service.js';
 import { getDashboard } from '../services/dashboard.service.js';
 import { resendEmail } from '../services/email.service.js';
+import * as employees from '../services/employee.service.js';
 import * as inbox from '../services/inbox.service.js';
 import { listNumbering, updateNumbering } from '../services/numbering.service.js';
 import * as settings from '../services/settings.service.js';
@@ -44,7 +45,7 @@ export const categories = {
   removeSub: handle((req) => catalog.deleteSubCategory(req.params.id, req.user), { message: 'Category deleted' }),
 };
 
-/** Shared by portfolio and blog. */
+/** Shared by portfolio, blog and testimonials. */
 export const contentHandlers = (kind) => ({
   list: handle((req) => content.listContent(kind, req.validatedQuery)),
   options: handle(() => content.contentOptions(kind)),
@@ -65,8 +66,16 @@ export const inboxHandlers = {
   remove: handle((req) => inbox.deleteRecord(req.params.type, req.params.id, req.user), { message: 'Record deleted' }),
 };
 export const customerHandlers = {
+  list: handle((req) => customers.listCustomers(req.validatedQuery)),
   get: handle((req) => customers.getCustomer(req.params.id)),
   remove: handle((req) => customers.deleteCustomer(req.params.id, req.user), { message: 'Customer deleted' }),
+};
+
+export const employeeHandlers = {
+  list: handle(() => employees.listEmployees()),
+  create: handle((req) => employees.createEmployee(req.body, req.file, req.user), { message: 'Employee added', statusCode: 201 }),
+  update: handle((req) => employees.updateEmployee(req.params.id, req.body, req.file, req.user), { message: 'Employee saved' }),
+  remove: handle((req) => employees.deleteEmployee(req.params.id, req.user), { message: 'Employee deleted' }),
 };
 
 export const resend = handle((req) => resendEmail(req.params.id), { message: 'Email is being sent' });

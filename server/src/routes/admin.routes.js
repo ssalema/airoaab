@@ -35,10 +35,12 @@ router.put('/products/:id', byId, ...productImages, validate({ body: v.productSc
 router.patch('/products/:id/active', validate({ params: v.idParam, body: v.activeSchema }), c.products.setActive);
 router.delete('/products/:id', byId, c.products.remove);
 
-/* portfolio and blog */
+/* portfolio, blog and testimonials */
 for (const [kind, query, createBody, body] of [
   ['portfolio', v.portfolioListQuery, v.createPortfolioSchema, v.portfolioSchema],
   ['blog', v.blogListQuery, v.createBlogSchema, v.blogSchema],
+  // Has no picture: any file sent is ignored.
+  ['testimonial', v.testimonialListQuery, v.createTestimonialSchema, v.testimonialSchema],
 ]) {
   const h = c.contentHandlers(kind);
   const image = formData('image', UPLOADS.image);
@@ -61,6 +63,7 @@ router.patch('/inbox/:type/:id/status', validate({ params: v.inboxRecordParam, b
 router.post('/inbox/:type/:id/remarks', validate({ params: v.inboxRecordParam, body: v.remarkSchema }), inbox.addRemark);
 router.delete('/inbox/:type/:id/remarks/:remarkId', validate({ params: v.remarkParam }), inbox.removeRemark);
 router.delete('/inbox/:type/:id', record, inbox.remove);
+router.get('/customers', validate({ query: v.customerListQuery }), c.customerHandlers.list);
 router.get('/customers/:id', byId, c.customerHandlers.get);
 router.delete('/customers/:id', byId, c.customerHandlers.remove);
 router.post('/emails/:id/resend', byId, c.resend);
@@ -75,6 +78,11 @@ router.delete('/settings/branding/:field', validate({ params: v.brandingParam })
 router.get('/numbering', settings.numbering);
 router.put('/numbering/:module', validate({ params: v.numberingParam, body: v.numberingSchema }), settings.updateNumbering);
 router.get('/warranty', settings.warranty);
+const employeePhoto = formData('photo', UPLOADS.avatar);
+router.get('/employees', c.employeeHandlers.list);
+router.post('/employees', ...employeePhoto, validate({ body: v.createEmployeeSchema }), c.employeeHandlers.create);
+router.put('/employees/:id', byId, ...employeePhoto, validate({ body: v.employeeSchema }), c.employeeHandlers.update);
+router.delete('/employees/:id', byId, c.employeeHandlers.remove);
 router.put('/warranty', validate({ body: v.warrantySchema }), settings.updateWarranty);
 
 export default router;

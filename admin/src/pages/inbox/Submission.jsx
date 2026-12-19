@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Box, Button, Card, Link, Typography } from '@mui/material';
 import { FileText, MessageCircle, Phone, UserRound } from 'lucide-react';
@@ -6,15 +7,21 @@ import { cardPadding, radius } from '../../theme/theme';
 import { EMPTY_VALUE, formatDate, formatPhone, toLocalContact } from '../../utils/format';
 import { fileUrl } from '../../utils/media';
 import { Facts, Field, LongText } from '../../components/common/DetailParts';
+import { FilePreviewDialog } from '../../components/common/FilePreviewDialog';
 import { SectionHeader } from '../../components/common/SectionHeader';
 import { warrantyText } from './warranty';
 
+/** Opens the invoice in a dialog on this page. */
 export function InvoiceLink({ file, label }) {
+  const [open, setOpen] = useState(false);
   if (!file?.url) return EMPTY_VALUE;
   return (
-    <Link href={fileUrl(file.url)} target="_blank" rel="noopener noreferrer" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
-      <FileText size={16} /> {label ?? (file.name || 'Open invoice')}
-    </Link>
+    <>
+      <Link component="button" type="button" onClick={() => setOpen(true)} sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, verticalAlign: 'baseline', font: 'inherit', textAlign: 'left' }}>
+        <FileText size={16} /> {label ?? (file.name || 'Open invoice')}
+      </Link>
+      <FilePreviewDialog open={open} file={file} title={file.name ? `Invoice · ${file.name}` : 'Invoice'} onClose={() => setOpen(false)} />
+    </>
   );
 }
 

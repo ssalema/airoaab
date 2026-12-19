@@ -13,6 +13,7 @@ const LINKS = [
   ['/portfolio', 'Portfolio'],
   ['/blog', 'Blog'],
   ['/blueaab', 'BlueAab'],
+  ['/blueaab/warranty', 'Warranty'],
   ['/privacy-policy', 'Privacy Policy'],
 ];
 

@@ -8,7 +8,7 @@ export function PhoneField({ registration, onChange = registration?.onChange, ..
       type="tel"
       inputMode="numeric"
       autoComplete="tel"
-      placeholder="9876543210"
+      placeholder="9090909090"
       prefix="+91"
       registration={registration}
       // No maxLength: a pasted "+91 98765 43210" is trimmed here.

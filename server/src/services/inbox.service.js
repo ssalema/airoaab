@@ -1,4 +1,5 @@
 /** Admin inbox, for all record types. */
+import { logger } from '../config/logger.js';
 import { INBOX, STATUS_LABELS } from '../constants/index.js';
 import { ContactEnquiry } from '../models/ContactEnquiry.js';
 import { Customer } from '../models/Customer.js';
@@ -15,6 +16,7 @@ import { assertReason, isRefused, reasonOf } from '../utils/statusReason.js';
 import { logActivity } from './activity.service.js';
 import { customerSnapshot, decideUpdate } from './customer.service.js';
 import { listEmails, queueEmail } from './email.service.js';
+import { assignableEmployee, employeesById } from './employee.service.js';
 import { allocateNumber } from './numbering.service.js';
 import { presentPrivateAsset, removeAssets } from './storage.service.js';
 import { warrantyOf } from './warranty.service.js';
@@ -50,6 +52,9 @@ const TYPES = {
     list: 'customerId customer requested status createdAt',
   },
 };
+
+/** Tickets that are scheduled and assigned to an employee. */
+const TICKETS = ['installations', 'services'];
 
 const labelOf = (record) => record.number || record.customerId || record.customer?.name || record.name;
 
@@ -125,12 +130,15 @@ export async function getInboxRecord(type, id) {
   const query = TYPES[type].Model.findById(id).select('-requestId -unitKey');
   const record = await query.lean();
   if (!record) throw ApiError.notFound(`${INBOX[type].label} not found`);
-  const [linked, emails, customer, warranty] = await Promise.all([
+  const [linked, emails, customer, warranty, staffEmails, employees] = await Promise.all([
     linkedRecords(type, record),
     type === 'enquiries' ? [] : listEmails(record._id),
     record.customerRef && Customer.findById(record.customerRef).lean(),
     WarrantySetting.getSingleton(),
+    TICKETS.includes(type) ? listEmails(record._id, { staff: true }) : [],
+    record.assignee ? employeesById([record.assignee.employee]) : null,
   ]);
+  if (record.assignee) record.assignee = presentAssignee(record.assignee, employees.get(String(record.assignee.employee)));
   // Show the customer's current details.
   if (customer) record.customer = customerSnapshot(customer);
   record.statusReason = reasonOf(record);
@@ -142,10 +150,52 @@ export async function getInboxRecord(type, id) {
   if (record.invoice) record.invoice = presentPrivateAsset(record.invoice);
   if (record.photos) record.photos = record.photos.map(presentPrivateAsset);
   if (linked.registration?.invoice) linked.registration.invoice = presentPrivateAsset(linked.registration.invoice);
-  return { ...record, linked, emails };
+  return { ...record, linked, emails, ...(TICKETS.includes(type) && { staffEmails }) };
 }
 
-/** Whether the product has installation or service requests. */
+/** The assigned employee, with their current details while they exist. */
+const presentAssignee = (assignee, current) => ({
+  ...assignee,
+  ...(current && { name: current.name, contactNumber: current.contactNumber, email: current.email }),
+  photo: current?.photo?.url ?? '',
+  isActive: Boolean(current?.isActive),
+  removed: !current,
+});
+
+/**
+ * Assigns the employee to a scheduled ticket. Returns who to email:
+ * a newly assigned employee, or the same one when the visit date changed.
+ */
+async function assignTicket(record, { assignedTo, previousDate }, actor, session) {
+  const current = record.assignee?.employee ? String(record.assignee.employee) : null;
+  const chosen = assignedTo ?? current;
+  if (!chosen) {
+    const message = 'Select the employee who visits the customer';
+    throw ApiError.badRequest(message, [{ field: 'assignedTo', message }]);
+  }
+  if (chosen !== current) {
+    const employee = await assignableEmployee(chosen, session);
+    record.assignee = { employee: employee._id, name: employee.name, contactNumber: employee.contactNumber, email: employee.email, assignedAt: new Date(), byName: actor.name };
+    return { employeeId: chosen, update: false };
+  }
+  const dateChanged = (record.scheduledDate?.getTime() ?? null) !== previousDate;
+  return dateChanged ? { employeeId: chosen, update: true } : null;
+}
+
+/** Emails the visit details to the assigned employee. Never throws. */
+async function emailAssignee(type, saved, { employeeId, update }) {
+  try {
+    const [employees, customer] = await Promise.all([employeesById([employeeId]), Customer.findById(saved.customerRef).lean()]);
+    const employee = employees.get(employeeId);
+    if (!employee?.email) return;
+    const record = { ...saved, customer: customer ? customerSnapshot(customer) : saved.customer };
+    await queueEmail('employeeAssignment', record, { entity: type, type, employee: { name: employee.name }, update, to: employee.email });
+  } catch (err) {
+    logger.error('Could not email the assigned employee', { reference: saved.number, error: err.message });
+  }
+}
+
+/** Whether the product has installation or service tickets. */
 const hasRequests = async (session, registration, filter = {}) =>
   (await InstallationRequest.exists({ registration, ...filter }).session(session)) ?? (await ServiceRequest.exists({ registration, ...filter }).session(session));
 
@@ -175,7 +225,7 @@ async function retryCustomerId(run, attempts = 5) {
   }
 }
 
-export async function updateStatus(type, id, { status, note, scheduledDate, notify }, actor) {
+export async function updateStatus(type, id, { status, note, scheduledDate, notify, assignedTo }, actor) {
   if (type === 'updates') {
     await decideUpdate(id, { status, note }, actor);
     return getInboxRecord(type, id);
@@ -185,6 +235,7 @@ export async function updateStatus(type, id, { status, note, scheduledDate, noti
   let record;
   let previous;
   let issuedId = '';
+  let assignment = null;
   const save = async () => {
     const customerId = type === 'registrations' && status === 'approved' ? await newCustomerId(id) : '';
     // In a transaction, so `status` and `active` always match.
@@ -192,14 +243,17 @@ export async function updateStatus(type, id, { status, note, scheduledDate, noti
       record = await load(type, id, session);
       if (record.status !== status) assertReason(status, note);
       if (type === 'registrations' && status === 'rejected' && (await hasRequests(session, record._id, { status: { $ne: 'cancelled' } }))) {
-        throw ApiError.conflict('This product has installation or service requests. Cancel those first.');
+        throw ApiError.conflict('This product has installation or service tickets. Cancel those first.');
       }
       previous = record.status;
       // A later note does not replace the reason.
       if (previous !== status || !reasonOf(record)) record.statusReason = isRefused(status) ? note : '';
       record.status = status;
       if ('active' in record.toObject()) record.active = !config.released.includes(status);
-      if (scheduledDate !== undefined && ['installations', 'services'].includes(type)) record.scheduledDate = scheduledDate;
+      const previousDate = record.scheduledDate?.getTime() ?? null;
+      if (scheduledDate !== undefined && TICKETS.includes(type)) record.scheduledDate = scheduledDate;
+      // Only a scheduled ticket is (re)assigned. Later statuses keep the employee.
+      assignment = TICKETS.includes(type) && status === 'scheduled' ? await assignTicket(record, { assignedTo, previousDate }, actor, session) : null;
       record.statusHistory.push({ status, note, byName: actor.name });
       await record.save({ session });
       issuedId = customerId && (await issueCustomerId(record.customerRef, customerId, session)) ? customerId : '';
@@ -213,13 +267,16 @@ export async function updateStatus(type, id, { status, note, scheduledDate, noti
     throw ApiError.conflict(
       type === 'registrations'
         ? 'The same product has been registered again since. Reject that registration first.'
-        : 'This product already has another pending installation request.',
+        : 'This product already has another pending installation ticket.',
     );
   }
 
   const change = previous === status ? `Updated (${STATUS_LABELS[status]})` : `${STATUS_LABELS[previous]} → ${STATUS_LABELS[status]}`;
   const saved = { ...record.toObject(), ...(issuedId && { customerId: issuedId }) };
-  logActivity({ action: `${type}.status`, entity: type, entityId: saved._id, label: labelOf(saved), summary: issuedId ? `${change}, Customer ID issued` : change, actor });
+  const assignedNow = assignment && !assignment.update ? `, assigned to ${saved.assignee.name}` : '';
+  logActivity({ action: `${type}.status`, entity: type, entityId: saved._id, label: labelOf(saved), summary: issuedId ? `${change}, Customer ID issued` : change + assignedNow, actor });
+  // Sent whatever the customer email checkbox says.
+  if (assignment) await emailAssignee(type, saved, assignment);
   if (notify && type !== 'enquiries') {
     // Use the customer's current email address.
     const customer = await Customer.findById(record.customerRef).select('email').lean();
@@ -255,7 +312,7 @@ export async function deleteRecord(type, id, actor) {
   const record = await inTransaction(async (session) => {
     const found = await load(type, id, session);
     if (type === 'registrations' && (await hasRequests(session, found._id))) {
-      throw ApiError.conflict('This product has installation or service requests, so its registration cannot be deleted.');
+      throw ApiError.conflict('This product has installation or service tickets, so its registration cannot be deleted.');
     }
     await found.deleteOne({ session });
     return found;

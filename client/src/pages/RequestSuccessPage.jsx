@@ -2,8 +2,8 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { RequestPage, SuccessPanel } from '../components/forms/RequestPage.jsx';
 
 const KINDS = {
-  installation: { title: 'Installation Requested', label: 'Installation Request Number', note: 'Our team will contact you to confirm the visit. Please keep this number for reference.' },
-  service: { title: 'Service Requested', label: 'Service Request Number', note: 'Our team will contact you soon. Please keep this number for reference.' },
+  installation: { title: 'Installation Requested', label: 'Installation Ticket Number', note: 'Our team will contact you to confirm the visit. Please keep this number for reference.' },
+  service: { title: 'Service Requested', label: 'Service Ticket Number', note: 'Our team will contact you soon. Please keep this number for reference.' },
 };
 
 export default function RequestSuccessPage() {
@@ -11,7 +11,7 @@ export default function RequestSuccessPage() {
   const text = KINDS[kind];
   if (!text || !result) return <Navigate to="/blueaab" replace />;
   return (
-    <RequestPage name="request-success" seo={{ title: `${text.title} | Airoaab Technologies`, noIndex: true }} title="Installation / Service Requests" subtitle="For BlueAab products registered with us" step="done">
+    <RequestPage name="request-success" seo={{ title: `${text.title} | Airoaab Technologies`, noIndex: true }} title="Installation / Service Tickets" subtitle="For BlueAab products registered with us" step="done">
       <SuccessPanel
         {...text}
         number={result.number}

@@ -11,7 +11,8 @@ export function cached(key, load) {
   const hit = entries.get(key);
   if (hit && hit.expiresAt > Date.now()) return hit.value;
 
-  const entry = { value: load(), expiresAt: Date.now() + TTL_MS };
+  // Promise.resolve: a Mongoose query runs on every .then(), so it must be turned into one promise first.
+  const entry = { value: Promise.resolve(load()), expiresAt: Date.now() + TTL_MS };
   if (entries.size >= MAX_ENTRIES) entries.clear();
   entries.set(key, entry);
   // Do not cache errors.

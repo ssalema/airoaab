@@ -19,7 +19,7 @@ import { monthsFor, warrantyOf } from './warranty.service.js';
 const duplicateUnit = () =>
   fieldError(409, 'serialNumber', 'This product is already registered. If you need help, please contact us.');
 const openInstallation = () =>
-  fieldError(409, 'registration', 'An installation request for this product is already pending. Our team will contact you.');
+  fieldError(409, 'registration', 'An installation ticket for this product is already pending. Our team will contact you.');
 
 const startHistory = (Model) => [{ status: Model.schema.path('status').options.default, byName: 'Website' }];
 
@@ -110,7 +110,7 @@ export async function createRegistration({ product: productId, consent, name, co
   return registrationReceipt(saved);
 }
 
-/* ---------- installation and service requests ---------- */
+/* ---------- installation and service tickets ---------- */
 
 /** Refuses a product that is not the customer's or was rejected. */
 function assertUsable(record) {

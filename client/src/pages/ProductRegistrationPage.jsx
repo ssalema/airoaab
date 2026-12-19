@@ -75,7 +75,7 @@ function ExistingCustomer({ customer, addOnOpen, onDone }) {
             <i className="fas fa-plus-circle me-2" aria-hidden="true"></i>
             Add New Product
           </button>
-          <Link to="/blueaab/requests" className="btn btn-outline-primary w-100 mt-3">Installation / Service Requests</Link>
+          <Link to="/blueaab/requests" className="btn btn-outline-primary w-100 mt-3">Installation / Service Tickets</Link>
         </>
       )}
     </>

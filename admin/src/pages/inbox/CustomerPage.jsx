@@ -52,8 +52,8 @@ const SECTIONS = [
       status,
     ],
   },
-  { type: 'installations', none: 'No installation requests.', columns: [number, product, { key: 'preferredDate', label: 'Preferred date', sx: nowrap, render: (r) => formatDate(r.preferredDate) }, visit, status, received] },
-  { type: 'services', none: 'No service requests.', columns: [number, product, { key: 'issueCategory', label: 'Issue' }, visit, status, received] },
+  { type: 'installations', none: 'No installation tickets.', columns: [number, product, { key: 'preferredDate', label: 'Preferred date', sx: nowrap, render: (r) => formatDate(r.preferredDate) }, visit, status, received] },
+  { type: 'services', none: 'No service tickets.', columns: [number, product, { key: 'issueCategory', label: 'Issue' }, visit, status, received] },
   {
     type: 'updates',
     none: 'No update requests.',
@@ -80,12 +80,12 @@ export default function CustomerPage() {
   });
   const remove = useApiMutation(() => customerApi.remove(id), {
     gone: queryKeys.customer(id),
-    onSuccess: () => navigate(ROUTES.inbox('registrations'), { replace: true }),
+    onSuccess: () => navigate(ROUTES.CUSTOMERS, { replace: true }),
   });
 
-  const breadcrumbs = [{ label: 'Inbox', to: ROUTES.inbox('registrations') }, { label: customer?.customerId || customer?.name || 'Customer' }];
+  const breadcrumbs = [{ label: 'Customers', to: ROUTES.CUSTOMERS }, { label: customer?.customerId || customer?.name || 'Customer' }];
   if (error && !customer) {
-    return <PageError title="Customer" breadcrumbs={breadcrumbs} error={error} onRetry={refetch} backTo={ROUTES.inbox('registrations')} backLabel="Back to Inbox" />;
+    return <PageError title="Customer" breadcrumbs={breadcrumbs} error={error} onRetry={refetch} backTo={ROUTES.CUSTOMERS} backLabel="Back to Customers" />;
   }
   if (!customer) return <CustomerPageSkeleton />;
   // Only a customer without records can be deleted.

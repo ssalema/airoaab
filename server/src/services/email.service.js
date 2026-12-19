@@ -191,6 +191,15 @@ export async function resendEmail(id) {
 const presentEmail = ({ _id, to, subject, template, status, attempts, lastError, sentAt, createdAt }) => ({
   _id, to, subject, template, status, attempts, lastError, sentAt, createdAt,
 });
-/** Latest emails about one or more records. */
-export const listEmails = async (entityId) =>
-  (await EmailLog.find({ entityId: { $in: [entityId].flat() } }).sort({ createdAt: -1 }).limit(20).select('-html -text').lean()).map(presentEmail);
+/** Emails to employees, not to the customer. */
+export const STAFF_TEMPLATES = ['employeeAssignment'];
+
+/** Latest emails about one or more records: to the customer, or with `staff`, to employees. */
+export const listEmails = async (entityId, { staff = false } = {}) =>
+  (
+    await EmailLog.find({ entityId: { $in: [entityId].flat() }, template: staff ? { $in: STAFF_TEMPLATES } : { $nin: STAFF_TEMPLATES } })
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .select('-html -text')
+      .lean()
+  ).map(presentEmail);

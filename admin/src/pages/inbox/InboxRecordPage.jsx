@@ -16,6 +16,7 @@ import { DetailPageSkeleton } from '../../components/common/Skeletons';
 import { StatusChip } from '../../components/common/StatusChip';
 import { RefreshWarning } from '../../components/common/TableStates';
 import { UnsavedChangesDialog } from '../../components/common/UnsavedChangesDialog';
+import { AssigneeCard } from './AssigneeCard';
 import { DecisionCard } from './DecisionCard';
 import { EmailsCard, HistoryCard, LinkedCard } from './RecordCards';
 import { RemarksCard } from './RemarksCard';
@@ -35,7 +36,7 @@ export default function InboxRecordPage() {
     queryFn: () => inboxApi.get(type, id).then((r) => r.data),
     staleTime: 15_000,
     // File links expire after 10 minutes. Refresh sooner while an email is being sent.
-    refetchInterval: ({ state }) => (state.data?.emails?.some((e) => ['queued', 'sending'].includes(e.status)) ? 5_000 : 8 * 60_000),
+    refetchInterval: ({ state }) => ([...(state.data?.emails ?? []), ...(state.data?.staffEmails ?? [])].some((e) => ['queued', 'sending'].includes(e.status)) ? 5_000 : 8 * 60_000),
     refetchOnWindowFocus: true,
   });
   const remove = useApiMutation(() => inboxApi.remove(type, id), {
@@ -75,9 +76,11 @@ export default function InboxRecordPage() {
         <Box sx={{ display: 'grid', gap: 2 }}>
           <Submission type={type} r={record} />
           {toCustomer && <EmailsCard emails={record.emails} />}
+          {record.staffEmails?.length > 0 && <EmailsCard emails={record.staffEmails} title="Emails to employees" recipient="the employee" />}
         </Box>
         <Box sx={{ display: 'grid', gap: 2 }}>
           {isUpdate ? <DecisionCard record={record} onDirty={onDirty} /> : <StatusCard type={type} record={record} onDirty={onDirty} />}
+          {record.assignee && <AssigneeCard assignee={record.assignee} />}
           {toCustomer && !isUpdate && <LinkedCard linked={record.linked} />}
           <RemarksCard type={type} record={record} onDirty={onDirty} />
           <HistoryCard record={record} />

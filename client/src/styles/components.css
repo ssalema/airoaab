@@ -29,6 +29,53 @@
 .hero-carousel .hero-title { margin-bottom: 1rem; font-size: var(--text-hero); text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5); }
 .hero-carousel .lead { margin-bottom: 1.5rem; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
 
+/* ---------- Testimonials ---------- */
+.testimonials { max-width: 860px; margin: 0 auto; }
+/* Room for the arrows beside the card. */
+.testimonials--many { padding: 0 3.75rem; }
+.testimonials .carousel-item { padding: 0.5rem 0 1rem; }
+.testimonial {
+    position: relative;
+    margin: 0;
+    padding: 2.5rem 2.5rem 2rem;
+    border-top: 4px solid var(--primary-blue);
+    border-radius: var(--radius);
+    background-color: var(--white);
+    box-shadow: var(--shadow-card);
+    text-align: center;
+}
+.testimonial__mark { display: block; margin-bottom: 1rem; font-size: 2rem; color: var(--primary-blue); opacity: 0.25; }
+.testimonial__quote { margin: 0 0 1.25rem; }
+.testimonial__quote p { margin: 0; font-size: var(--text-xl); font-style: italic; line-height: 1.6; color: var(--dark-text); overflow-wrap: break-word; }
+.testimonial__author { font-weight: 600; color: var(--dark-heading); }
+.testimonial__author cite { font-weight: 400; color: var(--muted-text); }
+
+.testimonials__control {
+    top: 50%;
+    bottom: auto;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background-color: var(--white);
+    color: var(--primary-blue);
+    box-shadow: var(--shadow-card);
+    opacity: 1;
+    transform: translateY(-50%);
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+.testimonials__control:hover, .testimonials__control:focus-visible { background-color: var(--primary-blue); color: var(--white); opacity: 1; }
+.testimonials .carousel-control-prev { left: 0; }
+.testimonials .carousel-control-next { right: 0; }
+
+@media (max-width: 575.98px) {
+    /* Smaller arrows on phones; swiping also works. */
+    .testimonials--many { padding: 0 2.75rem; }
+    .testimonials__control { width: 36px; height: 36px; }
+    .testimonial { padding: 2rem 1.25rem 1.5rem; }
+    .testimonial__quote p { font-size: var(--text-lg); }
+}
+
 /* ---------- Call to action ---------- */
 .cta-section {
     padding: var(--section-space) 0;
@@ -97,6 +144,7 @@
 .media-card__title a:hover { color: var(--primary-blue); }
 .media-card__body .btn { margin-top: auto; }
 .media-card__label { margin: 0; padding: 1rem; background: var(--primary-blue); font-size: var(--text-lg); text-align: center; }
+.media-card__label--green { background: var(--success-green); }
 
 /* ---------- Icon with text, in a list ---------- */
 .icon-list { margin: 0; padding: 0; list-style: none; }
@@ -117,6 +165,7 @@
 .legal ul, .legal ol { padding-left: 1.25rem; }
 .legal li { margin-bottom: 0.5rem; }
 .legal a { overflow-wrap: anywhere; }
+.legal .legal__note { margin: -0.5rem 0 1.5rem; padding: 0.75rem 1rem; border-left: 4px solid var(--primary-blue); border-radius: var(--radius); background: var(--light-gray); color: var(--primary-blue); font-weight: 600; }
 .legal__logo { display: block; width: min(320px, 80%); height: auto; margin: 0 auto 2rem; }
 .legal .legal__contact { margin-bottom: 2rem; padding: 1.25rem; border-radius: var(--radius); background: var(--light-gray); list-style: none; }
 

@@ -132,8 +132,11 @@ export function ItemList({
 const CONTENT_FIELDS = { name: 'title', published: 'isPublished' };
 const CONTENT_PARAMS = { published: 'published', category: 'category' };
 
-/** `kind`: portfolio | blog */
-export function ContentList({ kind, ...rest }) {
+/**
+ * `kind`: portfolio | blog | testimonial. `fields` overrides the name and status fields.
+ * `withCategories`: false hides the category filter.
+ */
+export function ContentList({ kind, fields = CONTENT_FIELDS, withCategories = true, ...rest }) {
   const { data: options } = useQuery({ queryKey: queryKeys.contentOptions(kind), queryFn: () => contentApi.options(kind).then((r) => r.data) });
   const source = {
     queryKey: (params) => queryKeys.content(kind, params),
@@ -141,5 +144,6 @@ export function ContentList({ kind, ...rest }) {
     setPublished: (id, on) => contentApi.setPublished(kind, id, on),
     remove: (id) => contentApi.remove(kind, id),
   };
-  return <ItemList {...rest} source={source} fields={CONTENT_FIELDS} params={CONTENT_PARAMS} categories={(options?.categories ?? []).map((c) => ({ value: c, label: c }))} />;
+  const categories = withCategories ? (options?.categories ?? []).map((c) => ({ value: c, label: c })) : undefined;
+  return <ItemList {...rest} source={source} fields={{ ...CONTENT_FIELDS, ...fields }} params={CONTENT_PARAMS} categories={categories} />;
 }

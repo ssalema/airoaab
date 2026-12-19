@@ -20,7 +20,7 @@ const schema = z.object({
 
 const POINTS = [
   { icon: Package, text: 'Products, portfolio and blog' },
-  { icon: Inbox, text: 'Registrations, installation and service requests' },
+  { icon: Inbox, text: 'Registrations, installation and service tickets' },
   { icon: Settings, text: 'Business details and branding' },
 ];
 

@@ -147,7 +147,7 @@ export const ROUTES = [
   },
   {
     path: '/blueaab/requests',
-    name: 'Installation / Service Requests',
+    name: 'Installation / Service Tickets',
     title: brand('BlueAab Installation & Service'),
     description: 'Request installation or service for your registered BlueAab product. Enter your Customer ID, choose the product and tell us what you need.',
     image: '/img/water-cooler-hero.jpg',

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { INBOX } from '../constants/index.js';
-import { addInboxIndexes, assetSchema, customerRefFields, customerSchema, inboxFields, productSnapshotSchema } from './shared.js';
+import { addInboxIndexes, assetSchema, assigneeSchema, customerRefFields, customerSchema, inboxFields, productSnapshotSchema } from './shared.js';
 
 const serviceRequestSchema = new mongoose.Schema(
   {
@@ -14,12 +14,15 @@ const serviceRequestSchema = new mongoose.Schema(
     additionalDetails: { type: String, trim: true, maxlength: 1000, default: '' },
     photos: { type: [assetSchema], default: [] },
     scheduledDate: { type: Date, default: null },
+    /** Who visits the customer. Required once scheduled. */
+    assignee: { type: assigneeSchema, default: null },
     ...inboxFields(INBOX.services.statuses),
   },
   { timestamps: true, versionKey: false, collection: 'service_requests' },
 );
 
 addInboxIndexes(serviceRequestSchema);
+serviceRequestSchema.index({ 'assignee.employee': 1, status: 1 });
 serviceRequestSchema.index({ customerRef: 1, createdAt: -1 });
 serviceRequestSchema.index({ registration: 1, createdAt: -1 });
 

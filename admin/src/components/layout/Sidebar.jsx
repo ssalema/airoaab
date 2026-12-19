@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Box, Collapse, List, ListItemButton, ListItemIcon, ListItemText, Typography } from '@mui/material';
 import {
-  AirVent, BriefcaseBusiness, ChevronDown, Droplets, Inbox, LayoutDashboard, Newspaper, Settings, Snowflake, Sparkles, Refrigerator,
+  AirVent, BriefcaseBusiness, ChevronDown, Droplets, Inbox, LayoutDashboard, MessageSquareQuote, Newspaper, Settings, Snowflake, Refrigerator, UsersRound,
 } from 'lucide-react';
 import { brand, onBrand, radius } from '../../theme/theme';
 import { CATEGORIES, ROUTES } from '../../config/constants';
@@ -11,23 +11,55 @@ import { inboxApi } from '../../api/services';
 import { queryKeys } from '../../api/queryKeys';
 import { useSiteSettings } from '../../hooks/useSiteSettings';
 import { BrandLogo } from '../common/BrandLogo';
+import { WaterPurifierIcon } from '../common/WaterPurifierIcon';
 
 export const SIDEBAR_WIDTH = 264;
 
 const product = (slug, icon) => ({ label: CATEGORIES[slug].name, to: ROUTES.products(slug), icon });
 
+// Grouped by purpose; products are alphabetical within their group.
 const NAV = [
-  { label: 'Dashboard', to: ROUTES.DASHBOARD, icon: LayoutDashboard },
-  { label: 'AC', icon: AirVent, items: [product('split-ac'), product('commercial-ac')] },
-  product('water-coolers', Droplets),
-  product('deep-freezers', Refrigerator),
-  product('ice-machines', Snowflake),
-  product('blueaab', Sparkles),
-  { label: 'Portfolio', to: ROUTES.PORTFOLIO, icon: BriefcaseBusiness },
-  { label: 'Blog', to: ROUTES.BLOG, icon: Newspaper },
-  { label: 'Inbox', to: ROUTES.INBOX, icon: Inbox, badge: true },
-  { label: 'Settings', to: ROUTES.SETTINGS, icon: Settings },
+  { items: [{ label: 'Dashboard', to: ROUTES.DASHBOARD, icon: LayoutDashboard }] },
+  {
+    title: 'Products',
+    items: [
+      { label: 'AC', icon: AirVent, items: [product('split-ac'), product('commercial-ac')] },
+      product('blueaab', WaterPurifierIcon),
+      product('deep-freezers', Refrigerator),
+      product('ice-machines', Snowflake),
+      product('water-coolers', Droplets),
+    ],
+  },
+  {
+    title: 'CRM',
+    items: [
+      { label: 'Inbox', to: ROUTES.INBOX, icon: Inbox, badge: true },
+      { label: 'Customers', to: ROUTES.CUSTOMERS, icon: UsersRound },
+    ],
+  },
+  {
+    title: 'Content',
+    items: [
+      { label: 'Portfolio', to: ROUTES.PORTFOLIO, icon: BriefcaseBusiness },
+      { label: 'Blog', to: ROUTES.BLOG, icon: Newspaper },
+      { label: 'Testimonials', to: ROUTES.TESTIMONIALS, icon: MessageSquareQuote },
+    ],
+  },
+  { title: 'System', items: [{ label: 'Settings', to: ROUTES.SETTINGS, icon: Settings }] },
 ];
+
+// Thin, translucent scrollbar for the dark sidebar. Firefox and current Chrome use the
+// standard properties; older WebKit falls back to the pseudo-elements.
+const navScrollbar = {
+  scrollbarWidth: 'thin',
+  scrollbarColor: `${onBrand.selectedHover} transparent`,
+  '&:hover': { scrollbarColor: `${onBrand.textSubtle} transparent` },
+  '&::-webkit-scrollbar': { width: 6 },
+  '&::-webkit-scrollbar-track': { background: 'transparent' },
+  '&::-webkit-scrollbar-thumb': { backgroundColor: onBrand.selectedHover, borderRadius: radius.pill },
+  '&:hover::-webkit-scrollbar-thumb': { backgroundColor: onBrand.textSubtle },
+  '&::-webkit-scrollbar-button': { display: 'none', height: 0 },
+};
 
 const rowStyle = (active) => ({
   mb: 0.25,
@@ -113,16 +145,34 @@ export function Sidebar({ onNavigate }) {
           <BrandLogo height={50} />
         </Box>
       </Box>
-      <Box sx={{ flexGrow: 1, overflowY: 'auto', px: 1.5, py: 1 }}>
-        <List component="div" disablePadding>
-          {NAV.map((item) =>
-            item.items ? (
-              <NavGroup key={item.label} item={item} isActive={isActive} onNavigate={onNavigate} />
-            ) : (
-              <NavItem key={item.label} item={item} active={isActive(item.to)} count={item.badge ? open : 0} onNavigate={onNavigate} />
-            ),
-          )}
-        </List>
+      <Box sx={{ flexGrow: 1, overflowY: 'auto', px: 1.5, py: 1, ...navScrollbar }}>
+        {NAV.map((section, i) => (
+          <List
+            key={section.title ?? 'main'}
+            component="div"
+            role="group"
+            aria-label={section.title}
+            disablePadding
+            sx={{ mt: i ? 2 : 0 }}
+            subheader={section.title && (
+              <Typography
+                component="div"
+                variant="overline"
+                sx={{ px: 1.5, pb: 0.5, display: 'block', color: onBrand.textSubtle, textTransform: 'uppercase' }}
+              >
+                {section.title}
+              </Typography>
+            )}
+          >
+            {section.items.map((item) =>
+              item.items ? (
+                <NavGroup key={item.label} item={item} isActive={isActive} onNavigate={onNavigate} />
+              ) : (
+                <NavItem key={item.label} item={item} active={isActive(item.to)} count={item.badge ? open : 0} onNavigate={onNavigate} />
+              ),
+            )}
+          </List>
+        ))}
       </Box>
       <Box sx={{ px: 3, py: 2, borderTop: 1, borderColor: onBrand.divider }}>
         <Typography variant="caption" sx={{ color: onBrand.textSubtle, display: 'block', lineHeight: 1.4 }}>{siteName}</Typography>

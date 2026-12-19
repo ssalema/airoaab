@@ -21,8 +21,8 @@ import { choice, optional, required } from '../utils/validation.js';
 const loadSuccessPage = () => import('./RequestSuccessPage.jsx');
 const MAX_DAYS = 180;
 const TYPES = [
-  { key: 'installation', label: 'Installation Request', text: 'Get your product installed', icon: 'fa-wrench' },
-  { key: 'service', label: 'Service Request', text: 'Report a problem with your product', icon: 'fa-headset' },
+  { key: 'installation', label: 'Installation Ticket', text: 'Get your product installed', icon: 'fa-wrench' },
+  { key: 'service', label: 'Service Ticket', text: 'Report a problem with your product', icon: 'fa-headset' },
 ];
 
 const installationSchema = z.object({
@@ -56,7 +56,7 @@ function InstallationForm({ product, onDone }) {
       <Field label="Installation Instructions" as="textarea" rows={3} hint="For example the floor, room, wall, water point or power point." {...field('instructions')} />
       <Field label="Additional Remarks" as="textarea" rows={2} {...field('additionalDetails')} />
       <ErrorBox>{error}</ErrorBox>
-      <SubmitButton sending={sending}>Submit Installation Request</SubmitButton>
+      <SubmitButton sending={sending}>Submit Installation Ticket</SubmitButton>
     </form>
   );
 }
@@ -101,7 +101,7 @@ function ServiceForm({ product, onDone }) {
       />
       <Field label="Additional Remarks" as="textarea" rows={2} {...field('additionalDetails')} />
       <ErrorBox>{error}</ErrorBox>
-      <SubmitButton sending={sending} reading={reading} progress={progress}>Submit Service Request</SubmitButton>
+      <SubmitButton sending={sending} reading={reading} progress={progress}>Submit Service Ticket</SubmitButton>
     </form>
   );
 }
@@ -117,7 +117,7 @@ function RequestForm({ customer, type, onType, onDone }) {
   const { customerId, products } = customer;
   const blocked = (p) => {
     if (p.status === 'rejected') return 'This registration was not approved, so requests are not possible.';
-    if (type === 'installation' && p.openInstallation) return `Installation request ${p.openInstallation} is already pending for this product.`;
+    if (type === 'installation' && p.openInstallation) return `Installation ticket ${p.openInstallation} is already pending for this product.`;
     return '';
   };
   const product = products.find((p) => p._id === selected && !blocked(p));
@@ -176,7 +176,7 @@ export default function CustomerRequestsPage() {
   };
 
   return (
-    <RequestPage name="customer-requests" title="Installation / Service Requests" subtitle="For BlueAab products registered with us" step={customer ? 'form' : loading ? 'loading' : 'lookup'}>
+    <RequestPage name="customer-requests" title="Installation / Service Tickets" subtitle="For BlueAab products registered with us" step={customer ? 'form' : loading ? 'loading' : 'lookup'}>
       {customer ? (
         <RequestForm customer={customer} type={type} onType={(key) => setParams({ type: key }, { replace: true, preventScrollReset: true })} onDone={done} />
       ) : loading ? (

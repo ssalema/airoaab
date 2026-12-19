@@ -7,10 +7,10 @@ import { useApiMutation } from './useApiMutation';
 import { useSavedRedirect } from './useSavedRedirect';
 
 /**
- * Save, delete and picture logic of an editor. `kind`: portfolio | blog
- * Saving returns to `backTo`; deleting to `listTo`.
+ * Save, delete and picture logic of an editor. `kind`: portfolio | blog | testimonial
+ * Saving returns to `backTo`; deleting to `listTo`. `needsPicture`: false for items without an image.
  */
-export function useContentEditor({ kind, item, form, backTo, listTo = backTo, toBody }) {
+export function useContentEditor({ kind, item, form, backTo, listTo = backTo, toBody, needsPicture = true }) {
   // Newly chosen picture: { file, url }
   const [picture, setPicture] = useState(null);
   const [reading, setReading] = useState(false);
@@ -32,7 +32,7 @@ export function useContentEditor({ kind, item, form, backTo, listTo = backTo, to
   const remove = useApiMutation(() => contentApi.remove(kind, item._id), { gone: queryKeys.contentItem(kind, item?._id), onSuccess: () => leaveTo(listTo) });
 
   const submit = form.handleSubmit((values) => {
-    if (!picture && !item?.image?.url) {
+    if (needsPicture && !picture && !item?.image?.url) {
       form.setError('image', { type: 'custom', message: 'Please add an image' });
       return undefined;
     }
