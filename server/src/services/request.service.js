@@ -12,6 +12,7 @@ import { logActivity } from './activity.service.js';
 import { findRegistrableProduct } from './catalog.service.js';
 import { assertNewContactNumber, customerSnapshot, fieldError, holdCustomer, holdNewCustomer, contactNumberTaken } from './customer.service.js';
 import { queueEmail } from './email.service.js';
+import { isIssueCategory } from './issueCategory.service.js';
 import { allocateNumber } from './numbering.service.js';
 import { removeAssets, storeFiles } from './storage.service.js';
 import { monthsFor, warrantyOf } from './warranty.service.js';
@@ -203,8 +204,10 @@ export const createInstallation = (input, session) =>
     onDuplicate: openInstallation,
   });
 
-export const createService = (input, files, session) =>
-  createRequest({ Model: ServiceRequest, module: 'service', entity: 'services', template: 'serviceConfirmation', input, files, session });
+export async function createService(input, files, session) {
+  if (!(await isIssueCategory(input.issueCategory))) throw fieldError(400, 'issueCategory', 'This issue is no longer listed. Please select another.');
+  return createRequest({ Model: ServiceRequest, module: 'service', entity: 'services', template: 'serviceConfirmation', input, files, session });
+}
 
 /* ---------- Contact Us ---------- */
 

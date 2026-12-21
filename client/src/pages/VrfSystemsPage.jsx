@@ -31,7 +31,7 @@ export default function VrfSystemsPage() {
         <Link to="/contact" className="btn btn-primary mt-3">Get a Consultation</Link>
       </SplitSection>
       <PageSection id="vrf-features" title="Why Choose VRV Systems?" tinted>
-        <CardGrid items={FEATURES} />
+        <CardGrid items={FEATURES} accent />
       </PageSection>
       <PageSection id="vrf-components" title="Key Components of a VRV System">
         <CardGrid items={COMPONENTS} />

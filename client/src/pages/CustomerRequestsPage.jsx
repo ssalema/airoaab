@@ -6,6 +6,7 @@ import { IdentifyCustomer } from '../components/blueaab/IdentifyCustomer.jsx';
 import { ProductList } from '../components/blueaab/ProductList.jsx';
 import { RequestHistory } from '../components/blueaab/RequestHistory.jsx';
 import { LoadError } from '../components/common/LoadError.jsx';
+import { DateField } from '../components/forms/DateField.jsx';
 import { Field } from '../components/forms/Field.jsx';
 import { ErrorBox, ReadOnlyDetails, RequestPage, SectionTitle, SubmitButton } from '../components/forms/RequestPage.jsx';
 import { UploadBox } from '../components/forms/UploadBox.jsx';
@@ -41,6 +42,7 @@ function InstallationForm({ product, onDone }) {
     schema: installationSchema,
     defaultValues: INSTALLATION_EMPTY,
     draft: `installation.${product._id}`,
+    clearOnLeave: true,
     submit: (values) => api.requestInstallation({ ...values, registration: product._id }),
     onDone,
   });
@@ -51,7 +53,7 @@ function InstallationForm({ product, onDone }) {
   return (
     <form onSubmit={onSubmit} noValidate>
       <SectionTitle>Installation Details</SectionTitle>
-      <Field label="Preferred Date" required type="date" min={dateInput()} max={dateInput(MAX_DAYS)} {...field('preferredDate')} />
+      <DateField label="Preferred Date" required control={form.control} name="preferredDate" min={dateInput()} max={dateInput(MAX_DAYS)} />
       <Field label="Your Availability" required as="select" options={options?.availabilitySlots} {...field('availability')} />
       <Field label="Installation Instructions" as="textarea" rows={3} hint="For example the floor, room, wall, water point or power point." {...field('instructions')} />
       <Field label="Additional Remarks" as="textarea" rows={2} {...field('additionalDetails')} />
@@ -75,6 +77,7 @@ function ServiceForm({ product, onDone }) {
     schema: serviceSchema,
     defaultValues: SERVICE_EMPTY,
     draft: `service.${product._id}`,
+    clearOnLeave: true,
     submit: ({ photos, ...values }, onProgress) => api.requestService({ ...values, registration: product._id }, photos, photos.length ? onProgress : undefined),
     onDone,
   });

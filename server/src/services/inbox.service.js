@@ -19,7 +19,7 @@ import { listEmails, queueEmail } from './email.service.js';
 import { assignableEmployee, employeesById } from './employee.service.js';
 import { allocateNumber } from './numbering.service.js';
 import { presentPrivateAsset, removeAssets } from './storage.service.js';
-import { warrantyOf } from './warranty.service.js';
+import { syncInstalledAt, warrantyOf } from './warranty.service.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const CUSTOMER_SEARCH = ['customerId', 'customer.name', 'customer.contactNumber', 'customer.email'];
@@ -119,7 +119,7 @@ async function linkedRecords(type, r) {
   const registration = type === 'registrations' ? r._id : r.registration;
   const others = (Model) => Model.find({ registration, _id: { $ne: r._id } }).select('number status createdAt').sort({ createdAt: -1 }).lean();
   const [product, installations, services] = await Promise.all([
-    type === 'registrations' ? null : ProductRegistration.findById(registration).select('modelNumber serialNumber purchaseDate product warrantyMonths status createdAt dealerName invoice').lean(),
+    type === 'registrations' ? null : ProductRegistration.findById(registration).select('modelNumber serialNumber purchaseDate product warrantyMonths installedAt status createdAt dealerName invoice').lean(),
     others(InstallationRequest),
     others(ServiceRequest),
   ]);
@@ -197,6 +197,25 @@ async function emailAssignee(type, saved, { employeeId, update }) {
   }
 }
 
+/**
+ * The record as the customer's email shows it: with the product's warranty and,
+ * on a ticket, the assigned technician's current name and contact number.
+ */
+async function customerEmailRecord(type, saved) {
+  const setting = await WarrantySetting.getSingleton();
+  if (type === 'registrations') return { ...saved, warranty: warrantyOf(saved, setting) };
+  if (!TICKETS.includes(type)) return saved;
+  const [registration, employees] = await Promise.all([
+    ProductRegistration.findById(saved.registration).select('product warrantyMonths installedAt').lean(),
+    saved.assignee ? employeesById([saved.assignee.employee]) : null,
+  ]);
+  const current = saved.assignee && employees.get(String(saved.assignee.employee));
+  const technician = saved.assignee && saved.status !== 'cancelled'
+    ? { name: current?.name ?? saved.assignee.name, contactNumber: current?.contactNumber ?? saved.assignee.contactNumber }
+    : null;
+  return { ...saved, technician, product: { ...saved.product, warranty: registration && warrantyOf(registration, setting) } };
+}
+
 /** Whether the product has installation or service tickets. */
 const hasRequests = async (session, registration, filter = {}) =>
   (await InstallationRequest.exists({ registration, ...filter }).session(session)) ?? (await ServiceRequest.exists({ registration, ...filter }).session(session));
@@ -254,11 +273,14 @@ export async function updateStatus(type, id, { status, note, scheduledDate, noti
       if ('active' in record.toObject()) record.active = !config.released.includes(status);
       const previousDate = record.scheduledDate?.getTime() ?? null;
       if (scheduledDate !== undefined && TICKETS.includes(type)) record.scheduledDate = scheduledDate;
+      // The warranty starts when the installation is completed.
+      if (type === 'installations' && status !== previous) record.completedAt = status === 'completed' ? new Date() : null;
       // A scheduled ticket needs an employee. At any status the employee can be changed; otherwise they stay.
       const assigns = TICKETS.includes(type) && (status === 'scheduled' || assignedTo !== undefined);
       assignment = assigns ? await assignTicket(record, { status, assignedTo, previousDate }, actor, session) : null;
       record.statusHistory.push({ status, note, byName: actor.name });
       await record.save({ session });
+      if (type === 'installations' && [status, previous].includes('completed')) await syncInstalledAt(record.registration, session);
       issuedId = customerId && (await issueCustomerId(record.customerRef, customerId, session)) ? customerId : '';
     });
   };
@@ -282,8 +304,8 @@ export async function updateStatus(type, id, { status, note, scheduledDate, noti
   if (assignment) await emailAssignee(type, saved, assignment);
   if (notify && type !== 'enquiries') {
     // Use the customer's current email address.
-    const customer = await Customer.findById(record.customerRef).select('email').lean();
-    await queueEmail(issuedId ? 'customerIdIssued' : 'statusUpdate', saved, { entity: type, type, note, to: customer?.email });
+    const [customer, details] = await Promise.all([Customer.findById(record.customerRef).select('email').lean(), customerEmailRecord(type, saved)]);
+    await queueEmail(issuedId ? 'customerIdIssued' : 'statusUpdate', details, { entity: type, type, note, to: customer?.email });
   }
   return getInboxRecord(type, id);
 }
@@ -318,6 +340,7 @@ export async function deleteRecord(type, id, actor) {
       throw ApiError.conflict('This product has installation or service tickets, so its registration cannot be deleted.');
     }
     await found.deleteOne({ session });
+    if (type === 'installations' && found.status === 'completed') await syncInstalledAt(found.registration, session);
     return found;
   });
   await EmailLog.deleteMany({ entityId: record._id, status: { $ne: 'sending' } });

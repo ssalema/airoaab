@@ -37,7 +37,7 @@ export default function PurifierPage() {
         <Link to="#purifier-types" className="btn btn-primary mt-3">Explore Purification Solutions</Link>
       </SplitSection>
       <PageSection id="purifier-types" title="Our Diverse Range of Purifier Systems" tinted>
-        <CardGrid items={TYPES} />
+        <CardGrid items={TYPES} accent />
       </PageSection>
       <PageSection id="purifier-features" title="Benefits of Airoaab Purification Systems">
         <IconList items={FEATURES} columns />

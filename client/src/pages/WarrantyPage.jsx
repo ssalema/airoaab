@@ -26,7 +26,7 @@ export default function WarrantyPage() {
           <p>The warranty covers manufacturing defects and defects in materials or workmanship arising under normal usage during the applicable warranty period.</p>
           <h3>2. Commencement and Validity of Warranty</h3>
           <ol>
-            <li>The warranty period shall commence from the date of purchase mentioned on the original purchase invoice, unless the product-specific warranty document specifies otherwise.</li>
+            <li>The warranty period shall commence from the date on which installation of the product is completed by Airoaab or its authorised technician, unless the product-specific warranty document specifies otherwise.</li>
             <li>The customer must retain the original purchase invoice as proof of purchase.</li>
             <li>Customers are encouraged to register their products through the Warranty Registration section at <a href="https://www.airoaab.com">www.airoaab.com</a>.</li>
             <li>Warranty registration is intended to facilitate customer support and record-keeping. It does not replace the original invoice or any applicable statutory consumer rights.</li>

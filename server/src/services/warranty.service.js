@@ -1,5 +1,7 @@
 /** Warranty periods and dates of BlueAab products. */
+import { InstallationRequest } from '../models/InstallationRequest.js';
 import { Product } from '../models/Product.js';
+import { ProductRegistration } from '../models/ProductRegistration.js';
 import { WarrantySetting } from '../models/WarrantySetting.js';
 import { ApiError } from '../utils/ApiError.js';
 import { addMonths } from '../utils/timezone.js';
@@ -13,12 +15,30 @@ export const monthsFor = (setting, productId) =>
 /**
  * Warranty dates of a registration. Its saved period is used first,
  * so later changes in Settings do not affect it.
+ * The warranty starts once the product's installation is completed: until then it is `pending`, without dates.
  */
 export function warrantyOf(registration, setting) {
   const months = registration.warrantyMonths ?? monthsFor(setting, registration.product?._id ?? registration.product);
   if (!months) return null;
-  const endsBefore = addMonths(registration.purchaseDate, months);
-  return { months, startsAt: registration.purchaseDate, expiresAt: new Date(endsBefore.getTime() - 1), active: endsBefore > new Date() };
+  if (!registration.installedAt) return { months, startsAt: null, expiresAt: null, active: false, pending: true };
+  const endsBefore = addMonths(registration.installedAt, months);
+  return { months, startsAt: registration.installedAt, expiresAt: new Date(endsBefore.getTime() - 1), active: endsBefore > new Date(), pending: false };
+}
+
+/** When a ticket was completed. Older tickets have no `completedAt`, so their history is used. */
+export const completionOf = (ticket) =>
+  ticket.completedAt ?? ticket.statusHistory?.findLast((h) => h.status === 'completed')?.at ?? ticket.updatedAt;
+
+/**
+ * Sets the registration's installation date: when its first installation ticket that is still completed was completed.
+ * Run after an installation ticket is completed, reopened or deleted.
+ */
+export async function syncInstalledAt(registration, session = null) {
+  const completed = await InstallationRequest.find({ registration, status: 'completed' }).select('completedAt statusHistory updatedAt').session(session).lean();
+  const times = completed.map((t) => new Date(completionOf(t)).getTime()).filter(Number.isFinite);
+  const installedAt = times.length ? new Date(Math.min(...times)) : null;
+  await ProductRegistration.updateOne({ _id: registration }, { $set: { installedAt } }, { session, timestamps: false });
+  return installedAt;
 }
 
 const blueAabProducts = async () => Product.find({ category: (await getMainCategory('blueaab'))._id }).sort({ createdAt: -1, _id: -1 }).select('name modelNumber isActive').lean();

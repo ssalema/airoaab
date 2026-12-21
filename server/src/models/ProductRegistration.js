@@ -20,6 +20,8 @@ const productRegistrationSchema = new mongoose.Schema(
     invoice: { type: assetSchema, required: true },
     /** Warranty period on the day of registration, or null. */
     warrantyMonths: { type: Number, default: null },
+    /** When its first installation ticket was completed. The warranty starts here. */
+    installedAt: { type: Date, default: null },
     /** When the customer accepted the terms. */
     consentAt: { type: Date, required: true },
     /** Model + serial number. Unique while `active`, so a unit is registered once. */

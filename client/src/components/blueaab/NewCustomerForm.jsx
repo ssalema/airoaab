@@ -62,6 +62,7 @@ export function NewCustomerForm({ onRegistered, onBack, onDone }) {
     schema,
     defaultValues: EMPTY,
     draft: 'registration',
+    clearOnLeave: true,
     submit: async ({ invoice, ...values }, onProgress) => {
       const taken = TAKEN[await check(values.contactNumber)];
       if (taken) throw Object.assign(new Error(taken), { fields: [{ field: 'contactNumber', message: taken }] });

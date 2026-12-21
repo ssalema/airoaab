@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { useFormOptions } from '../../hooks/queries.js';
 import { dateInput } from '../../utils/date.js';
 import { choice, optional, required } from '../../utils/validation.js';
+import { DateField } from '../forms/DateField.jsx';
 import { Field } from '../forms/Field.jsx';
 import { SectionTitle } from '../forms/RequestPage.jsx';
 import { UploadBox } from '../forms/UploadBox.jsx';
@@ -36,7 +37,7 @@ export function ProductFields({ form, sending, onReading }) {
         {...field('product')}
       />
       <Field label="Serial Number" required autoComplete="off" {...field('serialNumber')} />
-      <Field label="Date of Purchase" required type="date" max={dateInput()} {...field('purchaseDate')} />
+      <DateField label="Date of Purchase" required control={form.control} name="purchaseDate" max={dateInput()} />
       <Field label="Dealer / Seller Name" {...field('dealerName')} />
       <UploadBox
         label="Purchase Invoice"
@@ -53,7 +54,7 @@ export function ProductFields({ form, sending, onReading }) {
       <div className="form-check my-4">
         <input id="consent" type="checkbox" className={`form-check-input${errors.consent ? ' is-invalid' : ''}`} {...register('consent')} />
         <label htmlFor="consent" className="form-check-label">
-          I confirm that the information provided is correct and agree to the applicable <Link to="/blueaab/warranty" target="_blank">Warranty Terms & Conditions</Link> and <Link to="/privacy-policy" target="_blank">privacy policy</Link>.
+          I confirm that the information provided is correct and agree to the applicable <Link to="/blueaab/warranty" target="_blank">Warranty Terms & Conditions</Link> and <Link to="/privacy-policy" target="_blank">Privacy Policy</Link>.
         </label>
         {errors.consent && <div className="invalid-feedback">{errors.consent.message}</div>}
       </div>

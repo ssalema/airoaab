@@ -5,6 +5,7 @@ import { getDashboard } from '../services/dashboard.service.js';
 import { resendEmail } from '../services/email.service.js';
 import * as employees from '../services/employee.service.js';
 import * as inbox from '../services/inbox.service.js';
+import { getIssueCategorySettings, updateIssueCategories } from '../services/issueCategory.service.js';
 import { listNumbering, updateNumbering } from '../services/numbering.service.js';
 import * as settings from '../services/settings.service.js';
 import { getWarrantySettings, updateWarrantySettings } from '../services/warranty.service.js';
@@ -89,4 +90,6 @@ export const settingsHandlers = {
   updateNumbering: handle((req) => updateNumbering(req.params.module, req.body, req.user), { message: 'Reference number format saved' }),
   warranty: handle(() => getWarrantySettings()),
   updateWarranty: handle((req) => updateWarrantySettings(req.body, req.user), { message: 'Warranty periods saved' }),
+  issueCategories: handle(() => getIssueCategorySettings()),
+  updateIssueCategories: handle((req) => updateIssueCategories(req.body, req.user), { message: 'Issue categories saved' }),
 };

@@ -83,8 +83,8 @@ export const PORTFOLIO_CATEGORIES = Object.freeze([
 
 export const AVAILABILITY_SLOTS = Object.freeze(['Any time', 'Morning (9 AM - 12 PM)', 'Afternoon (12 PM - 4 PM)', 'Evening (4 PM - 8 PM)']);
 
-/** Service issues of BlueAab purifiers. */
-export const ISSUE_CATEGORIES = Object.freeze([
+/** Service issues of BlueAab purifiers, until they are changed in Settings. */
+export const DEFAULT_ISSUE_CATEGORIES = Object.freeze([
   'No Water or Low Water Flow',
   'Water Leakage',
   'Water Quality or Taste',
@@ -94,6 +94,7 @@ export const ISSUE_CATEGORIES = Object.freeze([
   'Strange Noise',
   'Other',
 ]);
+export const MAX_ISSUE_CATEGORIES = 30;
 
 /**
  * The first status is for new records. `open` counts as unfinished work.

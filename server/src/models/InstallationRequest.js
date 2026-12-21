@@ -16,6 +16,8 @@ const installationRequestSchema = new mongoose.Schema(
     scheduledDate: { type: Date, default: null },
     /** Who visits the customer. Required once scheduled. */
     assignee: { type: assigneeSchema, default: null },
+    /** When it was marked completed. Null at any other status. */
+    completedAt: { type: Date, default: null },
     /** True until completed or cancelled. Only one open request per product. */
     active: { type: Boolean, default: true },
     ...inboxFields(INBOX.installations.statuses),

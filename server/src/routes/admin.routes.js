@@ -84,5 +84,7 @@ router.post('/employees', ...employeePhoto, validate({ body: v.createEmployeeSch
 router.put('/employees/:id', byId, ...employeePhoto, validate({ body: v.employeeSchema }), c.employeeHandlers.update);
 router.delete('/employees/:id', byId, c.employeeHandlers.remove);
 router.put('/warranty', validate({ body: v.warrantySchema }), settings.updateWarranty);
+router.get('/issue-categories', settings.issueCategories);
+router.put('/issue-categories', validate({ body: v.issueCategoriesSchema }), settings.updateIssueCategories);
 
 export default router;

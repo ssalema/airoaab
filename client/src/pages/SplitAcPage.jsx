@@ -30,7 +30,7 @@ export default function SplitAcPage() {
         <Link to="/contact" className="btn btn-primary mt-3">Request a Consultation</Link>
       </SplitSection>
       <PageSection id="split-ac-features" title="Why Choose a Split AC?" tinted>
-        <CardGrid items={FEATURES} />
+        <CardGrid items={FEATURES} accent />
       </PageSection>
       <PageSection id="popular-models" title="Our Popular Split AC Models & Brands">
         <ProductGrid category="split-ac" />

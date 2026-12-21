@@ -11,6 +11,6 @@ const STRENGTHS = [
 /** Reasons to choose Airoaab (Home and About pages). */
 export const Strengths = ({ id, title }) => (
   <PageSection id={id} title={title} tinted>
-    <CardGrid items={STRENGTHS} />
+    <CardGrid items={STRENGTHS} accent />
   </PageSection>
 );

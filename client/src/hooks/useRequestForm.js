@@ -8,7 +8,7 @@ import { newRequestId } from '../utils/requestId.js';
  * Form with validation, server errors and safe retries.
  * `draft` names the saved copy of the typed text.
  */
-export function useRequestForm({ schema, defaultValues, draft, submit, onDone }) {
+export function useRequestForm({ schema, defaultValues, draft, submit, onDone, clearOnLeave = false }) {
   const [initial] = useState(() => readDraft(draft, defaultValues));
   const form = useForm({ resolver: zodResolver(schema), defaultValues: initial });
   const [requestId] = useState(newRequestId);
@@ -22,8 +22,12 @@ export function useRequestForm({ schema, defaultValues, draft, submit, onDone })
   const { watch } = form;
   useEffect(() => {
     const subscription = watch((values) => saveDraft(draft, values));
-    return () => subscription.unsubscribe();
-  }, [watch, draft]);
+    return () => {
+      subscription.unsubscribe();
+      // Leaving the form (Back, another page) starts it empty next time; a reload still keeps the draft.
+      if (clearOnLeave) clearDrafts(draft);
+    };
+  }, [watch, draft, clearOnLeave]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     setError('');

@@ -36,8 +36,23 @@ const productTable = (product) => ({
     ['Serial Number', product.serialNumber],
     ['Date of Purchase', formatDate(product.purchaseDate)],
     ['Dealer / Seller', product.dealerName],
-    ['Warranty Valid Until', formatDate(product.warranty?.expiresAt)],
+    ['Warranty Valid Until', warrantyUntil(product.warranty)],
   ],
+});
+
+const monthsText = (months) => `${months} month${months === 1 ? '' : 's'}`;
+/** The warranty starts once the installation is completed, so until then it has no end date. */
+const warrantyUntil = (warranty) => {
+  if (!warranty) return '';
+  return warranty.pending ? `${monthsText(warranty.months)} from the date of installation` : formatDate(warranty.expiresAt);
+};
+/** A line about when the warranty starts, while it has not started. */
+const warrantyNote = (warranty) => (warranty?.pending ? [`Your ${warranty.months}-month warranty starts once the installation of this product is completed.`] : []);
+
+/** Who visits the customer. */
+const technicianTable = (technician) => ({
+  title: 'Technician Details',
+  rows: technician ? [['Technician Name', technician.name], ['Contact Number', formatPhone(technician.contactNumber)]] : [],
 });
 
 const installationTable = (r) => ({
@@ -68,6 +83,17 @@ const requestedTable = ({ requested }) => ({
 
 const greeting = (record) => `Dear ${plainName(record.customer.name) || 'Customer'},`;
 const customerReference = (r) => (r.customerId ? { label: 'Customer ID', value: r.customerId } : undefined);
+/** Who visits, and when, on a scheduled ticket. */
+const visitLine = (r) => {
+  if (r.status !== 'scheduled' || !r.technician) return [];
+  const date = formatDate(r.scheduledDate);
+  return [`Our technician ${r.technician.name} (${formatPhone(r.technician.contactNumber)}) will visit you${date ? ` on ${date}` : ''}.`];
+};
+/** When the warranty ends, once the installation is completed. */
+const installedLine = (r, type) =>
+  type === 'installations' && r.status === 'completed' && r.product?.warranty?.expiresAt
+    ? [`Your product's warranty has started and is valid until ${formatDate(r.product.warranty.expiresAt)}.`]
+    : [];
 /** What the admin wrote: the reason for a refusal, or a message. */
 const noteLine = (r, note) => (note ? [`${isRefused(r.status) ? 'Reason' : 'Message from our team'}: ${note}`] : []);
 
@@ -89,7 +115,7 @@ export const templates = {
     greeting: greeting(r),
     intro: ['Thank you for choosing BlueAab. We have received your product warranty registration and our team will review it.'],
     tables: [customerTable(r), plainProductTable(r)],
-    outro: ['We will issue your Customer ID once the registration is approved. You can then request installation or service online.'],
+    outro: ['We will issue your Customer ID once the registration is approved. You can then request installation or service online.', ...warrantyNote(r.warranty)],
   }),
 
   customerIdIssued: (r, { note }) => ({
@@ -99,7 +125,7 @@ export const templates = {
     intro: ['Your product warranty registration is approved, and this is your Customer ID.', ...noteLine(r, note)],
     reference: customerReference(r),
     tables: [customerTable(r), productTable(r)],
-    outro: ['Please keep your Customer ID safe. It stays the same for every BlueAab product you register, and you will need it to request installation or service.'],
+    outro: [...warrantyNote(r.warranty), 'Please keep your Customer ID safe. It stays the same for every BlueAab product you register, and you will need it to request installation or service.'],
   }),
 
   productAdded: (r) => ({
@@ -109,7 +135,7 @@ export const templates = {
     intro: ['We have received the warranty registration of another BlueAab product. It was added to your existing customer profile.'],
     reference: customerReference(r),
     tables: [plainProductTable(r)],
-    outro: ['You can now request installation or service for this product with your Customer ID.'],
+    outro: ['You can now request installation or service for this product with your Customer ID.', ...warrantyNote(r.warranty)],
   }),
 
   installationConfirmation: (r) => ({
@@ -235,9 +261,11 @@ export const templates = {
     subject: `${INBOX[type].label} ${r.number ?? r.modelNumber}: ${STATUS_LABELS[r.status]}`,
     heading: `${INBOX[type].label} Update`,
     greeting: greeting(r),
-    intro: [`The status of your ${INBOX[type].label.toLowerCase()} is now "${STATUS_LABELS[r.status]}".`, ...noteLine(r, note)],
+    intro: [`The status of your ${INBOX[type].label.toLowerCase()} is now "${STATUS_LABELS[r.status]}".`, ...visitLine(r), ...installedLine(r, type), ...noteLine(r, note)],
     reference: r.number ? { label: 'Ticket Number', value: r.number } : customerReference(r),
-    tables: type === 'registrations' ? [productTable(r)] : [type === 'installations' ? installationTable(r) : serviceTable(r), productTable(r.product)],
+    tables: type === 'registrations'
+      ? [productTable(r)]
+      : [type === 'installations' ? installationTable(r) : serviceTable(r), technicianTable(r.technician), productTable(r.product)],
     outro: [
       ...(type === 'registrations' && r.status === 'rejected' && !r.customerId ? ['You can correct the details and register again on our website as a new customer.'] : []),
       'For any question, reply to this email or call us.',

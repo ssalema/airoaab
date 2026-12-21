@@ -47,7 +47,7 @@ function ChoosePath({ onChoose }) {
 /** Another product for a known customer. */
 function AddProductForm({ onCancel, onDone }) {
   const { error: loadError, data, refetch } = useFormOptions();
-  const { form, onSubmit, error, progress, reading, setReading, sending } = useRequestForm({ schema: addSchema, defaultValues: PRODUCT_EMPTY, draft: 'product', submit, onDone });
+  const { form, onSubmit, error, progress, reading, setReading, sending } = useRequestForm({ schema: addSchema, defaultValues: PRODUCT_EMPTY, draft: 'product', submit, onDone, clearOnLeave: true });
   if (loadError && !data) return <LoadError what="The form" error={loadError} onRetry={refetch} />;
   return (
     <form onSubmit={onSubmit} noValidate>

@@ -4,6 +4,7 @@ export const queryKeys = {
   settings: ['settings'],
   numbering: ['numbering'],
   warranty: ['warranty'],
+  issueCategories: ['issue-categories'],
   employees: ['employees'],
   dashboard: ['dashboard'],
   products: (params) => ['products', 'list', params],

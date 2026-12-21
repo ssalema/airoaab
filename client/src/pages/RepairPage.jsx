@@ -49,7 +49,7 @@ export default function RepairPage() {
         </div>
       </SplitSection>
       <PageSection id="common-issues" title="Common Issues We Fix" text="From minor glitches to major breakdowns, our team handles it all with expertise." tinted>
-        <CardGrid items={ISSUES} />
+        <CardGrid items={ISSUES} accent />
       </PageSection>
       <PageSection id="repair-process-benefits">
         <div className="row g-5">

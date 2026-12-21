@@ -13,6 +13,9 @@ const ProductModal = lazy(loadModal);
 
 const SKELETONS = 4;
 
+/** Product cards keep one width on every page, whatever the count: a short last row is centred. */
+const COLUMN = cardColumn(4);
+
 /** Only products with more to show open the details window. */
 const hasDetails = (p) => Boolean(p.modelNumber || p.specifications.length || p.images.length > 1);
 
@@ -66,7 +69,7 @@ export function ProductGrid({ category, filter, linkOf, actions, empty = 'Produc
     return (
       <div className="row g-4 justify-content-center" aria-busy="true" aria-label="Loading products">
         {Array.from({ length: SKELETONS }, (_, i) => (
-          <div className={cardColumn(SKELETONS)} key={i}>
+          <div className={COLUMN} key={i}>
             <div className="surface info-card">
               <Skeleton height={160} />
               <Skeleton height={22} width="70%" className="mt-3" />
@@ -85,7 +88,7 @@ export function ProductGrid({ category, filter, linkOf, actions, empty = 'Produc
     <>
       <div className="row g-4 justify-content-center">
         {products.map((product) => (
-          <div className={cardColumn(products.length)} key={product._id}>
+          <div className={COLUMN} key={product._id}>
             <ProductCard product={product} onOpen={open} link={linkOf?.(product)} />
           </div>
         ))}

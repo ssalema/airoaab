@@ -31,7 +31,7 @@ export default function InstallationPage() {
         <Link to="/contact" className="btn btn-primary mt-3">Request an Installation Quote</Link>
       </SplitSection>
       <PageSection id="installation-process" title="Our 4-Step Installation Process" tinted>
-        <CardGrid items={STEPS} />
+        <CardGrid items={STEPS} accent />
       </PageSection>
       <SplitSection id="why-install-us" title="Benefits of Airoaab Installation" image="/img/installation-benefits.jpg" alt="Happy customers with their new AC" reverse>
         <IconList items={BENEFITS} />

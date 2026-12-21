@@ -11,25 +11,55 @@ import { useRequestForm } from '../hooks/useRequestForm.js';
 import { api } from '../lib/api.js';
 import { optional, optionalEmail } from '../utils/validation.js';
 
+const CHANGES = [
+  { value: 'email', label: 'Email Address' },
+  { value: 'address', label: 'Installation Address' },
+  { value: 'both', label: 'Email Address and Installation Address' },
+];
+const wantsEmail = (change) => change === 'email' || change === 'both';
+const wantsAddress = (change) => change === 'address' || change === 'both';
+
 const schema = z
   .object({
-    email: optionalEmail,
-    address: z.string().trim().refine((v) => !v || (v.length >= 10 && v.length <= 500), 'Installation address must be 10 to 500 characters'),
+    change: z.enum(['email', 'address', 'both'], { error: 'Select what you would like to change' }),
+    email: z.string().trim(),
+    address: z.string().trim(),
     reason: optional('Reason', 500),
   })
-  .refine((v) => v.email || v.address, { path: ['email'], message: 'Enter a new email address or installation address' });
-const EMPTY = { email: '', address: '', reason: '' };
+  // Only the fields shown for the chosen change are checked; a hidden one never blocks the form.
+  .superRefine((v, ctx) => {
+    const issue = (path, message) => ctx.addIssue({ code: 'custom', path: [path], message });
+    if (wantsEmail(v.change)) {
+      if (!v.email) issue('email', 'Enter your new email address');
+      else {
+        const result = optionalEmail.safeParse(v.email);
+        if (!result.success) issue('email', result.error.issues[0].message);
+      }
+    }
+    if (wantsAddress(v.change)) {
+      if (!v.address) issue('address', 'Enter your new installation address');
+      else if (v.address.length < 10 || v.address.length > 500) issue('address', 'Installation address must be 10 to 500 characters');
+    }
+  });
+const EMPTY = { change: '', email: '', address: '', reason: '' };
+
+// Send only the details picked in the dropdown, so a hidden field typed earlier is never submitted.
+const submitUpdate = ({ change, email, address, ...rest }) =>
+  api.requestDetailsUpdate({ ...rest, email: wantsEmail(change) ? email : '', address: wantsAddress(change) ? address : '' });
 
 function UpdateForm({ onDone }) {
-  const { form, onSubmit, error, sending } = useRequestForm({ schema, defaultValues: EMPTY, draft: 'update', submit: api.requestDetailsUpdate, onDone });
-  const { register, formState: { errors } } = form;
+  const { form, onSubmit, error, sending } = useRequestForm({ schema, defaultValues: EMPTY, draft: 'update', submit: submitUpdate, onDone });
+  const { register, watch, formState: { errors } } = form;
   const field = (name) => ({ registration: register(name), error: errors[name]?.message });
+  const change = watch('change');
   return (
     <form onSubmit={onSubmit} noValidate>
       <SectionTitle>New Details</SectionTitle>
-      <p className="text-muted">Fill in only what has changed.</p>
-      <Field label="New Email Address" type="email" autoComplete="email" {...field('email')} />
-      <Field label="New Installation Address" as="textarea" rows={3} autoComplete="street-address" {...field('address')} />
+      <Field label="What would you like to change?" required as="select" options={CHANGES} {...field('change')} />
+      {wantsEmail(change) && <Field label="New Email Address" required type="email" autoComplete="email" {...field('email')} />}
+      {wantsAddress(change) && (
+        <Field label="New Installation Address" required as="textarea" rows={3} autoComplete="street-address" {...field('address')} />
+      )}
       <Field label="Reason for the Change" as="textarea" rows={2} {...field('reason')} />
       <ErrorBox>{error}</ErrorBox>
       <SubmitButton sending={sending}>Submit Update Request</SubmitButton>

@@ -32,9 +32,9 @@ export default function MaintenancePage() {
       </SplitSection>
       <PageSection id="maintenance-plans" title="Our Flexible Maintenance Plans" text="Choose the plan that best suits your needs, ensuring long-term performance and peace of mind." tinted>
         <div className="row g-4 justify-content-center">
-          {PLANS.map(({ points, ...plan }) => (
+          {PLANS.map(({ points, ...plan }, index) => (
             <div className={cardColumn(PLANS.length)} key={plan.title}>
-              <InfoCard {...plan}>
+              <InfoCard {...plan} className={`info-card--accent${index % 2 ? ' info-card--green' : ''}`}>
                 <ul className="check-list">
                   {points.map((point) => (
                     <li key={point}><i className="fas fa-check-circle" aria-hidden="true"></i> {point}</li>

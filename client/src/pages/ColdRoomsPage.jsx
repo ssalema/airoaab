@@ -34,7 +34,7 @@ export default function ColdRoomsPage() {
         <Link to="/contact" className="btn btn-primary mt-3">Discuss Your Cold Room Project</Link>
       </SplitSection>
       <PageSection id="cold-room-applications" title="Applications & Types of Cold Rooms" tinted>
-        <CardGrid items={TYPES} />
+        <CardGrid items={TYPES} accent />
       </PageSection>
       <PageSection id="cold-room-features" title="Why Choose Airoaab for Your Cold Room?">
         <IconList items={FEATURES} columns />

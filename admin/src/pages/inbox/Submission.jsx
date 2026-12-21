@@ -63,6 +63,7 @@ function ProductCard({ product, name, registration }) {
         ['Invoice', <InvoiceLink key="invoice" file={registration?.invoice} />],
         ['Warranty', registration && warrantyText(registration.warranty)],
         registration?.warranty && ['Warranty period', `${registration.warranty.months} months`],
+        registration?.installedAt && ['Installed on', formatDate(registration.installedAt)],
       ]}
     />
   );

@@ -89,7 +89,7 @@ function ContactForm() {
       <Field label="Subject" required placeholder="What is your enquiry about?" {...field('subject')} />
       <Field label="Message" required as="textarea" rows={4} placeholder="Tell us which product or service you need, and any specifications." {...field('message')} />
       <div ref={captcha.ref} />
-      <button type="submit" className="btn btn-primary btn-lg w-100 mt-2" disabled={sending} aria-busy={sending}>
+      <button type="submit" className="btn btn-primary btn-lg w-100 mt-1" disabled={sending} aria-busy={sending}>
         {sending ? 'Sending…' : 'Send Message'}
       </button>
       {failure && (
@@ -113,7 +113,7 @@ export default function ContactPage() {
     <PageMain name="contact">
       <PageHero title="Get in Touch with Airoaab Technologies" text="We're here to answer your questions and provide expert solutions." image="/img/hero-slide-2.jpg" compact />
       <PageSection id="contact-content" tinted>
-        <div className="row g-5">
+        <div className="row g-4">
           {/* Both cards stretch to the same height. */}
           <div className="col-lg-6 d-flex flex-column">
             <h2 className="section-title">Send Us a Message</h2>

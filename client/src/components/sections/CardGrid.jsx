@@ -22,12 +22,13 @@ export function InfoCard({ icon, image, alt, number, title, text, to, className 
   return to ? <Link to={to} className={`${style} surface--link`}>{content}</Link> : <div className={style}>{content}</div>;
 }
 
-export function CardGrid({ items }) {
+/** `accent` alternates the cards between brand blue and green. */
+export function CardGrid({ items, accent = false }) {
   return (
     <div className="row g-4 justify-content-center">
-      {items.map((item) => (
+      {items.map((item, index) => (
         <div className={cardColumn(items.length)} key={item.title}>
-          <InfoCard {...item} />
+          <InfoCard {...item} className={accent ? `info-card--accent${index % 2 ? ' info-card--green' : ''}` : item.className} />
         </div>
       ))}
     </div>

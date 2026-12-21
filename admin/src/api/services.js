@@ -94,4 +94,6 @@ export const settingsApi = {
   updateNumbering: (module, body) => unwrap(http.put(`/admin/numbering/${module}`, body)),
   warranty: () => get('/admin/warranty'),
   updateWarranty: (body) => unwrap(http.put('/admin/warranty', body)),
+  issueCategories: () => get('/admin/issue-categories'),
+  updateIssueCategories: (body) => unwrap(http.put('/admin/issue-categories', body)),
 };

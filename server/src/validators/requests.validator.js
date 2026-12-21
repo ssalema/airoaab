@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AVAILABILITY_SLOTS, ISSUE_CATEGORIES } from '../constants/index.js';
+import { AVAILABILITY_SLOTS } from '../constants/index.js';
 import { startOfAppDay } from '../utils/timezone.js';
 import { calendarDate, contactNumber, objectId, optionalEmail, optionalString, requestId, requiredEmail, requiredString } from './common.js';
 
@@ -55,7 +55,8 @@ export const installationSchema = z.object({
 
 export const serviceSchema = z.object({
   registration,
-  issueCategory: z.enum(ISSUE_CATEGORIES, { error: 'Select the issue category' }),
+  // Checked against the list in Settings when the ticket is saved.
+  issueCategory: z.string({ error: 'Select the issue category' }).trim().min(1, 'Select the issue category').max(80, 'Select the issue category'),
   description: requiredString('Problem description', 2000, 10),
   additionalDetails: optionalString('Additional remarks', 1000),
   requestId,

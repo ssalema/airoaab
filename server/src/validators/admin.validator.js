@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { INBOX, NUMBERING, PRODUCT_CATEGORIES, SEO_LIMITS } from '../constants/index.js';
+import { INBOX, MAX_ISSUE_CATEGORIES, NUMBERING, PRODUCT_CATEGORIES, SEO_LIMITS } from '../constants/index.js';
 import {
   calendarDate, idParam, listQuery, contactNumber, objectId, optionalCalendarDate, optionalEmail, optionalFilter, optionalContactNumber, optionalObjectId,
   optionalString, queryDate, queryFlag, requestId, requiredEmail, requiredString,
@@ -131,6 +131,24 @@ const optionalMonths = z.preprocess((v) => (v === '' || v === undefined ? null :
 export const warrantySchema = z.object({
   defaultMonths: optionalMonths,
   products: z.array(z.object({ product: objectId, months: optionalMonths })).max(500),
+});
+const issueName = z.preprocess(
+  (v) => String(v ?? '').trim().replace(/\s+/g, ' '),
+  z.string().min(2, 'Enter at least 2 characters').max(80, 'Use at most 80 characters'),
+);
+export const issueCategoriesSchema = z.object({
+  categories: z
+    .array(issueName)
+    .min(1, 'Add at least one issue')
+    .max(MAX_ISSUE_CATEGORIES, `Add at most ${MAX_ISSUE_CATEGORIES} issues`)
+    .superRefine((list, ctx) => {
+      const seen = new Set();
+      list.forEach((name, i) => {
+        if (seen.has(name.toLowerCase())) ctx.addIssue({ code: 'custom', path: [i], message: 'Already in the list' });
+        seen.add(name.toLowerCase());
+      });
+    }),
+  updatedAt,
 });
 const trimmed = (v) => String(v ?? '').trim();
 const isLinkTo = (hosts) => (v) => {

@@ -31,7 +31,7 @@ export function WarrantySettings({ data }) {
   return (
     <Box component="form" noValidate onSubmit={submit} sx={{ display: 'grid', gap: 2 }}>
       <Alert severity="info" variant="outlined">
-        The warranty starts on the date of purchase. A new period applies to products registered from now on; registered products keep the period they were registered with. Without a period, customers see "As per warranty card".
+        The warranty starts on the day the product's installation is completed. Until then it has no end date, and customers see the period with "starts after installation". A new period applies to products registered from now on; registered products keep the period they were registered with. Without a period, customers see "As per warranty card".
       </Alert>
       <Card sx={{ p: cardPadding }}>
         <SectionHeader title="Warranty periods" subtitle="In months. A product without its own period uses the general one." />

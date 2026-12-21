@@ -45,13 +45,14 @@ export function ProductDetails({ product: p, actions = [], showName = true }) {
             </table>
           </>
         )}
-        <div className="d-flex flex-wrap gap-2 mt-2">
+        <div className="product-actions">
           <Link to="/contact" className="btn btn-primary">
+            <i className="fas fa-paper-plane" aria-hidden="true"></i>
             Enquire Now
           </Link>
           {actions.map(({ to, title, icon }) => (
             <Link key={to} to={to} className="btn btn-outline-primary">
-              {icon && <i className={`fas ${icon} me-2`} aria-hidden="true"></i>}
+              {icon && <i className={`fas ${icon}`} aria-hidden="true"></i>}
               {title}
             </Link>
           ))}

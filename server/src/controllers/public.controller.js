@@ -1,8 +1,9 @@
 import { env } from '../config/env.js';
-import { AVAILABILITY_SLOTS, ISSUE_CATEGORIES } from '../constants/index.js';
+import { AVAILABILITY_SLOTS } from '../constants/index.js';
 import * as catalog from '../services/catalog.service.js';
 import * as customers from '../services/customer.service.js';
 import * as content from '../services/content.service.js';
+import { listIssueCategories } from '../services/issueCategory.service.js';
 import * as requests from '../services/request.service.js';
 import { publicSettings } from '../services/settings.service.js';
 import { openLink } from '../services/storage.service.js';
@@ -35,7 +36,7 @@ export const site = read(() => cached('site', publicSettings));
 export const formOptions = read(async () => ({
   products: await cached('form-options', catalog.listRegistrableProducts),
   availabilitySlots: AVAILABILITY_SLOTS,
-  issueCategories: ISSUE_CATEGORIES,
+  issueCategories: await cached('issue-categories', listIssueCategories),
 }));
 export const products = read((req) => cached(`products:${req.params.slug}`, () => catalog.publicProducts(req.params.slug)));
 export const product = read((req) => cached(`product:${req.params.slug}`, () => catalog.publicProduct(req.params.slug)));

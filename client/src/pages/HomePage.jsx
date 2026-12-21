@@ -102,7 +102,7 @@ export default function HomePage() {
         </div>
       </PageSection>
       <Testimonials />
-      <CtaSection title="Ready to Enhance Your Comfort & Efficiency?" text="Contact us today for a free consultation and personalised solutions." label="Get a Free Consultation" />
+      <CtaSection title="Ready to Enhance Your Comfort & Efficiency?" text="Contact us today for a free consultation and personalised solutions." label="Get a Free Consultation Today!" />
     </PageMain>
   );
 }

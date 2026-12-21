@@ -18,5 +18,6 @@ export { ProductRegistration } from './ProductRegistration.js';
 export { RateLimit } from './RateLimit.js';
 export { RefreshToken } from './RefreshToken.js';
 export { ServiceRequest } from './ServiceRequest.js';
+export { ServiceSetting } from './ServiceSetting.js';
 export { Testimonial } from './Testimonial.js';
 export { WarrantySetting } from './WarrantySetting.js';

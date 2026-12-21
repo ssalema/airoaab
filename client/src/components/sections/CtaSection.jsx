@@ -13,7 +13,7 @@ export function CtaSection({ id = 'cta', title, text, label, to = '/contact', hr
       <div className="container">
         <h2>{title}</h2>
         <p className="lead">{text}</p>
-        {children ?? (href ? <a href={href} className="btn btn-lg btn-warning">{content}</a> : <Link to={to} className="btn btn-lg btn-warning">{content}</Link>)}
+        {children ?? (href ? <a href={href} className="btn btn-lg btn-warning cta-pulse">{content}</a> : <Link to={to} className="btn btn-lg btn-warning cta-pulse">{content}</Link>)}
       </div>
     </section>
   );

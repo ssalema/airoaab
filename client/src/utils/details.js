@@ -13,6 +13,7 @@ const REGISTRATION_STATUS = { pending: 'Being verified', approved: 'Verified', r
 
 export function warrantyText(warranty) {
   if (!warranty) return 'As per warranty card';
+  if (warranty.pending) return `${warranty.months} months, starts after installation`;
   return warranty.active ? `Valid until ${formatDate(warranty.expiresAt)}` : `Ended on ${formatDate(warranty.expiresAt)}`;
 }
 

@@ -7,6 +7,7 @@ import { PageHero } from '../components/sections/PageHero.jsx';
 import { PageSection } from '../components/sections/PageSection.jsx';
 import { SplitSection } from '../components/sections/SplitSection.jsx';
 import { Strengths } from '../components/sections/Strengths.jsx';
+import { useSite } from '../hooks/queries.js';
 import '../styles/pages/about.css';
 
 const VALUES = [
@@ -14,13 +15,18 @@ const VALUES = [
   { icon: 'fa-eye', title: 'Our Vision', text: 'To be the leading innovator in sustainable cooling technologies, setting industry standards for performance and customer satisfaction.' },
   { icon: 'fa-hand-holding-heart', title: 'Our Values', text: 'Integrity, Excellence, Customer Focus, Innovation, and Teamwork drive every aspect of our business.' },
 ];
+/** LinkedIn people search for a team member, used until their profile URL is filled in. */
+const linkedinSearch = (name) => `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(`${name} Airoaab`)}`;
+
+/** `linkedin`: the person's profile URL. Empty falls back to the company page from admin Settings, then a LinkedIn search. */
 const TEAM = [
-  { image: '/img/team-member-1.jpg', name: 'Naseem Khan', role: 'Founder & CEO' },
-  { image: '/img/team-member-2.jpg', name: 'Abdullah', role: 'Manager-Sales' },
-  { image: '/img/team-member-3.jpg', name: 'Zaid Shaikh', role: 'Manager-Service' },
+  { image: '/img/team-member-1.jpg', name: 'Naseem Khan', role: 'Founder & CEO', linkedin: '' },
+  { image: '/img/team-member-2.jpg', name: 'Abdullah', role: 'Manager-Sales', linkedin: '' },
+  { image: '/img/team-member-3.jpg', name: 'Zaid Shaikh', role: 'Manager-Service', linkedin: '' },
 ];
 
 export default function AboutPage() {
+  const { linkedin: companyLinkedin } = useSite();
   return (
     <PageMain name="about">
       <PageHero title="About Airoaab Technologies" text="Your Partner in Health & Comfort through Advanced Cooling Solutions." image="/img/about-story.jpg" />
@@ -30,16 +36,19 @@ export default function AboutPage() {
         <Link to="/contact" className="btn btn-primary mt-3">Talk to an Expert</Link>
       </SplitSection>
       <PageSection id="mvv" title="What Drives Us" tinted>
-        <CardGrid items={VALUES} />
+        <CardGrid items={VALUES} accent />
       </PageSection>
       <PageSection id="our-team" title="Meet Our Experts" text="Our dedicated team of certified professionals is the backbone of Airoaab Technologies. With extensive experience and a passion for cooling solutions, we ensure every project is handled with precision and care.">
         <div className="row g-4 justify-content-center">
-          {TEAM.map(({ image, name, role }) => (
+          {TEAM.map(({ image, name, role, linkedin }, index) => (
             <div className="col-md-6 col-lg-4" key={name}>
-              <div className="surface info-card">
+              <div className={`surface info-card info-card--accent${index % 2 ? ' info-card--green' : ''}`}>
                 <Picture src={image} alt={name} className="team-photo" sizes="180px" loading="lazy" />
                 <h3 className="info-card__title">{name}</h3>
                 <p className="text-muted">{role}</p>
+                <a href={linkedin || companyLinkedin || linkedinSearch(name)} className="team-linkedin" target="_blank" rel="noopener noreferrer" aria-label={`${name} on LinkedIn`}>
+                  <i className="fab fa-linkedin" aria-hidden="true"></i>
+                </a>
               </div>
             </div>
           ))}

@@ -35,6 +35,11 @@ const service = {
   description: 'The water flow has become very slow since last week.',
   additionalDetails: 'Available after 10 AM.',
 };
+/** Before the installation is completed, and after. */
+const pendingWarranty = { months: 12, pending: true };
+const startedWarranty = { months: 12, pending: false, expiresAt: day('2027-04-15') };
+const technician = { name: 'Rahul Shinde', contactNumber: '9811111111' };
+
 const update = { customer, customerId, requested: { email: 'asha.new@example.com', address: '12, Sample Residency, Station Road\nMumbai, Maharashtra - 400001' } };
 
 /** `key` is the preview's file name. */
@@ -49,8 +54,8 @@ const enquiry = {
 
 export const samples = [
   { key: 'otp', label: 'OTP', template: 'customerCode', record: { customer }, context: { code: '482913', minutes: CUSTOMER_CODE.TTL_MS / 60_000 } },
-  { key: 'customer-welcome', label: 'First product registration received', template: 'customerWelcome', record: { ...registration, customerId: '', warranty: { expiresAt: day('2027-04-09') } } },
-  { key: 'customer-id', label: 'First registration approved: Customer ID', template: 'customerIdIssued', record: { ...registration, status: 'approved' }, context: { note: '' } },
+  { key: 'customer-welcome', label: 'First product registration received', template: 'customerWelcome', record: { ...registration, customerId: '', warranty: pendingWarranty } },
+  { key: 'customer-id', label: 'First registration approved: Customer ID', template: 'customerIdIssued', record: { ...registration, status: 'approved', warranty: pendingWarranty }, context: { note: '' } },
   {
     key: 'registration-rejected',
     label: 'First registration rejected',
@@ -58,7 +63,7 @@ export const samples = [
     record: { ...registration, customerId: '', status: 'rejected' },
     context: { type: 'registrations', note: 'The purchase invoice does not match the product details.' },
   },
-  { key: 'product-added', label: 'Another product registered', template: 'productAdded', record: { ...registration, warranty: { expiresAt: day('2027-04-09') } } },
+  { key: 'product-added', label: 'Another product registered', template: 'productAdded', record: { ...registration, warranty: pendingWarranty } },
   { key: 'installation-received', label: 'Installation ticket received', template: 'installationConfirmation', record: installation },
   { key: 'service-received', label: 'Service ticket received', template: 'serviceConfirmation', record: service },
   { key: 'update-received', label: 'Details update requested', template: 'updateReceived', record: update },
@@ -75,14 +80,21 @@ export const samples = [
     key: 'installation-status',
     label: 'Status: installation ticket',
     template: 'statusUpdate',
-    record: { ...installation, status: 'scheduled', scheduledDate: day('2026-04-16') },
+    record: { ...installation, status: 'scheduled', scheduledDate: day('2026-04-16'), technician, product: { ...product, warranty: pendingWarranty } },
     context: { type: 'installations', note: 'Our technician will call you before the visit.' },
+  },
+  {
+    key: 'installation-completed',
+    label: 'Status: installation completed (warranty starts)',
+    template: 'statusUpdate',
+    record: { ...installation, status: 'completed', scheduledDate: day('2026-04-16'), technician, product: { ...product, warranty: startedWarranty } },
+    context: { type: 'installations', note: '' },
   },
   {
     key: 'service-status',
     label: 'Status: service ticket',
     template: 'statusUpdate',
-    record: { ...service, status: 'resolved', scheduledDate: day('2026-04-20') },
+    record: { ...service, status: 'resolved', scheduledDate: day('2026-04-20'), technician, product: { ...product, warranty: startedWarranty } },
     context: { type: 'services', note: 'The filter was replaced.' },
   },
   {
