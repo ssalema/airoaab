@@ -79,7 +79,7 @@ export function Header() {
               <Item to="/contact">Contact Us</Item>
             </ul>
             <NavLink to="/blueaab" className="blueaab-link ms-lg-3">
-              <Picture src="/img/blueaab-logo.png" sizes="134px" alt="BlueAab" />
+              <Picture src="/img/brand/blueaab-logo.png" sizes="134px" alt="BlueAab" />
             </NavLink>
             <Link to="/contact" className="btn btn-primary ms-lg-3">
               Get a Free Quote

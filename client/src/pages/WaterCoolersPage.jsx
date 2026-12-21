@@ -23,8 +23,8 @@ const FEATURES = [
 export default function WaterCoolersPage() {
   return (
     <PageMain name="water-coolers">
-      <PageHero title={HERO.heading} text={HERO.text} image="/img/water-cooler-hero.jpg" />
-      <SplitSection id="water-coolers-intro" title="Clean, Chilled Water at Your Fingertips" image="/img/water-cooler-intro.jpg" alt="Family drinking water from a modern water cooler">
+      <PageHero title={HERO.heading} text={HERO.text} image="/img/products/water-cooler-hero.jpg" />
+      <SplitSection id="water-coolers-intro" title="Clean, Chilled Water at Your Fingertips" image="/img/products/water-cooler-intro.jpg" alt="Family drinking water from a modern water cooler">
         <p>Access to clean and refreshing drinking water is essential for health, productivity, and comfort in any environment. Airoaab Technologies offers a comprehensive range of water coolers designed to provide instant access to perfectly chilled water for homes, offices, schools, and industrial facilities.</p>
         <p>Our selection includes various models, from compact bottled water dispensers to heavy-duty plumbed-in units, all built with hygiene, efficiency, and durability in mind. Ensure your space always has a reliable source of hydration with our trusted water cooler solutions.</p>
         <Link to="/contact" className="btn btn-primary mt-3">Find Your Ideal Water Cooler</Link>

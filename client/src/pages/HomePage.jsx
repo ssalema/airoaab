@@ -10,24 +10,24 @@ import { Testimonials } from '../components/sections/Testimonials.jsx';
 import { useCarousels } from '../hooks/useCarousels.js';
 
 const SLIDES = [
-  { image: '/img/hero-slide-1.jpg', alt: 'Modern AC in a clean home setting', title: 'Experience Unmatched Comfort with Airoaab Technologies', text: 'Expert Air Conditioning & Refrigeration Solutions.', to: '/contact', label: 'Get a Free Quote' },
-  { image: '/img/hero-slide-2.jpg', alt: 'Technician working on commercial refrigeration', title: 'Reliable Solutions for Your Business', text: 'Keeping Your Operations Running Smoothly.', to: '/contact', label: 'Get a Free Consultation' },
-  { image: '/img/vrv-system-hero.jpg', alt: 'Modern VRV system outdoor unit with cityscape in background', title: 'Advanced Climate Control with VRV Systems', text: 'Efficient and Flexible Solutions for Large-Scale Buildings.', to: '/vrf-systems', label: 'Explore VRV Systems' },
+  { image: '/img/home/hero-slide-1.jpg', alt: 'Modern AC in a clean home setting', title: 'Experience Unmatched Comfort with Airoaab Technologies', text: 'Expert Air Conditioning & Refrigeration Solutions.', to: '/contact', label: 'Get a Free Quote' },
+  { image: '/img/home/hero-slide-2.jpg', alt: 'Technician working on commercial refrigeration', title: 'Reliable Solutions for Your Business', text: 'Keeping Your Operations Running Smoothly.', to: '/contact', label: 'Get a Free Consultation' },
+  { image: '/img/home/vrv-system-hero.jpg', alt: 'Modern VRV system outdoor unit with cityscape in background', title: 'Advanced Climate Control with VRV Systems', text: 'Efficient and Flexible Solutions for Large-Scale Buildings.', to: '/vrf-systems', label: 'Explore VRV Systems' },
 ];
 const SERVICES = [
-  { to: '/installation', image: '/img/ac-installation.jpg', title: 'Installation', text: 'Professional installation of all AC and refrigeration systems.' },
-  { to: '/maintenance', image: '/img/ac-maintenance.jpg', title: 'Maintenance', text: 'Regular maintenance to ensure optimal performance and longevity.' },
-  { to: '/repair', image: '/img/ac-repair.jpg', title: 'Repair', text: 'Fast and reliable repair services for all your cooling needs.' },
+  { to: '/installation', image: '/img/home/ac-installation.jpg', title: 'Installation', text: 'Professional installation of all AC and refrigeration systems.' },
+  { to: '/maintenance', image: '/img/home/ac-maintenance.jpg', title: 'Maintenance', text: 'Regular maintenance to ensure optimal performance and longevity.' },
+  { to: '/repair', image: '/img/home/ac-repair.jpg', title: 'Repair', text: 'Fast and reliable repair services for all your cooling needs.' },
 ];
 const PRODUCTS = [
-  { to: '/split-ac', image: '/img/split-ac.jpg', title: 'Split AC' },
-  { to: '/commercial-ac', image: '/img/commercial-ac.jpg', title: 'Commercial AC' },
-  { to: '/vrf-systems', image: '/img/vrv-systems.jpg', title: 'VRV Systems' },
-  { to: '/water-coolers', image: '/img/water-cooler-hero.jpg', title: 'Water Coolers' },
-  { to: '/deep-freezers', image: '/img/deep-freezer.jpg', title: 'Deep Freezers' },
-  { to: '/cold-rooms', image: '/img/cold-room.jpg', title: 'Cold Rooms' },
-  { to: '/ice-machines', image: '/img/ice-machine.jpg', title: 'Ice Machines' },
-  { to: '/purifier', image: '/img/water-purifier.jpg', title: 'Purifier' },
+  { to: '/split-ac', image: '/img/home/split-ac.jpg', title: 'Split AC' },
+  { to: '/commercial-ac', image: '/img/home/commercial-ac.jpg', title: 'Commercial AC' },
+  { to: '/vrf-systems', image: '/img/home/vrv-systems.jpg', title: 'VRV Systems' },
+  { to: '/water-coolers', image: '/img/products/water-cooler-hero.jpg', title: 'Water Coolers' },
+  { to: '/deep-freezers', image: '/img/home/deep-freezer.jpg', title: 'Deep Freezers' },
+  { to: '/cold-rooms', image: '/img/home/cold-room.jpg', title: 'Cold Rooms' },
+  { to: '/ice-machines', image: '/img/home/ice-machine.jpg', title: 'Ice Machines' },
+  { to: '/purifier', image: '/img/home/water-purifier.jpg', title: 'Purifier' },
 ];
 
 function Hero() {

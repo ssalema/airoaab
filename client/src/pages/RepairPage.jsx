@@ -39,8 +39,8 @@ export default function RepairPage() {
   const call = contactNumber ? { href: phoneLink(contactNumber), icon: 'fa-phone-alt', label: 'Call for Immediate Assistance' } : { label: 'Contact Us Now' };
   return (
     <PageMain name="repair">
-      <PageHero title="Fast & Reliable Repair Services" text="Expert Diagnostics and Solutions for All Your Cooling Needs." image="/img/repair-banner.jpg" />
-      <SplitSection id="repair-intro" title="When Your Comfort Is Compromised, We Respond" image="/img/repair-intro.jpg" alt="Technician diagnosing a faulty AC unit">
+      <PageHero title="Fast & Reliable Repair Services" text="Expert Diagnostics and Solutions for All Your Cooling Needs." image="/img/services/repair-banner.jpg" />
+      <SplitSection id="repair-intro" title="When Your Comfort Is Compromised, We Respond" image="/img/services/repair-intro.jpg" alt="Technician diagnosing a faulty AC unit">
         <p>A malfunctioning AC or refrigeration unit can disrupt your daily life or business operations. At Airoaab Technologies, we provide prompt, efficient, and reliable repair services to get your systems back up and running with minimal downtime.</p>
         <p>Our experienced and certified technicians are equipped with advanced diagnostic tools to quickly identify issues and implement lasting solutions, using only genuine parts for all repairs.</p>
         <div className="d-flex flex-wrap gap-3 mt-4">

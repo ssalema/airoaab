@@ -38,7 +38,7 @@ export function useSeo({ title, description, image, type = 'website', schema, no
   const seo = JSON.stringify({
     title: title ?? head?.title ?? SITE_NAME,
     description: description ?? head?.description ?? '',
-    image: image ?? `${SITE_URL}${route?.image ?? '/img/hero-slide-1.jpg'}`,
+    image: image ?? `${SITE_URL}${route?.image ?? '/img/home/hero-slide-1.jpg'}`,
     schema: pageSchema(route, SITE_URL, [businessSchema(SITE_URL, site), ...(schema ? [schema] : [])]),
   });
 

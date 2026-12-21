@@ -26,8 +26,8 @@ const FEATURES = [
 export default function ColdRoomsPage() {
   return (
     <PageMain name="cold-rooms">
-      <PageHero title="Custom Cold Room Solutions" text="Precision Temperature Control for Large-Scale Storage." image="/img/cold-rooms-hero.jpg" />
-      <SplitSection id="cold-rooms-intro" title="Engineered for Optimal Preservation" image="/img/cold-rooms-intro.jpg" alt="Inside of a large, well-organized cold room" reverse>
+      <PageHero title="Custom Cold Room Solutions" text="Precision Temperature Control for Large-Scale Storage." image="/img/products/cold-rooms-hero.jpg" />
+      <SplitSection id="cold-rooms-intro" title="Engineered for Optimal Preservation" image="/img/products/cold-rooms-intro.jpg" alt="Inside of a large, well-organized cold room" reverse>
         <p>Airoaab Technologies specialises in the design, installation, and maintenance of high-performance cold rooms tailored for a wide range of industries including food processing, pharmaceuticals, hospitality, and logistics.</p>
         <p>Our custom cold rooms provide consistent, controlled environments essential for preserving perishable goods, sensitive materials, and valuable inventory. We focus on energy efficiency, robust construction, and precise temperature management to ensure your products maintain their quality and extend their shelf life.</p>
         <p>From walk-in chillers to deep freeze storage, we build solutions that integrate seamlessly with your operations, offering scalability and reliability for your critical storage needs.</p>

@@ -43,7 +43,7 @@ export default function BlueAabProductPage() {
   if (error?.status === 404 || error?.status === 400) return <NotFoundPage />;
   return (
     <PageMain name="blueaab" seo={product && productSeo(product)}>
-      <PageHero title={product?.name ?? 'BlueAab'} text={product?.subCategory || undefined} image="/img/water-cooler-hero.jpg" compact />
+      <PageHero title={product?.name ?? 'BlueAab'} text={product?.subCategory || undefined} image="/img/products/water-cooler-hero.jpg" compact />
       <PageSection tinted>
         {/* Same layout as a blog article: content card, then the way back inside it. */}
         <div className="surface surface--padded">

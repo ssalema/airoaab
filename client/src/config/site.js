@@ -15,8 +15,8 @@ export const SITE_DEFAULTS = {
   favicon: '',
 };
 
-export const DEFAULT_LOGO = '/img/logo.png';
-export const DEFAULT_FAVICON = '/img/favicon-96x96.png';
+export const DEFAULT_LOGO = '/img/brand/logo.png';
+export const DEFAULT_FAVICON = '/img/icons/favicon-96x96.png';
 
 /** "9820122088" → "+91 98201 22088" */
 export const formatPhone = (n) => (/^\d{10}$/.test(n) ? `+91 ${n.slice(0, 5)} ${n.slice(5)}` : n);

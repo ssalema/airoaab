@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Box, Button, Card, Link, Typography } from '@mui/material';
-import { FileText, MessageCircle, Phone, UserRound } from 'lucide-react';
+import { FileText, Phone, UserRound } from 'lucide-react';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { ROUTES } from '../../config/constants';
 import { cardPadding, radius } from '../../theme/theme';
 import { EMPTY_VALUE, formatDate, formatPhone, toLocalContact } from '../../utils/format';
@@ -35,7 +36,7 @@ export function CustomerCard({ person, customerId = person.customerId, profile, 
         <>
           {profile && <Button size="small" component={RouterLink} to={ROUTES.customer(profile)} startIcon={<UserRound size={16} />}>Profile</Button>}
           <Button size="small" href={`tel:+91${phone}`} startIcon={<Phone size={16} />}>Call</Button>
-          <Button size="small" color="secondary" href={`https://wa.me/91${phone}`} target="_blank" rel="noopener noreferrer" startIcon={<MessageCircle size={16} />}>WhatsApp</Button>
+          <Button size="small" color="secondary" href={`https://wa.me/91${phone}`} target="_blank" rel="noopener noreferrer" startIcon={<WhatsAppIcon size={16} />}>WhatsApp</Button>
         </>
       }
       fields={[

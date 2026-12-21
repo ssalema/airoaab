@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Box, Button, Link, Typography } from '@mui/material';
-import { Inbox, RotateCcw } from 'lucide-react';
+import { Inbox, RotateCcw, Wrench } from 'lucide-react';
 import { inboxApi } from '../../api/services';
 import { queryKeys } from '../../api/queryKeys';
 import { INBOX, PERIODS, ROUTES, STATUS_META } from '../../config/constants';
@@ -18,6 +19,7 @@ import { PaginationBar } from '../../components/common/PaginationBar';
 import { SearchField } from '../../components/common/SearchField';
 import { StatusChip } from '../../components/common/StatusChip';
 import { EmptyState } from '../../components/common/TableStates';
+import { ServiceIssuesDialog } from './ServiceIssuesDialog';
 
 const TwoLines = ({ main, sub, strong }) => (
   <Box sx={{ minWidth: 0, maxWidth: 260 }}>
@@ -107,6 +109,7 @@ export default function InboxPage() {
   const { type } = useParams();
   const config = INBOX[type];
   const navigate = useNavigate();
+  const [issuesOpen, setIssuesOpen] = useState(false);
   const list = useListState();
   const [statusFilter, setStatus] = useQueryParam('status', ['all', 'open', ...config.statuses], 'all');
   const sorts = SORTS.filter((s) => s.value !== 'number' || type !== 'enquiries')
@@ -133,7 +136,15 @@ export default function InboxPage() {
 
   return (
     <>
-      <PageHeader title="Inbox" subtitle="Everything customers send from the website. The badges count what is still pending." />
+      <PageHeader
+        title="Inbox"
+        subtitle="Everything customers send from the website. The badges count what is still pending."
+        actions={type === 'services' && (
+          <Button variant="outlined" startIcon={<Wrench size={18} />} onClick={() => setIssuesOpen(true)}>
+            Service issues
+          </Button>
+        )}
+      />
       <PageTabs
         value={type}
         onChange={(next) => navigate(ROUTES.inbox(next))}
@@ -173,6 +184,7 @@ export default function InboxPage() {
         }
         footer={<PaginationBar page={list.page} limit={list.limit} total={meta?.total ?? 0} onPageChange={list.setPage} onLimitChange={list.setLimit} disabled={isLoading} />}
       />
+      {type === 'services' && <ServiceIssuesDialog open={issuesOpen} onClose={() => setIssuesOpen(false)} />}
     </>
   );
 }

@@ -26,7 +26,7 @@ export default function BlueAabPage() {
 
   return (
     <PageMain name="blueaab">
-      <PageHero title={HERO.heading} text={HERO.text} image="/img/water-cooler-hero.jpg" />
+      <PageHero title={HERO.heading} text={HERO.text} image="/img/products/water-cooler-hero.jpg" />
       <PageSection id="blueaab-products" title="Our BlueAab Products" tinted>
         {categories.length > 0 && <FilterPills label="Filter products" options={options} value={category?._id ?? ''} onChange={setSelected} />}
         {category?.description && <p className="lead text-center mb-5">{category.description}</p>}

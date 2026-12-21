@@ -111,7 +111,7 @@ export default function ContactPage() {
   ].filter(Boolean);
   return (
     <PageMain name="contact">
-      <PageHero title="Get in Touch with Airoaab Technologies" text="We're here to answer your questions and provide expert solutions." image="/img/hero-slide-2.jpg" compact />
+      <PageHero title="Get in Touch with Airoaab Technologies" text="We're here to answer your questions and provide expert solutions." image="/img/home/hero-slide-2.jpg" compact />
       <PageSection id="contact-content" tinted>
         <div className="row g-4">
           {/* Both cards stretch to the same height. */}

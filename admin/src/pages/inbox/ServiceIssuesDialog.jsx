@@ -2,18 +2,18 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Box, Button, Dialog, DialogContent, DialogTitle, TextField, Typography } from '@mui/material';
+import { useQuery } from '@tanstack/react-query';
+import { Box, Button, Dialog, DialogContent, DialogTitle, TextField, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, Wrench } from 'lucide-react';
 import { settingsApi } from '../../api/services';
+import { queryKeys } from '../../api/queryKeys';
 import { useApiMutation } from '../../hooks/useApiMutation';
-import { cardPadding } from '../../theme/theme';
 import { applyServerErrors } from '../../utils/errors';
 import { ActionIconButton, RowActions } from '../../components/common/ActionIconButton';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { DataTable } from '../../components/common/DataTable';
 import { DialogCloseButton } from '../../components/common/DialogCloseButton';
 import { DialogFooter } from '../../components/common/DialogFooter';
-import { SectionHeader } from '../../components/common/SectionHeader';
 import { EmptyState } from '../../components/common/TableStates';
 
 /** Must match MAX_ISSUE_CATEGORIES and validators/admin.validator.js on the server. */
@@ -77,8 +77,15 @@ function IssueDialog({ open, issue, data, onClose }) {
   );
 }
 
-/** Issues customers can choose on the service ticket form, in the order shown. */
-export function IssueCategorySettings({ data }) {
+const EMPTY = { categories: [] };
+
+/** Issues customers can choose on the service ticket form, in the order shown. Opened from the Service tickets inbox. */
+export function ServiceIssuesDialog({ open, onClose }) {
+  const theme = useTheme();
+  const phone = useMediaQuery(theme.breakpoints.down('sm'));
+  const query = useQuery({ queryKey: queryKeys.issueCategories, queryFn: () => settingsApi.issueCategories().then((r) => r.data), enabled: open });
+  const data = query.data ?? EMPTY;
+
   // issue: null to add one. Kept while the dialog closes.
   const [dialog, setDialog] = useState({ open: false, issue: null });
   const setEditing = (issue) => setDialog({ open: true, issue });
@@ -96,7 +103,7 @@ export function IssueCategorySettings({ data }) {
   const full = rows.length >= MAX;
 
   const addButton = (
-    <Button variant="contained" startIcon={<Plus size={18} />} disabled={full} onClick={() => setEditing(null)}>
+    <Button variant="contained" startIcon={<Plus size={18} />} disabled={full || !query.data} onClick={() => setEditing(null)} sx={{ width: { xs: '100%', sm: 'auto' } }}>
       Add issue
     </Button>
   );
@@ -133,26 +140,39 @@ export function IssueCategorySettings({ data }) {
 
   return (
     <>
-      <DataTable
-        ariaLabel="Service issues"
-        columns={columns}
-        rows={rows}
-        fetching={move.isPending}
-        onRowClick={setEditing}
-        rowLabel={(c) => `Edit ${c.name}`}
-        minWidth={620}
-        toolbar={
-          <Box sx={{ p: cardPadding }}>
-            <SectionHeader
-              title="Service issues"
-              subtitle={`Choices in "Issue Category" on the service ticket form, in this order (at most ${MAX}). Tickets already sent keep their issue when it is renamed or deleted.`}
-              action={rows.length > 0 && addButton}
-              sx={{ mb: 0 }}
-            />
+      <Dialog
+        open={open}
+        onClose={onClose}
+        maxWidth="md"
+        fullWidth
+        fullScreen={phone}
+        aria-labelledby="service-issues-title"
+        aria-describedby="service-issues-subtitle"
+      >
+        <DialogTitle id="service-issues-title" sx={{ pr: 7 }}>Service issues</DialogTitle>
+        <DialogCloseButton onClose={onClose} />
+        <DialogContent sx={{ pt: '0 !important', display: 'grid', gap: 2, alignContent: 'start' }}>
+          <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap' }}>
+            <Typography id="service-issues-subtitle" variant="body2" color="text.secondary" sx={{ flex: '1 1 320px' }}>
+              {`Choices in "Issue Category" on the service ticket form, in this order (at most ${MAX}). Tickets already sent keep their issue when it is renamed or deleted.`}
+            </Typography>
+            {rows.length > 0 && addButton}
           </Box>
-        }
-        empty={<EmptyState icon={Wrench} title="No issues yet" description="Add the problems customers can choose when they send a service ticket." action={addButton} />}
-      />
+          <DataTable
+            ariaLabel="Service issues"
+            columns={columns}
+            rows={rows}
+            loading={query.isLoading}
+            fetching={move.isPending || (query.isFetching && !query.isLoading)}
+            error={query.error}
+            onRetry={query.refetch}
+            onRowClick={setEditing}
+            rowLabel={(c) => `Edit ${c.name}`}
+            minWidth={560}
+            empty={<EmptyState icon={Wrench} title="No issues yet" description="Add the problems customers can choose when they send a service ticket." action={addButton} />}
+          />
+        </DialogContent>
+      </Dialog>
       <IssueDialog open={dialog.open} issue={dialog.issue} data={data} onClose={() => setDialog((d) => ({ ...d, open: false }))} />
       <ConfirmDialog
         open={Boolean(deleting)}

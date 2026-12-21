@@ -30,8 +30,8 @@ const FEATURES = [
 export default function PurifierPage() {
   return (
     <PageMain name="purifier">
-      <PageHero title="Advanced Air & Water Purifier Solutions" text="Ensuring Health & Well-being with Pristine Environments." image="/img/purifier-hero.jpg" />
-      <SplitSection id="purifier-intro" title="Breathe Easy, Drink Pure" image="/img/purifier-intro.jpg" alt="Clean drinking water being poured, with an air purifier in the background" reverse>
+      <PageHero title="Advanced Air & Water Purifier Solutions" text="Ensuring Health & Well-being with Pristine Environments." image="/img/products/purifier-hero.jpg" />
+      <SplitSection id="purifier-intro" title="Breathe Easy, Drink Pure" image="/img/products/purifier-intro.jpg" alt="Clean drinking water being poured, with an air purifier in the background" reverse>
         <p>In today's world, the quality of the air we breathe and the water we drink directly impacts our health and comfort. Airoaab Technologies provides cutting-edge air and water purification systems designed to eliminate contaminants, allergens, and pollutants, creating healthier indoor environments and ensuring access to safe, clean drinking water.</p>
         <p>Our range of purifiers utilises advanced filtration technologies, including HEPA filters, activated carbon, UV sterilisation, and reverse osmosis, to deliver exceptional purity. Whether for your home, office, or commercial space, we offer tailored solutions that enhance well-being and productivity.</p>
         <Link to="#purifier-types" className="btn btn-primary mt-3">Explore Purification Solutions</Link>

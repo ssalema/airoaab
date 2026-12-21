@@ -90,7 +90,7 @@ export default function BlogPage() {
 
   return (
     <PageMain name="blog">
-      <PageHero title="Airoaab Technologies Blog" text="Insights, Tips, and News in HVAC & Refrigeration." image="/img/blog-hero.jpg" />
+      <PageHero title="Airoaab Technologies Blog" text="Insights, Tips, and News in HVAC & Refrigeration." image="/img/pages/blog-hero.jpg" />
       <PageSection id="blog-content" tinted>
         <div className="row g-5">
           <div className="col-lg-8" ref={top}>

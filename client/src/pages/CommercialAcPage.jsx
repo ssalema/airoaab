@@ -23,8 +23,8 @@ const FEATURES = [
 export default function CommercialAcPage() {
   return (
     <PageMain name="commercial-ac">
-      <PageHero title={HERO.heading} text={HERO.text} image="/img/commercial-ac-hero.jpg" />
-      <SplitSection id="commercial-ac-intro" title="Tailored Cooling for Your Business Needs" image="/img/commercial-ac-intro.jpg" alt="Modern office building with commercial AC units">
+      <PageHero title={HERO.heading} text={HERO.text} image="/img/products/commercial-ac-hero.jpg" />
+      <SplitSection id="commercial-ac-intro" title="Tailored Cooling for Your Business Needs" image="/img/products/commercial-ac-intro.jpg" alt="Modern office building with commercial AC units">
         <p>In commercial environments, effective and reliable air conditioning is crucial for employee comfort, productivity, and the protection of sensitive equipment. Airoaab Technologies specialises in designing, installing, and maintaining high-performance commercial AC systems for a diverse range of sectors.</p>
         <p>We understand that every business has unique requirements. Our experts work closely with you to assess your space, identify your specific cooling loads, and recommend the most energy-efficient and cost-effective solutions that guarantee optimal climate control and operational continuity.</p>
         <Link to="/contact" className="btn btn-primary mt-3">Request a Site Assessment</Link>

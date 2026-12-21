@@ -3,7 +3,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Box, Card, InputAdornment, TextField } from '@mui/material';
-import { Facebook, Instagram, Linkedin, MessageCircle, Twitter } from 'lucide-react';
+import { Facebook, Instagram, Linkedin, Twitter } from 'lucide-react';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { settingsApi } from '../../api/services';
 import { useApiMutation } from '../../hooks/useApiMutation';
 import { useSaveBar, useSaveBarForm } from '../../hooks/useSaveBar';
@@ -100,7 +101,7 @@ const socialLink = (label, ...hosts) =>
 const SOCIAL = [
   { name: 'instagram', label: 'Instagram', Icon: Instagram, placeholder: 'https://www.instagram.com/yourpage' },
   { name: 'twitter', label: 'Twitter (X)', Icon: Twitter, placeholder: 'https://x.com/yourpage' },
-  { name: 'whatsapp', label: 'WhatsApp', Icon: MessageCircle, placeholder: '9876543210', phone: true },
+  { name: 'whatsapp', label: 'WhatsApp', Icon: WhatsAppIcon, placeholder: '9876543210', phone: true },
   { name: 'facebook', label: 'Facebook', Icon: Facebook, placeholder: 'https://www.facebook.com/yourpage' },
   { name: 'linkedin', label: 'LinkedIn', Icon: Linkedin, placeholder: 'https://www.linkedin.com/company/yourpage' },
 ];

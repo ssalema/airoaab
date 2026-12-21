@@ -1,5 +1,6 @@
 /**
  * Makes smaller WebP copies of public/img and saves their sizes in src/config/images.json.
+ * Pictures may sit in sub-folders (home/, products/ …); their copies go in the same sub-folder of w/.
  * Run `npm run images` after adding or replacing a picture.
  */
 import fs from 'node:fs/promises';
@@ -18,15 +19,20 @@ const SKIP = /^(favicon|apple-touch-icon|web-app-manifest)/;
 await fs.rm(OUT, { recursive: true, force: true });
 await fs.mkdir(OUT, { recursive: true });
 
+const files = (await fs.readdir(DIR, { recursive: true }))
+  .map((file) => file.split(path.sep).join('/'))
+  .filter((file) => !file.startsWith('w/') && /\.(jpe?g|png)$/.test(file) && !SKIP.test(path.posix.basename(file)))
+  .sort();
+
 const list = {};
-for (const file of (await fs.readdir(DIR)).sort()) {
-  if (!/\.(jpe?g|png)$/.test(file) || SKIP.test(file)) continue;
+for (const file of files) {
   const source = path.join(DIR, file);
   const { width, height } = await sharp(source).metadata();
   const widths = [...(file.includes('logo') ? LOGO_WIDTHS : WIDTHS).filter((w) => w < width), width];
+  const { dir, name } = path.posix.parse(file);
+  await fs.mkdir(path.join(OUT, dir), { recursive: true });
   for (const w of widths) {
-    const name = `${path.parse(file).name}-${w}.webp`;
-    await sharp(source).resize(w).webp({ quality: 80, effort: 6 }).toFile(path.join(OUT, name));
+    await sharp(source).resize(w).webp({ quality: 80, effort: 6 }).toFile(path.join(OUT, dir, `${name}-${w}.webp`));
   }
   list[`/img/${file}`] = { width, height, widths };
 }

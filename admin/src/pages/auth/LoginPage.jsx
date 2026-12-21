@@ -46,7 +46,7 @@ export default function LoginPage() {
   };
 
   const copyright = `© ${now().year()} ${siteName}. All rights reserved.`;
-  const logoBox = { alignItems: 'center', justifyContent: 'center', bgcolor: 'common.white', borderRadius: radius.xl, p: 1 };
+  const logoBox = { alignItems: 'center', justifyContent: 'center', bgcolor: 'common.white', borderRadius: radius.xl, px: 0.5, py: 0.5, overflow: 'hidden' };
 
   return (
     <Box sx={{ ...fullViewportHeight, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1.05fr 1fr' }, bgcolor: { xs: brand.dark, md: 'background.default' } }}>
@@ -55,7 +55,7 @@ export default function LoginPage() {
         sx={{ display: { xs: 'none', md: 'flex' }, flexDirection: 'column', justifyContent: 'space-between', gap: 4, p: { md: 5, lg: 6 }, color: onBrand.text, bgcolor: brand.dark, minWidth: 0 }}
       >
         <Box sx={{ ...logoBox, display: 'flex', alignSelf: 'flex-start', width: 240, height: 84, maxWidth: '100%' }}>
-          <BrandLogo height={66} />
+          <BrandLogo height={76} zoom={1.12} />
         </Box>
         <Box sx={{ maxWidth: 480, minWidth: 0 }}>
           <Typography variant="h3" sx={{ mb: 1.5 }}>{siteName}</Typography>
@@ -77,7 +77,7 @@ export default function LoginPage() {
       <Box component="main" sx={{ display: 'grid', placeItems: 'center', p: { xs: 2.5, sm: 4 }, pb: 'calc(20px + var(--safe-bottom))' }}>
         <Box sx={{ width: '100%', maxWidth: 400, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <Box sx={{ ...logoBox, display: { xs: 'flex', md: 'none' }, mb: 3, width: 190, height: 68 }}>
-            <BrandLogo height={52} />
+            <BrandLogo height={60} zoom={1.12} />
           </Box>
           <Box
             sx={{

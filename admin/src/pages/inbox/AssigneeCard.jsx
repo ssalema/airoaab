@@ -1,5 +1,6 @@
 import { Box, Button, Card, Chip, Link, Typography } from '@mui/material';
-import { MessageCircle, Phone } from 'lucide-react';
+import { Phone } from 'lucide-react';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { cardPadding } from '../../theme/theme';
 import { formatDateTime, formatPhone, toLocalContact } from '../../utils/format';
 import { EmployeeAvatar } from '../../components/common/EmployeeAvatar';
@@ -17,7 +18,7 @@ export function AssigneeCard({ assignee }) {
           phone && (
             <>
               <Button size="small" href={`tel:+91${phone}`} startIcon={<Phone size={16} />}>Call</Button>
-              <Button size="small" color="secondary" href={`https://wa.me/91${phone}`} target="_blank" rel="noopener noreferrer" startIcon={<MessageCircle size={16} />}>WhatsApp</Button>
+              <Button size="small" color="secondary" href={`https://wa.me/91${phone}`} target="_blank" rel="noopener noreferrer" startIcon={<WhatsAppIcon size={16} />}>WhatsApp</Button>
             </>
           )
         }

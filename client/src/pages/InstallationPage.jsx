@@ -24,8 +24,8 @@ const BENEFITS = [
 export default function InstallationPage() {
   return (
     <PageMain name="installation">
-      <PageHero title="Professional Installation Services" text="Precise, Efficient, and Reliable Setup for Optimal Performance." image="/img/installation-banner.jpg" />
-      <SplitSection id="installation-intro" title="Seamless Setup for Your Comfort" image="/img/installation-intro.jpg" alt="Technician installing an AC unit">
+      <PageHero title="Professional Installation Services" text="Precise, Efficient, and Reliable Setup for Optimal Performance." image="/img/services/installation-banner.jpg" />
+      <SplitSection id="installation-intro" title="Seamless Setup for Your Comfort" image="/img/services/installation-intro.jpg" alt="Technician installing an AC unit">
         <p>At Airoaab Technologies, we understand that a proper installation is crucial for the longevity, efficiency, and optimal performance of any air conditioning or refrigeration system. Our certified technicians specialise in seamless, professional installations that adhere to the highest industry standards.</p>
         <p>Whether it's a new residential AC unit, a complex commercial VRV system, or essential cold room equipment, we ensure every component is perfectly integrated for maximum comfort and reliability.</p>
         <Link to="/contact" className="btn btn-primary mt-3">Request an Installation Quote</Link>
@@ -33,7 +33,7 @@ export default function InstallationPage() {
       <PageSection id="installation-process" title="Our 4-Step Installation Process" tinted>
         <CardGrid items={STEPS} accent />
       </PageSection>
-      <SplitSection id="why-install-us" title="Benefits of Airoaab Installation" image="/img/installation-benefits.jpg" alt="Happy customers with their new AC" reverse>
+      <SplitSection id="why-install-us" title="Benefits of Airoaab Installation" image="/img/services/installation-benefits.jpg" alt="Happy customers with their new AC" reverse>
         <IconList items={BENEFITS} />
       </SplitSection>
       <CtaSection title="Ready for a Flawless Installation?" text="Contact Airoaab Technologies for expert setup of your AC & refrigeration systems." label="Get a Free Quote" />

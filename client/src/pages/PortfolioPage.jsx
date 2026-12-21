@@ -50,7 +50,7 @@ export default function PortfolioPage() {
 
   return (
     <PageMain name="portfolio">
-      <PageHero title="Our Successful Projects" text="Showcasing Expertise in Every Installation." image="/img/portfolio-hero.jpg" />
+      <PageHero title="Our Successful Projects" text="Showcasing Expertise in Every Installation." image="/img/pages/portfolio-hero.jpg" />
       <PageSection id="portfolio-grid" title="Discover Our Diverse Work">
         {options.length > 1 && <FilterPills label="Filter projects" options={options} value={filter} onChange={setFilter} />}
         <Projects filter={filter} />

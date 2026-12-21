@@ -23,8 +23,8 @@ const FEATURES = [
 export default function DeepFreezersPage() {
   return (
     <PageMain name="deep-freezers">
-      <PageHero title={HERO.heading} text={HERO.text} image="/img/deep-freezers-hero.jpg" />
-      <SplitSection id="deep-freezers-intro" title="Powerful Freezing for Every Demand" image="/img/deep-freezers-intro.jpg" alt="Commercial kitchen with deep freezers">
+      <PageHero title={HERO.heading} text={HERO.text} image="/img/products/deep-freezers-hero.jpg" />
+      <SplitSection id="deep-freezers-intro" title="Powerful Freezing for Every Demand" image="/img/products/deep-freezers-intro.jpg" alt="Commercial kitchen with deep freezers">
         <p>Whether for commercial kitchens, retail stores, laboratories, or industrial storage, reliable deep freezing is paramount for preserving product quality, extending shelf life, and meeting stringent health standards. Airoaab Technologies offers a robust selection of deep freezers engineered for consistent performance and optimal temperature management.</p>
         <p>Our deep freezers are designed to handle demanding usage, offering excellent insulation, energy efficiency, and a range of capacities to suit diverse requirements. From compact chest freezers to large-scale upright models, we provide solutions that ensure your valuable inventory remains perfectly frozen.</p>
         <Link to="/contact" className="btn btn-primary mt-3">Request a Consultation</Link>

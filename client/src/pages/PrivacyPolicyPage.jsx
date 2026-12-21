@@ -9,7 +9,7 @@ export default function PrivacyPolicyPage() {
   const { email, contactNumber } = useSite();
   return (
     <PageMain name="privacy-policy">
-      <PageHero title="Privacy Policy" text="Your privacy is important to us." image="/img/privacy-hero.jpg" compact />
+      <PageHero title="Privacy Policy" text="Your privacy is important to us." image="/img/pages/privacy-hero.jpg" compact />
       <PageSection tinted>
         <div className="surface surface--padded legal">
           <p className="mb-4">

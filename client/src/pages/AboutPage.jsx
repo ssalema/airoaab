@@ -20,17 +20,17 @@ const linkedinSearch = (name) => `https://www.linkedin.com/search/results/people
 
 /** `linkedin`: the person's profile URL. Empty falls back to the company page from admin Settings, then a LinkedIn search. */
 const TEAM = [
-  { image: '/img/team-member-1.jpg', name: 'Naseem Khan', role: 'Founder & CEO', linkedin: '' },
-  { image: '/img/team-member-2.jpg', name: 'Abdullah', role: 'Manager-Sales', linkedin: '' },
-  { image: '/img/team-member-3.jpg', name: 'Zaid Shaikh', role: 'Manager-Service', linkedin: '' },
+  { image: '/img/about/team-member-1.jpg', name: 'Naseem Khan', role: 'Founder & CEO', linkedin: '' },
+  { image: '/img/about/team-member-2.jpg', name: 'Abdullah', role: 'Manager-Sales', linkedin: '' },
+  { image: '/img/about/team-member-3.jpg', name: 'Zaid Shaikh', role: 'Manager-Service', linkedin: '' },
 ];
 
 export default function AboutPage() {
   const { linkedin: companyLinkedin } = useSite();
   return (
     <PageMain name="about">
-      <PageHero title="About Airoaab Technologies" text="Your Partner in Health & Comfort through Advanced Cooling Solutions." image="/img/about-story.jpg" />
-      <SplitSection id="our-story" title="Our Story & Commitment" image="/img/about-banner.jpg" alt="Family enjoying a comfortable, air-conditioned home">
+      <PageHero title="About Airoaab Technologies" text="Your Partner in Health & Comfort through Advanced Cooling Solutions." image="/img/about/about-story.jpg" />
+      <SplitSection id="our-story" title="Our Story & Commitment" image="/img/about/about-banner.jpg" alt="Family enjoying a comfortable, air-conditioned home">
         <p>Established with a vision to revolutionise the air conditioning and refrigeration industry, Airoaab Technologies has grown into a trusted name known for quality, reliability, and innovation.</p>
         <p>We believe that true comfort extends beyond just temperature control – it's about creating healthy, efficient, and sustainable environments for both homes and businesses. Our journey is marked by a relentless pursuit of excellence and a deep commitment to our clients' well-being.</p>
         <Link to="/contact" className="btn btn-primary mt-3">Talk to an Expert</Link>

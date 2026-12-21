@@ -59,7 +59,7 @@ export default function BlogPostPage() {
   if (error?.status === 404 || error?.status === 400) return <NotFoundPage />;
   return (
     <PageMain name="blog" seo={post && articleSeo(post)}>
-      <PageHero title={post?.title ?? 'Airoaab Technologies Blog'} image="/img/blog-hero.jpg" compact />
+      <PageHero title={post?.title ?? 'Airoaab Technologies Blog'} image="/img/pages/blog-hero.jpg" compact />
       <PageSection tinted>
         <div className="row g-5">
           <div className="col-lg-8">

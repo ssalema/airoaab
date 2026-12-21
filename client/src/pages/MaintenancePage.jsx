@@ -24,8 +24,8 @@ const CHECKS = [
 export default function MaintenancePage() {
   return (
     <PageMain name="maintenance">
-      <PageHero title="Expert Maintenance Services" text="Keep Your Systems Running Smoothly, Efficiently, and Reliably." image="/img/maintenance-banner.jpg" />
-      <SplitSection id="maintenance-intro" title="Protect Your Investment with Regular Care" image="/img/maintenance-intro.jpg" alt="Technician performing AC maintenance">
+      <PageHero title="Expert Maintenance Services" text="Keep Your Systems Running Smoothly, Efficiently, and Reliably." image="/img/services/maintenance-banner.jpg" />
+      <SplitSection id="maintenance-intro" title="Protect Your Investment with Regular Care" image="/img/services/maintenance-intro.jpg" alt="Technician performing AC maintenance">
         <p>Regular maintenance is key to extending the life of your air conditioning and refrigeration systems, preventing costly breakdowns, and ensuring optimal energy efficiency. At Airoaab Technologies, our comprehensive maintenance services are designed to keep your equipment in peak condition, year-round.</p>
         <p>From routine check-ups for residential ACs to detailed preventative programs for complex commercial refrigeration, we provide tailored solutions that ensure your comfort and operational continuity.</p>
         <Link to="/contact" className="btn btn-primary mt-3">Schedule Your Maintenance</Link>
@@ -46,7 +46,7 @@ export default function MaintenancePage() {
           ))}
         </div>
       </PageSection>
-      <SplitSection id="maintenance-checklist" title="Comprehensive Checks for Peak Performance" image="/img/maintenance-checklist.jpg" alt="Technician testing an AC unit during a maintenance visit" reverse>
+      <SplitSection id="maintenance-checklist" title="Comprehensive Checks for Peak Performance" image="/img/services/maintenance-checklist.jpg" alt="Technician testing an AC unit during a maintenance visit" reverse>
         <p className="mb-4">Our skilled technicians perform a thorough multi-point inspection and tune-up during every maintenance visit, including:</p>
         <IconList items={CHECKS} />
       </SplitSection>

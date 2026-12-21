@@ -8,10 +8,10 @@ import { PageSection } from '../components/sections/PageSection.jsx';
 export default function WarrantyPage() {
   return (
     <PageMain name="warranty">
-      <PageHero title="BlueAab Product Warranty" text="Warranty Terms & Conditions" image="/img/water-cooler-hero.jpg" compact />
+      <PageHero title="BlueAab Product Warranty" text="Warranty Terms & Conditions" image="/img/products/water-cooler-hero.jpg" compact />
       <PageSection tinted>
         <div className="surface surface--padded legal">
-          <Picture src="/img/blueaab-logo.png" sizes="320px" className="legal__logo" alt="BlueAab: Pure Water. Healthy Life. RO Purifiers and UV Purifiers" />
+          <Picture src="/img/brand/blueaab-logo.png" sizes="320px" className="legal__logo" alt="BlueAab: Pure Water. Healthy Life. RO Purifiers and UV Purifiers" />
           <h2>PRODUCT WARRANTY – TERMS & CONDITIONS</h2>
           <p className="legal__note"><i className="fas fa-circle-info" aria-hidden="true" /> This Warranty only applicable for BlueAab Products.</p>
           <ul className="legal__contact">
