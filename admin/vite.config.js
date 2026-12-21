@@ -36,7 +36,7 @@ const contentSecurityPolicy = (apiUrl) => ({
   },
 });
 
-/** Keep the same as public/_headers. */
+/** Dev server only. In production, the admin headers are set in the Render dashboard. */
 const headers = {
   'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate',
   'X-Content-Type-Options': 'nosniff',

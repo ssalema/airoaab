@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CssBaseline, ThemeProvider, styled } from '@mui/material';
 import { MaterialDesignContent, SnackbarProvider } from 'notistack';
 import { radius, theme } from './theme/theme';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
 import { router } from './router';
 import { NetworkStatus } from './components/common/NetworkStatus';
 import { useDocumentBranding } from './hooks/useSiteSettings';
@@ -11,7 +11,7 @@ import { persistQueryCache, restoreQueryCache } from './api/queryPersistence';
 import { readSessionHint } from './api/sessionHint';
 
 function DocumentBranding() {
-  useDocumentBranding(useAuth().isAuthenticated);
+  useDocumentBranding();
   return null;
 }
 

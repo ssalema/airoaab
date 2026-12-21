@@ -37,7 +37,7 @@ export function useSiteSettings() {
 }
 
 /** Updates the tab title and icon. Used once, in App. */
-export function useDocumentBranding(signedIn) {
+export function useDocumentBranding() {
   const { data, dataUpdatedAt, siteName, faviconUrl } = useSiteSettings();
 
   useEffect(() => {
@@ -49,10 +49,13 @@ export function useDocumentBranding(signedIn) {
     }
   }, [data, dataUpdatedAt]);
 
-  // Before sign-in the tab shows only "Admin".
+  // Falls back to the default name until the business name is known.
   useEffect(() => {
-    document.title = signedIn ? `${siteName} - Admin Panel` : 'Admin';
-  }, [signedIn, siteName]);
+    const title = `${siteName} - Admin Panel`;
+    document.title = title;
+    document.getElementById('app-name')?.setAttribute('content', title);
+    document.getElementById('app-ios-name')?.setAttribute('content', title);
+  }, [siteName]);
 
   useEffect(() => {
     document.getElementById('app-favicon').href = faviconUrl || '/favicon.png';
