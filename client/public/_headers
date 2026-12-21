@@ -1,4 +1,4 @@
-# Used by Netlify and Cloudflare Pages. Vercel uses vercel.json.
+# Used by Netlify and Cloudflare Pages. On Render, set these in the dashboard.
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
