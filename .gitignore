@@ -95,3 +95,6 @@ scratch_*
 
 # Misc
 .eslintcache
+
+# Admin account script (local only)
+server/src/scripts/admin.js
