@@ -38,7 +38,7 @@ const contentSecurityPolicy = (apiUrl) => ({
 
 /** Keep the same as vercel.json and public/_headers. */
 const headers = {
-  'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet, noimageindex',
+  'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',

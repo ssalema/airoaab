@@ -1,6 +1,6 @@
 # Used by Netlify and Cloudflare Pages. Vercel uses vercel.json.
 /*
-  X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex
+  X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Content-Security-Policy: frame-ancestors 'none'

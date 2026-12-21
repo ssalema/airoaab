@@ -24,7 +24,7 @@ const ASSIGN_MESSAGE = 'Select the employee who visits the customer';
  * Employee who visits the customer. Lists active employees, plus the current one
  * if they were made inactive or deleted since.
  */
-function AssignEmployeeField({ control, error, current, chosen }) {
+function AssignEmployeeField({ control, error, current, chosen, required }) {
   const { data: employees, isPending, isError, refetch } = useQuery({
     queryKey: queryKeys.employees,
     queryFn: () => employeeApi.list().then((r) => r.data),
@@ -39,7 +39,7 @@ function AssignEmployeeField({ control, error, current, chosen }) {
   const helper = error?.message
     ?? (isError ? 'Could not load the employees.' : null)
     ?? (picked && chosen !== current?.employee ? `${picked.name} gets the visit details by email when you save.` : null)
-    ?? (!isPending && !options.length ? 'No active employees yet.' : 'Required for a scheduled ticket.');
+    ?? (!isPending && !options.length ? 'No active employees yet.' : required ? 'Required for a scheduled ticket.' : 'The employee who visits the customer.');
 
   return (
     <Controller
@@ -50,7 +50,7 @@ function AssignEmployeeField({ control, error, current, chosen }) {
         <TextField
           {...field}
           select
-          required
+          required={required}
           label="Assign employee"
           error={Boolean(error) || isError}
           helperText={
@@ -92,8 +92,9 @@ export function StatusCard({ type, record, onDirty }) {
   const notify = useWatch({ control, name: 'notify' });
   const status = useWatch({ control, name: 'status' });
   const assignedTo = useWatch({ control, name: 'assignedTo' });
-  // Installation and service tickets are assigned to an employee once scheduled.
-  const assigning = scheduled && status === 'scheduled';
+  // Installation and service tickets: the employee can be viewed and changed from scheduled
+  // onwards, and is required once scheduled. Changing the status keeps the selected employee.
+  const assigning = Boolean(scheduled) && status !== 'pending' && status !== 'cancelled';
   const reasonLabel = status === record.status ? undefined : REASON_LABELS[status];
   // Approving the first registration makes the customer a registered one.
   const issuesId = type === 'registrations' && status === 'approved' && !record.customerId;
@@ -138,7 +139,7 @@ export function StatusCard({ type, record, onDirty }) {
             )}
           />
         )}
-        {assigning && <AssignEmployeeField control={control} error={errors.assignedTo} current={record.assignee} chosen={assignedTo} />}
+        {assigning && <AssignEmployeeField control={control} error={errors.assignedTo} current={record.assignee} chosen={assignedTo} required={status === 'scheduled'} />}
         {issuesId && <Alert severity="info" variant="outlined">A Customer ID is created when you save.</Alert>}
         <TextField
           label={reasonLabel ?? (email && notify ? 'Message to the customer' : 'Note')}

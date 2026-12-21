@@ -51,7 +51,7 @@ export function useDocumentBranding(signedIn) {
 
   // Before sign-in the tab shows only "Admin".
   useEffect(() => {
-    document.title = signedIn ? `${siteName} - Admin` : 'Admin';
+    document.title = signedIn ? `${siteName} - Admin Panel` : 'Admin';
   }, [signedIn, siteName]);
 
   useEffect(() => {

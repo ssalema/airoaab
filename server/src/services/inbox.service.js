@@ -163,13 +163,15 @@ const presentAssignee = (assignee, current) => ({
 });
 
 /**
- * Assigns the employee to a scheduled ticket. Returns who to email:
- * a newly assigned employee, or the same one when the visit date changed.
+ * Assigns the employee to a ticket, at any status. Required once scheduled.
+ * Returns who to email: a newly assigned employee, or, on a scheduled ticket,
+ * the same one when the visit date changed.
  */
-async function assignTicket(record, { assignedTo, previousDate }, actor, session) {
+async function assignTicket(record, { status, assignedTo, previousDate }, actor, session) {
   const current = record.assignee?.employee ? String(record.assignee.employee) : null;
   const chosen = assignedTo ?? current;
   if (!chosen) {
+    if (status !== 'scheduled') return null;
     const message = 'Select the employee who visits the customer';
     throw ApiError.badRequest(message, [{ field: 'assignedTo', message }]);
   }
@@ -179,7 +181,7 @@ async function assignTicket(record, { assignedTo, previousDate }, actor, session
     return { employeeId: chosen, update: false };
   }
   const dateChanged = (record.scheduledDate?.getTime() ?? null) !== previousDate;
-  return dateChanged ? { employeeId: chosen, update: true } : null;
+  return status === 'scheduled' && dateChanged ? { employeeId: chosen, update: true } : null;
 }
 
 /** Emails the visit details to the assigned employee. Never throws. */
@@ -252,8 +254,9 @@ export async function updateStatus(type, id, { status, note, scheduledDate, noti
       if ('active' in record.toObject()) record.active = !config.released.includes(status);
       const previousDate = record.scheduledDate?.getTime() ?? null;
       if (scheduledDate !== undefined && TICKETS.includes(type)) record.scheduledDate = scheduledDate;
-      // Only a scheduled ticket is (re)assigned. Later statuses keep the employee.
-      assignment = TICKETS.includes(type) && status === 'scheduled' ? await assignTicket(record, { assignedTo, previousDate }, actor, session) : null;
+      // A scheduled ticket needs an employee. At any status the employee can be changed; otherwise they stay.
+      const assigns = TICKETS.includes(type) && (status === 'scheduled' || assignedTo !== undefined);
+      assignment = assigns ? await assignTicket(record, { status, assignedTo, previousDate }, actor, session) : null;
       record.statusHistory.push({ status, note, byName: actor.name });
       await record.save({ session });
       issuedId = customerId && (await issueCustomerId(record.customerRef, customerId, session)) ? customerId : '';

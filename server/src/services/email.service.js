@@ -62,7 +62,7 @@ export async function sendCustomerCode(customer, code) {
     await getTransport().sendMail({
       from: env.mail.from,
       to: customer.email,
-      replyTo: env.mail.replyTo || business.email || undefined,
+      replyTo: env.mail.replyTo || undefined,
       ...compose(business, 'customerCode', { customer }, { code, minutes: CUSTOMER_CODE.TTL_MS / MIN }),
     });
   } catch (err) {
@@ -110,11 +110,10 @@ async function claimNext() {
 
 async function deliver(log) {
   try {
-    const { email } = await BusinessSetting.getSingleton();
     const info = await getTransport().sendMail({
       from: env.mail.from,
       to: log.to,
-      replyTo: log.replyTo || env.mail.replyTo || email || undefined,
+      replyTo: log.replyTo || env.mail.replyTo || undefined,
       subject: log.subject,
       html: log.html,
       text: log.text,

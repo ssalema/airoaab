@@ -1,9 +1,10 @@
-.featured-post { height: auto; margin-bottom: 1.5rem; }
-.featured-post .media-card__image { height: 300px; }
-.featured-post .media-card__title { font-size: var(--text-2xl); }
+/* .media-card.featured-post: outranks the global .media-card (height: 100%; column) whatever the CSS load order */
+.media-card.featured-post { height: auto; margin-bottom: 1.5rem; }
+.media-card.featured-post .media-card__image { height: 300px; }
+.media-card.featured-post .media-card__title { font-size: var(--text-2xl); }
 @media (min-width: 992px) {
-    .featured-post { flex-direction: row; }
-    .featured-post .media-card__image { width: 50%; height: auto; }
+    .media-card.featured-post { flex-direction: row; }
+    .media-card.featured-post .media-card__image { flex-shrink: 0; width: 45%; height: auto; min-height: 320px; }
 }
 .post-meta { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-bottom: 1rem; color: var(--muted-text); font-size: var(--text-sm); }
 .post-meta i { margin-right: 0.25rem; color: var(--primary-blue); }
