@@ -43,7 +43,7 @@ export default function BlogViewPage() {
                 columns={1}
                 fields={[
                   ['Title', item.title],
-                  ['Short description', <LongText key="excerpt">{item.excerpt}</LongText>],
+                  ['Description', <LongText key="description">{item.description}</LongText>],
                 ]}
               />
               <Card sx={{ p: cardPadding }}>

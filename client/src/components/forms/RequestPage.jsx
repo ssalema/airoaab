@@ -34,10 +34,10 @@ export const SectionTitle = ({ children }) => <h2 className="request-section">{c
 
 export const ErrorBox = ({ children }) => (children ? <div className="alert alert-danger" role="alert">{children}</div> : null);
 
-export function SubmitButton({ sending, reading = false, progress = 0, children }) {
+export function SubmitButton({ sending, reading = false, progress = 0, incomplete = false, children }) {
   return (
     <>
-      <button type="submit" className="btn btn-primary btn-lg w-100 mt-2" disabled={sending || reading}>
+      <button type="submit" className="btn btn-primary btn-lg w-100 mt-2" disabled={sending || reading || incomplete}>
         {sending ? (progress > 0 && progress < 100 ? `Uploading ${progress}%` : 'Submitting…') : reading ? 'Preparing File…' : children}
       </button>
       {sending && progress > 0 && (

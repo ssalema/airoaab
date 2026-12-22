@@ -9,7 +9,7 @@ import { LoadError } from '../common/LoadError.jsx';
 import { Field } from '../forms/Field.jsx';
 import { PhoneField } from '../forms/PhoneField.jsx';
 import { ErrorBox, SectionTitle, SubmitButton } from '../forms/RequestPage.jsx';
-import { PRODUCT_EMPTY, ProductFields, productShape } from './ProductFields.jsx';
+import { filled, PRODUCT_EMPTY, PRODUCT_REQUIRED, ProductFields, productShape } from './ProductFields.jsx';
 
 const schema = z.object({
   name: required('Customer name', 100, 2),
@@ -19,6 +19,7 @@ const schema = z.object({
   ...productShape,
 });
 const EMPTY = { name: '', contactNumber: '', email: '', address: '', ...PRODUCT_EMPTY };
+const REQUIRED = ['name', 'contactNumber', 'email', 'address', ...PRODUCT_REQUIRED];
 
 /** Why a number cannot be used for a new customer. */
 const TAKEN = {
@@ -74,6 +75,7 @@ export function NewCustomerForm({ onRegistered, onBack, onDone }) {
   const field = (name) => ({ registration: register(name), error: errors[name]?.message });
   const number = field('contactNumber');
   const status = statusOf(watch('contactNumber'));
+  const complete = filled(watch(), REQUIRED);
 
   // A number kept from before a reload.
   useEffect(() => {
@@ -116,7 +118,7 @@ export function NewCustomerForm({ onRegistered, onBack, onDone }) {
       <ProductFields form={form} sending={sending} onReading={setReading} />
       <ErrorBox>{error}</ErrorBox>
       <div ref={captcha.ref} />
-      <SubmitButton sending={sending} reading={reading} progress={progress}>Submit Warranty Registration</SubmitButton>
+      <SubmitButton sending={sending} reading={reading} progress={progress} incomplete={!complete}>Submit Warranty Registration</SubmitButton>
       <button type="button" className="btn btn-outline-secondary w-100 mt-2" onClick={onBack} disabled={sending}>Back</button>
     </form>
   );

@@ -51,10 +51,51 @@ export function FilePreviewDialog({ open, file, title, onClose }) {
   );
 }
 
+const FETCH_ERRORS = {
+  404: 'This file is no longer in storage. It may have been deleted.',
+  410: 'This link has expired. Close this window and reopen the record.',
+};
+
+/**
+ * Downloads a PDF first, so a missing or expired file shows a clear message
+ * instead of the storage service's error, and shows it from a blob: address
+ * (the page's security policy allows blob: frames only).
+ */
+function useFileBlob(src, enabled) {
+  const [state, setState] = useState({ url: '', error: '' });
+  useEffect(() => {
+    if (!enabled || !src) return undefined;
+    const controller = new AbortController();
+    let objectUrl = '';
+    setState({ url: '', error: '' });
+    fetch(src, { signal: controller.signal, cache: 'no-store', credentials: 'omit' })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(FETCH_ERRORS[res.status] ?? 'This file could not be shown here. Open it in a new tab instead.');
+        const data = await res.blob();
+        // Some storage replies use a generic type; the browser needs application/pdf to show it.
+        const type = data.type && data.type !== 'application/octet-stream' ? data.type : 'application/pdf';
+        objectUrl = URL.createObjectURL(new Blob([data], { type }));
+        setState({ url: objectUrl, error: '' });
+      })
+      .catch((err) => {
+        if (err.name === 'AbortError') return;
+        setState({ url: '', error: err instanceof TypeError ? 'The file could not be downloaded. Check the connection and try again.' : err.message });
+      });
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [src, enabled]);
+  return state;
+}
+
 /** Remounts each time the dialog opens, so the loading state starts again. */
 function Preview({ src, isImage, name }) {
   const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  const pdf = useFileBlob(src, !isImage);
+  const failed = isImage ? imageFailed : Boolean(pdf.error);
+  const message = isImage ? 'This file could not be shown here. Open it in a new tab instead.' : pdf.error;
   return (
     <Box
       sx={{
@@ -73,14 +114,14 @@ function Preview({ src, isImage, name }) {
       {!loaded && !failed && <CircularProgress size={28} sx={{ position: 'absolute' }} />}
       {failed ? (
         <Typography variant="body2" color="text.secondary" sx={{ p: 3, textAlign: 'center' }}>
-          This file could not be shown here. Open it in a new tab instead.
+          {message}
         </Typography>
       ) : isImage ? (
-        <ZoomableImage src={src} alt={name} loaded={loaded} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />
+        <ZoomableImage src={src} alt={name} loaded={loaded} onLoad={() => setLoaded(true)} onError={() => setImageFailed(true)} />
       ) : (
-        <Box
+        pdf.url && <Box
           component="iframe"
-          src={src}
+          src={pdf.url}
           title={name}
           onLoad={() => setLoaded(true)}
           sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}

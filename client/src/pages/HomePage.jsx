@@ -11,6 +11,7 @@ import { useCarousels } from '../hooks/useCarousels.js';
 
 const SLIDES = [
   { image: '/img/home/hero-slide-1.jpg', alt: 'Modern AC in a clean home setting', title: 'Experience Unmatched Comfort with Airoaab Technologies', text: 'Expert Air Conditioning & Refrigeration Solutions.', to: '/contact', label: 'Get a Free Quote' },
+  { image: '/img/home/hero-slide-3-desktop.jpg', mobileImage: '/img/home/hero-slide-3-mobile.jpg', alt: 'BlueAab water purifier range', title: 'Pure, Safe Water with BlueAab', text: 'Explore the BlueAab Range from Airoaab Technologies.', to: '/blueaab', label: 'Explore BlueAab Products' },
   { image: '/img/home/hero-slide-2.jpg', alt: 'Technician working on commercial refrigeration', title: 'Reliable Solutions for Your Business', text: 'Keeping Your Operations Running Smoothly.', to: '/contact', label: 'Get a Free Consultation' },
   { image: '/img/home/vrv-system-hero.jpg', alt: 'Modern VRV system outdoor unit with cityscape in background', title: 'Advanced Climate Control with VRV Systems', text: 'Efficient and Flexible Solutions for Large-Scale Buildings.', to: '/vrf-systems', label: 'Explore VRV Systems' },
 ];
@@ -47,12 +48,12 @@ function Hero() {
         ))}
       </div>
       <div className="carousel-inner">
-        {SLIDES.map(({ image, alt, title, text, to, label }, i) => {
+        {SLIDES.map(({ image, mobileImage, alt, title, text, to, label }, i) => {
           // Only one h1 per page.
           const Title = i ? 'h2' : 'h1';
           return (
             <div className={`carousel-item${i ? '' : ' active'}`} key={image}>
-              <Picture src={image} alt={alt} sizes="max(100vw, 80vh)" loading={i && !loadAll ? 'lazy' : 'eager'} fetchPriority={i ? 'low' : 'high'} />
+              <Picture src={image} mobileSrc={mobileImage} alt={alt} sizes="max(100vw, 80vh)" loading={i && !loadAll ? 'lazy' : 'eager'} fetchPriority={i ? 'low' : 'high'} />
               <div className="carousel-caption">
                 <Title className="hero-title animate__animated animate__fadeInDown">{title}</Title>
                 <p className="lead animate__animated animate__fadeInUp">{text}</p>

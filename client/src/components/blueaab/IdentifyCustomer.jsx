@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useFormOptions } from '../../hooks/queries.js';
 import { useCaptcha } from '../../hooks/useCaptcha.js';
 import { useCustomer } from '../../hooks/useCustomer.js';
 import { clock, useSecondsLeft } from '../../hooks/useSecondsLeft.js';
@@ -13,7 +14,8 @@ const ASK = {
     label: 'Customer ID',
     missing: 'Customer ID is required',
     Input: Field,
-    props: { placeholder: 'CUST/26-27/12345678', autoCapitalize: 'characters', autoComplete: 'off', spellCheck: false, maxLength: 40 },
+    // The placeholder comes from Numbering settings: see `placeholder` below.
+    props: { autoCapitalize: 'characters', autoComplete: 'off', spellCheck: false, maxLength: 40 },
   },
 };
 const PENDING = 'Your product registration is still being reviewed. You can continue here once it is approved and your Customer ID is issued.';
@@ -32,6 +34,9 @@ export function IdentifyCustomer({ by, initial = '', help, newError, children })
   const [retryAt, setRetryAt] = useState(0);
   const wait = useSecondsLeft(retryAt);
   const captcha = useCaptcha();
+  const { data: options } = useFormOptions();
+  // Empty until it loads, so a wrong prefix never shows.
+  const props = by === 'customerId' ? { ...ask.props, placeholder: options?.customerIdExample ?? '' } : ask.props;
 
   const typed = value.trim();
   const send = async (token) => {
@@ -58,7 +63,7 @@ export function IdentifyCustomer({ by, initial = '', help, newError, children })
   if (sent) {
     return (
       <VerifyOtp sent={sent} onResend={send} onVerified={({ token, profile }) => signIn(token, profile)} onBack={() => setSent(null)} backLabel={`Change ${ask.label}`}>
-        <ask.Input label={ask.label} value={value} readOnly {...ask.props} />
+        <ask.Input label={ask.label} value={value} readOnly {...props} />
       </VerifyOtp>
     );
   }
@@ -76,7 +81,7 @@ export function IdentifyCustomer({ by, initial = '', help, newError, children })
           setRetryAt(0);
         }}
         error={error}
-        {...ask.props}
+        {...props}
       />
       <div ref={captcha.ref} />
       <button type="submit" className="btn btn-primary btn-lg w-100" disabled={busy || wait > 0}>

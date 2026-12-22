@@ -16,7 +16,14 @@ export const productShape = {
   invoice: z.array(z.any()).min(1, 'Please attach your purchase invoice'),
   consent: z.literal(true, { error: 'Please accept the warranty terms and privacy policy' }),
 };
-export const PRODUCT_EMPTY = { product: '', serialNumber: '', purchaseDate: '', dealerName: '', invoice: [], consent: false };
+/** True once every required field in `keys` has a value: the submit button waits for it. */
+export const filled = (values, keys) =>
+  keys.every((key) => {
+    const v = values[key];
+    return Array.isArray(v) ? v.length > 0 : typeof v === 'string' ? v.trim() !== '' : Boolean(v);
+  });
+export const PRODUCT_REQUIRED = ['product', 'serialNumber', 'purchaseDate', 'invoice', 'consent'];
+export const PRODUCT_EMPTY ={ product: '', serialNumber: '', purchaseDate: '', dealerName: '', invoice: [], consent: false };
 
 /** Product fields of the registration form. */
 export function ProductFields({ form, sending, onReading }) {

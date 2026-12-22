@@ -71,7 +71,7 @@ export const portfolioSchema = z.object({
 });
 export const blogSchema = z.object({
   title: requiredString('Title', 200),
-  excerpt: requiredString('Short description', 600),
+  description: requiredString('Description', 600),
   content: z.string().max(100_000, 'Article is too long').default(''),
   imageAlt: optionalString('Image description', 200),
   category: requiredString('Category', 60),

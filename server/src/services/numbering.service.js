@@ -72,6 +72,12 @@ export async function allocateNumber(module, date = new Date()) {
   throw ApiError.unavailable('A reference number could not be created. Please try again.');
 }
 
+/** A made-up Customer ID in the current format, e.g. CUST12345678, for the website's placeholder. */
+export async function customerIdExample() {
+  const { prefix } = await getSetting('customer');
+  return formatCustomerId(prefix, Array.from({ length: RANDOM_DIGITS }, (_, i) => (i + 1) % 10).join(''));
+}
+
 export async function listNumbering(date = new Date()) {
   return Promise.all(
     Object.entries(NUMBERING).map(async ([module, { label, random = false }]) => {

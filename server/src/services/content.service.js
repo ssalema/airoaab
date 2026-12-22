@@ -14,7 +14,7 @@ import { removeAsset, storeFile } from './storage.service.js';
 /** `noun`: used in messages. `image`: needs a picture. `nameField`: the item's display name. */
 const KINDS = {
   portfolio: { Model: PortfolioProject, label: 'Project', noun: 'project', folder: 'portfolio', image: true, nameField: 'title', search: ['title', 'description', 'categories'], category: 'categories' },
-  blog: { Model: BlogPost, label: 'Blog post', noun: 'article', folder: 'blog', image: true, nameField: 'title', search: ['title', 'excerpt', 'category', 'tags'], category: 'category' },
+  blog: { Model: BlogPost, label: 'Blog post', noun: 'article', folder: 'blog', image: true, nameField: 'title', search: ['title', 'description', 'category', 'tags'], category: 'category' },
   testimonial: { Model: Testimonial, label: 'Testimonial', noun: 'testimonial', image: false, nameField: 'name', search: ['name', 'role', 'quote'] },
 };
 
@@ -151,7 +151,7 @@ export async function deleteContent(kind, id, actor) {
 
 /* ---------- website ---------- */
 
-const CARD = 'title slug excerpt image.url imageAlt category tags isFeatured publishedAt';
+const CARD = 'title slug description image.url imageAlt category tags isFeatured publishedAt';
 
 export async function publicPortfolio() {
   const projects = await PortfolioProject.find({ isPublished: true })

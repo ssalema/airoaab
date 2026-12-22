@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { CustomerDetails, CustomerLoading } from '../components/blueaab/CustomerDetails.jsx';
 import { IdentifyCustomer } from '../components/blueaab/IdentifyCustomer.jsx';
 import { NewCustomerForm } from '../components/blueaab/NewCustomerForm.jsx';
-import { PRODUCT_EMPTY, ProductFields, productShape } from '../components/blueaab/ProductFields.jsx';
+import { filled, PRODUCT_EMPTY, PRODUCT_REQUIRED, ProductFields, productShape } from '../components/blueaab/ProductFields.jsx';
 import { ProductList } from '../components/blueaab/ProductList.jsx';
 import { RequestHistory } from '../components/blueaab/RequestHistory.jsx';
 import { LoadError } from '../components/common/LoadError.jsx';
@@ -48,12 +48,13 @@ function ChoosePath({ onChoose }) {
 function AddProductForm({ onCancel, onDone }) {
   const { error: loadError, data, refetch } = useFormOptions();
   const { form, onSubmit, error, progress, reading, setReading, sending } = useRequestForm({ schema: addSchema, defaultValues: PRODUCT_EMPTY, draft: 'product', submit, onDone, clearOnLeave: true });
+  const complete = filled(form.watch(), PRODUCT_REQUIRED);
   if (loadError && !data) return <LoadError what="The form" error={loadError} onRetry={refetch} />;
   return (
     <form onSubmit={onSubmit} noValidate>
       <ProductFields form={form} sending={sending} onReading={setReading} />
       <ErrorBox>{error}</ErrorBox>
-      <SubmitButton sending={sending} reading={reading} progress={progress}>Submit Warranty Registration</SubmitButton>
+      <SubmitButton sending={sending} reading={reading} progress={progress} incomplete={!complete}>Submit Warranty Registration</SubmitButton>
       <button type="button" className="btn btn-outline-secondary w-100 mt-2" onClick={onCancel} disabled={sending}>Cancel</button>
     </form>
   );

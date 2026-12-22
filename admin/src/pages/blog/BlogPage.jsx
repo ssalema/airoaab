@@ -17,7 +17,7 @@ const COLUMNS = [
     label: 'Article',
     render: (p) => (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <ThumbCell url={p.image?.url} title={p.title} subtitle={p.excerpt} />
+        <ThumbCell url={p.image?.url} title={p.title} subtitle={p.description} />
         {p.isFeatured && <Chip size="small" label="Featured" color="secondary" variant="outlined" />}
       </Box>
     ),

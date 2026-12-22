@@ -22,8 +22,8 @@ const contentSecurityPolicy = (apiUrl) => ({
         "font-src 'self' data:",
         // https: because config.js can change the API address.
         `connect-src 'self' https: ${apiOrigin}`,
-        // Map preview in Settings.
-        'frame-src https://www.google.com',
+        // Map preview in Settings; blob: for invoice PDFs, downloaded first by FilePreviewDialog.
+        'frame-src https://www.google.com blob:',
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",

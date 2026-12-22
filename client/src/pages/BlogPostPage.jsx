@@ -15,7 +15,7 @@ import '../styles/pages/blog.css';
 
 function articleSeo(post) {
   const image = new URL(imageUrl(post.image.url, 1200), window.location.origin).href;
-  const description = post.excerpt.length > 155 ? `${post.excerpt.slice(0, 152).replace(/\s+\S*$/, '')}…` : post.excerpt;
+  const description = post.description.length > 155 ? `${post.description.slice(0, 152).replace(/\s+\S*$/, '')}…` : post.description;
   return {
     title: `${post.title} | ${SITE_NAME}`,
     description,
@@ -41,7 +41,7 @@ function Article({ post }) {
     <article className="surface surface--padded">
       <img src={imageUrl(post.image.url, 1200)} alt={post.imageAlt || post.title} className="article-image" />
       <PostMeta post={post} />
-      <p className="lead">{post.excerpt}</p>
+      <p className="lead">{post.description}</p>
       {/* Safe: the server removes unsafe HTML. */}
       {post.content && <div className="article-body" dangerouslySetInnerHTML={{ __html: post.content }} />}
       <Link to="/blog" className="btn btn-outline-primary mt-4">

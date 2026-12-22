@@ -7,6 +7,7 @@ import { imageUrl } from '../../lib/api.js';
 import { Footer } from './Footer.jsx';
 import { Header } from './Header.jsx';
 import { NetworkStatus } from './NetworkStatus.jsx';
+import { ScrollTopButton } from './ScrollTopButton.jsx';
 import { WhatsAppButton } from './WhatsAppButton.jsx';
 
 export function Layout() {
@@ -31,6 +32,7 @@ export function Layout() {
       <Outlet />
       <Footer />
       <WhatsAppButton />
+      <ScrollTopButton />
       <NetworkStatus loading={loading} />
       <ScrollRestoration />
     </>

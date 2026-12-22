@@ -74,6 +74,16 @@
     "height": 1024,
     "widths": [480, 800, 1024]
   },
+  "/img/home/hero-slide-3-desktop.jpg": {
+    "width": 1920,
+    "height": 800,
+    "widths": [480, 800, 1920]
+  },
+  "/img/home/hero-slide-3-mobile.jpg": {
+    "width": 900,
+    "height": 1200,
+    "widths": [480, 800, 900]
+  },
   "/img/home/ice-machine.jpg": {
     "width": 1024,
     "height": 1024,

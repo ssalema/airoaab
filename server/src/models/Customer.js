@@ -8,7 +8,7 @@ import { holdField } from '../utils/concurrency.js';
  */
 const customerAccountSchema = new mongoose.Schema(
   {
-    /** e.g. CUST/26-27/48291736. Missing until it is issued. */
+    /** e.g. CUST48291736. Missing until it is issued. */
     customerId: { type: String, immutable: true },
     name: { type: String, required: true, trim: true, maxlength: 100 },
     /** Ten digits. Unique and never changes. */

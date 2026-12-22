@@ -4,7 +4,7 @@ import { CUSTOMER_CODE } from '../constants/index.js';
 const day = (text) => new Date(`${text}T00:00:00+05:30`);
 
 const customer = { name: 'Asha Patil', contactNumber: '9800000000', email: 'asha@example.com' };
-const customerId = 'CUST/26-27/48291736';
+const customerId = 'CUST48291736';
 const product = { name: 'BlueAab RO + UV Purifier', modelNumber: 'BA-ROUV-10', serialNumber: 'BA10-004512', purchaseDate: day('2026-04-10') };
 
 const registration = {

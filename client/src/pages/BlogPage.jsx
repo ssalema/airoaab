@@ -24,7 +24,7 @@ function FeaturedPost({ post }) {
           <Link to={`/blog/${post.slug}`}>{post.title}</Link>
         </h3>
         <PostMeta post={post} />
-        <p>{post.excerpt}</p>
+        <p>{post.description}</p>
         <Link to={`/blog/${post.slug}`} className="btn btn-outline-primary">Read More <i className="fas fa-arrow-right ms-2" aria-hidden="true"></i></Link>
       </div>
     </div>
@@ -41,7 +41,7 @@ function PostCard({ post }) {
             <Link to={`/blog/${post.slug}`}>{post.title}</Link>
           </h3>
           <PostMeta post={post} />
-          <p>{post.excerpt}</p>
+          <p>{post.description}</p>
           <Link to={`/blog/${post.slug}`} className="btn btn-outline-primary">Read More <i className="fas fa-arrow-right ms-2" aria-hidden="true"></i></Link>
         </div>
       </div>

@@ -17,7 +17,7 @@ const ArticleEditor = lazy(() => import('./ArticleEditor'));
 
 const schema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200, 'Title is too long'),
-  excerpt: z.string().trim().min(1, 'Short description is required').max(600, 'Short description is too long'),
+  description: z.string().trim().min(1, 'Description is required').max(600, 'Description is too long'),
   content: z.string().max(100_000, 'Article is too long'),
   category: z.string().trim().min(1, 'Category is required').max(60, 'Category is too long'),
   tags: z.array(z.string()).max(15, 'Up to 15 tags'),
@@ -31,7 +31,7 @@ function ArticleForm({ item, options }) {
     resolver: zodResolver(schema),
     defaultValues: {
       title: item?.title ?? '',
-      excerpt: item?.excerpt ?? '',
+      description: item?.description ?? '',
       content: item?.content ?? '',
       category: item?.category ?? '',
       tags: item?.tags ?? [],
@@ -68,7 +68,7 @@ function ArticleForm({ item, options }) {
         <>
           <EditorCard title="Article">
             <TextField label="Title" required autoFocus={!item} {...field('title')} />
-            <TextField label="Short description" required multiline minRows={3} maxRows={8} {...field('excerpt', 'Shown on the Blog page and in search results.')} />
+            <TextField label="Description" required multiline minRows={3} maxRows={8} {...field('description', 'Shown on the Blog page and in search results.')} />
           </EditorCard>
           <EditorCard title="Article text" subtitle="The full article, shown on its own page.">
             <Controller

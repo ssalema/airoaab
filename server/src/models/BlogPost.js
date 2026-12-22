@@ -5,7 +5,7 @@ const blogPostSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 200 },
     slug: { type: String, required: true, trim: true, lowercase: true, maxlength: 220, unique: true },
-    excerpt: { type: String, required: true, trim: true, maxlength: 600 },
+    description: { type: String, required: true, trim: true, maxlength: 600 },
     /** Safe HTML only (middlewares/sanitize.js). */
     content: { type: String, default: '', maxlength: 100_000 },
     image: { type: assetSchema, default: () => ({}) },

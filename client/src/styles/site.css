@@ -173,6 +173,12 @@ button:focus-visible,
     box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
 }
 .form-check-input:checked { background-color: var(--primary-blue); border-color: var(--primary-blue); }
+/* The default checkbox border is too faint on white. */
+.form-check-input[type="checkbox"]:not(:checked):not(.is-invalid) {
+    border: 1.5px solid rgba(var(--bs-primary-rgb), 0.55);
+    background-color: rgba(var(--bs-primary-rgb), 0.04);
+}
+.form-check-input[type="checkbox"]:not(:checked):not(.is-invalid):hover { border-color: var(--primary-blue); }
 .progress { --bs-progress-bar-bg: var(--primary-blue); }
 .pagination {
     --bs-pagination-active-bg: var(--primary-blue);
@@ -245,14 +251,14 @@ button:focus-visible,
 .social-icons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .social-icons a { display: grid; place-items: center; width: 44px; height: 44px; font-size: var(--text-2xl); text-decoration: none; }
 @media (max-width: 767.98px) {
-    /* Leaves room for the WhatsApp button. */
+    /* Leaves room for the WhatsApp and scroll-to-top buttons. */
     .site-footer { padding-bottom: 5rem; }
 }
 
-/* ---------- WhatsApp button ---------- */
+/* ---------- WhatsApp button (bottom left) ---------- */
 .whatsapp-button {
     position: fixed;
-    right: 20px;
+    left: 20px;
     bottom: 20px;
     z-index: 1000;
     display: flex;
@@ -276,7 +282,7 @@ button:focus-visible,
 
 .whatsapp-tooltip {
     position: absolute;
-    right: 70px;
+    left: 70px;
     padding: 8px 12px;
     border-radius: var(--radius);
     background-color: var(--dark-text);
@@ -285,13 +291,42 @@ button:focus-visible,
     white-space: nowrap;
     opacity: 0;
     visibility: hidden;
-    transform: translateX(10px);
+    transform: translateX(-10px);
     transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
 }
 .whatsapp-tooltip.show { opacity: 1; visibility: visible; transform: translateX(0); }
 
+/* ---------- Scroll-to-top button (bottom right) ---------- */
+.scroll-top-button {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--primary-blue);
+    color: var(--white);
+    font-size: 24px;
+    box-shadow: var(--shadow-raised);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0);
+    transition: opacity 0.5s ease, transform 0.5s ease, visibility 0.5s ease, background-color 0.2s ease;
+}
+.scroll-top-button.show { opacity: 1; visibility: visible; transform: scale(1); }
+.scroll-top-button:hover { background-color: var(--primary-blue-dark); }
+.scroll-top-button:focus-visible { outline: 3px solid var(--primary-tint); outline-offset: 2px; }
+
 @media (max-width: 767.98px) {
-    .whatsapp-button { right: 15px; bottom: 15px; width: 50px; height: 50px; font-size: 25px; }
+    .whatsapp-button { left: 15px; bottom: 15px; width: 50px; height: 50px; font-size: 25px; }
+    .scroll-top-button { right: 15px; bottom: 15px; width: 50px; height: 50px; font-size: 20px; }
     /* The label would cover the page on phones. */
     .whatsapp-tooltip { display: none; }
 }
