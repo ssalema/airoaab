@@ -88,7 +88,7 @@ const COLUMNS = {
     { key: 'customerId', label: 'Customer ID', sx: nowrap, render: (r) => <TwoLines strong main={r.customerId} /> },
     customer,
     { key: 'email', label: 'New email', render: (r) => r.requested.email || EMPTY_VALUE },
-    { key: 'address', label: 'New address', render: (r) => <TwoLines main={r.requested.address} /> },
+    { key: 'address', label: 'New address', render: (r) => <TwoLines main={r.requested.billingAddress || r.requested.address} sub={r.requested.billingAddress ? 'Billing' : r.requested.address && 'Installation'} /> },
     status,
     received,
   ],

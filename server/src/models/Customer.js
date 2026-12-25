@@ -4,7 +4,7 @@ import { holdField } from '../utils/concurrency.js';
 /**
  * One BlueAab customer, saved with their first product registration.
  * They count as registered once a registration is approved and the Customer ID is issued.
- * Email and address change only through an approved CustomerUpdateRequest.
+ * Email and billing address change only through an approved CustomerUpdateRequest.
  */
 const customerAccountSchema = new mongoose.Schema(
   {
@@ -15,6 +15,8 @@ const customerAccountSchema = new mongoose.Schema(
     contactNumber: { type: String, required: true, trim: true, maxlength: 15, unique: true, immutable: true },
     /** Empty only for older customers. */
     email: { type: String, trim: true, lowercase: true, maxlength: 254, default: '' },
+    billingAddress: { type: String, trim: true, maxlength: 500, default: '' },
+    /** Older customers only: their single address. Read it through utils/addresses.js. */
     address: { type: String, trim: true, maxlength: 500, default: '' },
     ...holdField,
   },

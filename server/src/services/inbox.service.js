@@ -9,6 +9,7 @@ import { InstallationRequest } from '../models/InstallationRequest.js';
 import { ProductRegistration } from '../models/ProductRegistration.js';
 import { ServiceRequest } from '../models/ServiceRequest.js';
 import { WarrantySetting } from '../models/WarrantySetting.js';
+import { installationPlaceOf, PLACE_FIELDS } from '../utils/addresses.js';
 import { ApiError } from '../utils/ApiError.js';
 import { inTransaction } from '../utils/concurrency.js';
 import { buildPaginationMeta, dateRange, escapeRegex, sortSpec } from '../utils/query.js';
@@ -48,7 +49,7 @@ const TYPES = {
   },
   updates: {
     Model: CustomerUpdateRequest,
-    search: [...CUSTOMER_SEARCH, 'requested.email', 'requested.address'],
+    search: [...CUSTOMER_SEARCH, 'requested.email', 'requested.billingAddress', 'requested.address'],
     list: 'customerId customer requested status createdAt',
   },
 };
@@ -119,7 +120,7 @@ async function linkedRecords(type, r) {
   const registration = type === 'registrations' ? r._id : r.registration;
   const others = (Model) => Model.find({ registration, _id: { $ne: r._id } }).select('number status createdAt').sort({ createdAt: -1 }).lean();
   const [product, installations, services] = await Promise.all([
-    type === 'registrations' ? null : ProductRegistration.findById(registration).select('modelNumber serialNumber purchaseDate product warrantyMonths installedAt status createdAt dealerName invoice').lean(),
+    type === 'registrations' ? null : ProductRegistration.findById(registration).select(`modelNumber serialNumber purchaseDate product warrantyMonths installedAt status createdAt dealerName invoice ${PLACE_FIELDS}`).lean(),
     others(InstallationRequest),
     others(ServiceRequest),
   ]);
@@ -139,8 +140,12 @@ export async function getInboxRecord(type, id) {
     record.assignee ? employeesById([record.assignee.employee]) : null,
   ]);
   if (record.assignee) record.assignee = presentAssignee(record.assignee, employees.get(String(record.assignee.employee)));
+  // A ticket's address is that of its product.
+  if (type === 'registrations' || TICKETS.includes(type)) {
+    Object.assign(record, installationPlaceOf(type === 'registrations' ? record : linked.registration, customer ?? record.customer));
+  }
   // Show the customer's current details.
-  if (customer) record.customer = customerSnapshot(customer);
+  if (record.customer) record.customer = customerSnapshot(customer ?? record.customer);
   record.statusReason = reasonOf(record);
   if (type === 'registrations') {
     record.warranty = warrantyOf(record, warranty);
@@ -184,13 +189,22 @@ async function assignTicket(record, { status, assignedTo, previousDate }, actor,
   return status === 'scheduled' && dateChanged ? { employeeId: chosen, update: true } : null;
 }
 
+/** The record with the customer's current details and the address of its product, for emails sent by the team. */
+async function withPlaces(type, saved) {
+  const [customer, registration] = await Promise.all([
+    Customer.findById(saved.customerRef).lean(),
+    type === 'registrations' ? saved : ProductRegistration.findById(saved.registration).select(PLACE_FIELDS).lean(),
+  ]);
+  const current = customer ?? saved.customer;
+  return { ...saved, customer: customerSnapshot(current), ...installationPlaceOf(registration, current) };
+}
+
 /** Emails the visit details to the assigned employee. Never throws. */
 async function emailAssignee(type, saved, { employeeId, update }) {
   try {
-    const [employees, customer] = await Promise.all([employeesById([employeeId]), Customer.findById(saved.customerRef).lean()]);
+    const [employees, record] = await Promise.all([employeesById([employeeId]), withPlaces(type, saved)]);
     const employee = employees.get(employeeId);
     if (!employee?.email) return;
-    const record = { ...saved, customer: customer ? customerSnapshot(customer) : saved.customer };
     await queueEmail('employeeAssignment', record, { entity: type, type, employee: { name: employee.name }, update, to: employee.email });
   } catch (err) {
     logger.error('Could not email the assigned employee', { reference: saved.number, error: err.message });
@@ -198,13 +212,12 @@ async function emailAssignee(type, saved, { employeeId, update }) {
 }
 
 /**
- * The record as the customer's email shows it: with the product's warranty and,
+ * The record as the customer's email shows it: with the addresses, the product's warranty and,
  * on a ticket, the assigned technician's current name and contact number.
  */
-async function customerEmailRecord(type, saved) {
-  const setting = await WarrantySetting.getSingleton();
+async function customerEmailRecord(type, record) {
+  const [setting, saved] = await Promise.all([WarrantySetting.getSingleton(), withPlaces(type, record)]);
   if (type === 'registrations') return { ...saved, warranty: warrantyOf(saved, setting) };
-  if (!TICKETS.includes(type)) return saved;
   const [registration, employees] = await Promise.all([
     ProductRegistration.findById(saved.registration).select('product warrantyMonths installedAt').lean(),
     saved.assignee ? employeesById([saved.assignee.employee]) : null,
@@ -303,9 +316,9 @@ export async function updateStatus(type, id, { status, note, scheduledDate, noti
   // Sent whatever the customer email checkbox says.
   if (assignment) await emailAssignee(type, saved, assignment);
   if (notify && type !== 'enquiries') {
-    // Use the customer's current email address.
-    const [customer, details] = await Promise.all([Customer.findById(record.customerRef).select('email').lean(), customerEmailRecord(type, saved)]);
-    await queueEmail(issuedId ? 'customerIdIssued' : 'statusUpdate', details, { entity: type, type, note, to: customer?.email });
+    // Goes to the customer's current email address.
+    const details = await customerEmailRecord(type, saved);
+    await queueEmail(issuedId ? 'customerIdIssued' : 'statusUpdate', details, { entity: type, type, note });
   }
   return getInboxRecord(type, id);
 }

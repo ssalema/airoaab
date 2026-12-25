@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { Link as RouterLink, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -19,6 +19,7 @@ import { SeoFields, seoSchema, seoValues } from '../../components/common/SeoFiel
 import { EditorPageSkeleton } from '../../components/common/Skeletons';
 import { SwitchField } from '../../components/common/SwitchField';
 import { ProductImages } from './ProductImages';
+import { WARRANTY_CATEGORY, monthsInput, monthsSchema, monthsText, periodText, useGeneralMonths } from './warranty';
 
 const MAX_SPECS = 40;
 const schema = z.object({
@@ -32,6 +33,7 @@ const schema = z.object({
     }),
   ).max(MAX_SPECS),
   isActive: z.boolean(),
+  warrantyMonths: monthsSchema,
   ...seoSchema,
 });
 
@@ -44,6 +46,7 @@ const toForm = (p = {}) => ({
   description: p.description ?? '',
   specifications: (p.specifications ?? []).map(({ label, value }) => ({ label, value })),
   isActive: p.isActive ?? true,
+  warrantyMonths: monthsText(p.warrantyMonths),
   ...seoValues(p),
 });
 const toImages = (p) => (p?.images ?? []).map(({ url, publicId }) => ({ key: publicId, url, publicId }));
@@ -54,8 +57,10 @@ function ProductForm({ category, product }) {
   // An edit returns to the product's page, a new product to the list.
   const backTo = product ? ROUTES.product(category, product._id) : listTo;
   const form = useForm({ resolver: zodResolver(schema), defaultValues: toForm(product) });
-  const { register, control, handleSubmit, setError, formState: { errors, isDirty } } = form;
+  const { register, control, handleSubmit, setError, formState: { errors, isDirty, dirtyFields } } = form;
   const specs = useFieldArray({ control, name: 'specifications' });
+  const hasWarranty = category === WARRANTY_CATEGORY;
+  const generalMonths = useGeneralMonths(hasWarranty);
   const [savedImages] = useState(() => toImages(product));
   const [images, setImages] = useState(savedImages);
   const [reading, setReading] = useState(false);
@@ -67,9 +72,15 @@ function ProductForm({ category, product }) {
   const { saved, leaveTo } = useSavedRedirect();
 
   const save = useApiMutation(
-    (values) => {
+    ({ warrantyMonths, ...values }) => {
       const files = images.filter((i) => i.file).map((i) => i.file);
-      const body = { ...values, imageOrder: images.map((i) => (i.file ? 'new' : i.publicId)), updatedAt };
+      const body = {
+        ...values,
+        // Send only if changed: the Warranty page may have changed it meanwhile.
+        ...(hasWarranty && (!product || dirtyFields.warrantyMonths) && { warrantyMonths }),
+        imageOrder: images.map((i) => (i.file ? 'new' : i.publicId)),
+        updatedAt,
+      };
       setProgress(files.length ? 0 : null);
       return product ? productApi.update(product._id, body, files, setProgress) : productApi.create({ ...body, category, requestId }, files, setProgress);
     },
@@ -127,6 +138,17 @@ function ProductForm({ category, product }) {
           <EditorCard title="Images">
             <ProductImages value={images} onChange={setImages} reading={reading} onReading={setReading} disabled={save.isPending} error={errors.images} />
           </EditorCard>
+          {hasWarranty && (
+            <EditorCard title="Warranty" action={<Button size="small" component={RouterLink} to={ROUTES.WARRANTY}>All periods</Button>}>
+              <TextField
+                label="Own period (months)"
+                placeholder={monthsText(generalMonths) || 'None'}
+                {...field('warrantyMonths')}
+                helperText={errors.warrantyMonths?.message ?? `Left blank: ${periodText(null, generalMonths)}. Applies to products registered from now on.`}
+                slotProps={{ ...monthsInput, inputLabel: { shrink: true } }}
+              />
+            </EditorCard>
+          )}
           <EditorCard title="Status">
             <SwitchField control={control} name="isActive" label="Active" hint="Turn off to make it inactive and hide it from the website without deleting it." />
           </EditorCard>

@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Box, Button, Chip, Typography } from '@mui/material';
+import { Box, Button, Chip } from '@mui/material';
 import { RotateCcw, UsersRound } from 'lucide-react';
 import { customerApi } from '../../api/services';
 import { queryKeys } from '../../api/queryKeys';
@@ -35,16 +35,7 @@ const COLUMNS = [
     sx: { ...nowrap, fontWeight: 600, color: 'primary.main' },
     render: (c) => c.customerId || <Chip size="small" color="warning" variant="outlined" label="Waiting for ID" />,
   },
-  {
-    key: 'name',
-    label: 'Name',
-    render: (c) => (
-      <>
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>{c.name}</Typography>
-        {c.address && <Typography variant="caption" color="text.secondary" component="div" noWrap sx={{ maxWidth: 280 }}>{c.address}</Typography>}
-      </>
-    ),
-  },
+  { key: 'name', label: 'Name', sx: { fontWeight: 600 }, render: (c) => c.name },
   { key: 'contactNumber', label: 'Contact number', sx: nowrap, render: (c) => formatPhone(c.contactNumber) },
   { key: 'email', label: 'Email', render: (c) => c.email || EMPTY_VALUE },
   {

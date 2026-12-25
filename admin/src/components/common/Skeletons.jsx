@@ -291,6 +291,15 @@ export function EditorPageSkeleton() {
   );
 }
 
+export function WarrantyPageSkeleton() {
+  return (
+    <Status>
+      <PageHeaderSkeleton breadcrumbs actions={0} />
+      <FormCardSkeleton fields={[40, 40, 40, 40, 40]} />
+    </Status>
+  );
+}
+
 export function SettingsPageSkeleton() {
   return (
     <Status>

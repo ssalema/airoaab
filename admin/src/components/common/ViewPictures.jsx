@@ -22,7 +22,7 @@ export function ViewPictures({ images, alt, aspectRatio = '4 / 3', single = fals
             aria-label={`View image ${i + 1}`}
             sx={{ ...tile, aspectRatio, '&:hover, &:focus-visible': { borderColor: 'primary.main' } }}
           >
-            <Box component="img" src={imageUrl(image.url, single ? 480 : 220)} alt={alt ? `${alt} ${images.length > 1 ? i + 1 : ''}`.trim() : ''} loading="lazy" sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+            <Box component="img" src={imageUrl(image.url, single ? 480 : 220)} alt={alt ? `${alt} ${images.length > 1 ? i + 1 : ''}`.trim() : ''} loading="lazy" sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
             {i === 0 && images.length > 1 && (
               <Typography variant="caption" sx={{ position: 'absolute', top: 6, left: 6, px: 0.75, borderRadius: radius.sm, bgcolor: 'primary.main', color: 'common.white', fontWeight: 600 }}>Main</Typography>
             )}

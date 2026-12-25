@@ -42,7 +42,7 @@ export function Footer() {
           <div className="col-md-6 col-lg-4">
             <Link to="/" className="footer-logo" aria-label={`${businessName} home`}>
               {/* The logo's dark text needs a light tile on the dark footer. */}
-              <Picture src={logo ? imageUrl(logo, 400) : DEFAULT_LOGO} sizes="230px" alt={`${businessName} Logo`} className="img-fluid" />
+              <Picture src={logo ? imageUrl(logo, 400) : DEFAULT_LOGO} sizes="230px" alt={businessName} className="img-fluid" />
             </Link>
             {address && <p>{address}</p>}
             {contactNumber && <p>Contact Number: <a href={phoneLink(contactNumber)}>{formatPhone(contactNumber)}</a></p>}

@@ -156,7 +156,7 @@ export const ROUTES = [
     path: '/blueaab/update-details',
     name: 'Customer Details Update',
     title: brand('BlueAab Customer Details Update'),
-    description: 'Registered BlueAab customers can request a change of their email address or installation address here. Our team reviews every request.',
+    description: 'Registered BlueAab customers can request a change of their email address or billing address here. Our team reviews every request.',
     image: '/img/products/water-cooler-hero.jpg',
   },
   {

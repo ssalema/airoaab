@@ -3,12 +3,15 @@ import { CUSTOMER_CODE } from '../constants/index.js';
 
 const day = (text) => new Date(`${text}T00:00:00+05:30`);
 
-const customer = { name: 'Asha Patil', contactNumber: '9800000000', email: 'asha@example.com' };
+const customer = { name: 'Asha Patil', contactNumber: '9800000000', email: 'asha@example.com', billingAddress: '4, Sample Chambers, M.G. Road\nMumbai, Maharashtra - 400002' };
+/** Where the product is installed and serviced. */
+const place = { installationAddress: '12, Sample Residency, Station Road\nMumbai, Maharashtra - 400001', installationContactNumber: '9822222222' };
 const customerId = 'CUST48291736';
 const product = { name: 'BlueAab RO + UV Purifier', modelNumber: 'BA-ROUV-10', serialNumber: 'BA10-004512', purchaseDate: day('2026-04-10') };
 
 const registration = {
   customer,
+  ...place,
   customerId,
   productName: product.name,
   modelNumber: product.modelNumber,
@@ -18,6 +21,7 @@ const registration = {
 };
 const installation = {
   customer,
+  ...place,
   customerId,
   number: 'INST/26-27/000001',
   product,
@@ -28,6 +32,7 @@ const installation = {
 };
 const service = {
   customer,
+  ...place,
   customerId,
   number: 'SERV/26-27/000001',
   product,
@@ -40,7 +45,7 @@ const pendingWarranty = { months: 12, pending: true };
 const startedWarranty = { months: 12, pending: false, expiresAt: day('2027-04-15') };
 const technician = { name: 'Rahul Shinde', contactNumber: '9811111111' };
 
-const update = { customer, customerId, requested: { email: 'asha.new@example.com', address: '12, Sample Residency, Station Road\nMumbai, Maharashtra - 400001' } };
+const update = { customer, customerId, requested: { email: 'asha.new@example.com', billingAddress: '12, Sample Residency, Station Road\nMumbai, Maharashtra - 400001' } };
 
 /** `key` is the preview's file name. */
 const enquiry = {
@@ -101,14 +106,14 @@ export const samples = [
     key: 'installation-assignment',
     label: 'Employee assigned: installation ticket',
     template: 'employeeAssignment',
-    record: { ...installation, customer: { ...customer, address: '12, Sample Residency, Station Road\nMumbai, Maharashtra - 400001' }, scheduledDate: day('2026-04-16') },
+    record: { ...installation, scheduledDate: day('2026-04-16') },
     context: { type: 'installations', employee: { name: 'Rahul Shinde' } },
   },
   {
     key: 'service-assignment-update',
     label: 'Employee assigned: service visit updated',
     template: 'employeeAssignment',
-    record: { ...service, customer: { ...customer, address: '12, Sample Residency, Station Road\nMumbai, Maharashtra - 400001' }, scheduledDate: day('2026-04-20') },
+    record: { ...service, scheduledDate: day('2026-04-20') },
     context: { type: 'services', employee: { name: 'Rahul Shinde' }, update: true },
   },
   {

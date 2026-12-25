@@ -58,7 +58,7 @@ const SECTIONS = [
     type: 'updates',
     none: 'No update requests.',
     columns: [
-      { key: 'requested', label: 'Requested change', render: (r) => [r.requested.email, r.requested.address].filter(Boolean).join(' · ') },
+      { key: 'requested', label: 'Requested change', render: (r) => [r.requested.email, r.requested.billingAddress, r.requested.address].filter(Boolean).join(' · ') },
       { key: 'decidedBy', label: 'Decided by', render: (r) => (r.decidedAt ? `${r.decidedBy}, ${formatDateTime(r.decidedAt)}` : EMPTY_VALUE) },
       status,
       received,
@@ -102,7 +102,7 @@ export default function CustomerPage() {
       {error && <RefreshWarning error={error} onRetry={refetch} sx={{ mb: 2 }} />}
       {/* minmax(0,1fr) keeps wide tables inside their card. */}
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0,1fr)' }}>
-        <CustomerCard person={customer} />
+        <CustomerCard person={customer} wideAddress={false} />
         {SECTIONS.map(({ type, none, columns, minWidth = 760 }) => (
           <Box key={type}>
             {customer[type].length ? (

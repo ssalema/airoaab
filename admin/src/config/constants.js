@@ -13,6 +13,8 @@ export const ROUTES = Object.freeze({
   productNew: (category) => `/products/${category}/new`,
   product: (category, id) => `/products/${category}/${id}`,
   productEdit: (category, id) => `/products/${category}/${id}/edit`,
+  /** Only BlueAab products have a warranty period. */
+  WARRANTY: '/products/blueaab/warranty',
   PORTFOLIO: '/portfolio',
   PORTFOLIO_NEW: '/portfolio/new',
   project: (id) => `/portfolio/${id}`,

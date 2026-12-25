@@ -8,9 +8,9 @@ import { imageUrl } from '../../utils/media';
 export function Thumb({ url }) {
   const [failed, setFailed] = useState(false);
   return (
-    <Box component="span" sx={{ display: 'grid', placeItems: 'center', width: 56, height: 44, flexShrink: 0, overflow: 'hidden', borderRadius: radius.sm, bgcolor: 'surface.muted', color: 'text.secondary' }}>
+    <Box component="span" sx={{ position: 'relative', display: 'grid', placeItems: 'center', width: 56, height: 44, flexShrink: 0, overflow: 'hidden', borderRadius: radius.sm, bgcolor: url && !failed ? 'transparent' : 'surface.muted', color: 'text.secondary' }}>
       {url && !failed ? (
-        <Box component="img" src={imageUrl(url, 56)} alt="" loading="lazy" onError={() => setFailed(true)} sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        <Box component="img" src={imageUrl(url, 56)} alt="" loading="lazy" onError={() => setFailed(true)} sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />
       ) : (
         <ImageIcon size={20} strokeWidth={iconStroke.badge} />
       )}

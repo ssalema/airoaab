@@ -1,5 +1,6 @@
-import { useParams } from 'react-router';
-import { Package } from 'lucide-react';
+import { Link as RouterLink, useParams } from 'react-router';
+import { Button } from '@mui/material';
+import { Package, ShieldCheck } from 'lucide-react';
 import { productApi } from '../../api/services';
 import { queryKeys } from '../../api/queryKeys';
 import { CATEGORIES, ROUTES } from '../../config/constants';
@@ -7,6 +8,7 @@ import { EMPTY_VALUE, formatDate } from '../../utils/format';
 import { ThumbCell } from '../../components/common/Thumb';
 import { ItemList } from '../../components/content/ContentList';
 import { CategorySeoCard } from './CategorySeoCard';
+import { WARRANTY_CATEGORY } from './warranty';
 
 const SORTS = [
   { value: 'createdAt', label: 'Newest first', order: 'desc' },
@@ -42,6 +44,7 @@ export default function ProductsPage() {
       subtitle={subtitle}
       noun="product"
       icon={Package}
+      actions={category === WARRANTY_CATEGORY && <Button component={RouterLink} to={ROUTES.WARRANTY} variant="outlined" startIcon={<ShieldCheck size={18} />}>Warranty</Button>}
       columns={columns}
       sorts={SORTS}
       searchPlaceholder="Search name or model number"

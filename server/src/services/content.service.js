@@ -20,6 +20,9 @@ const KINDS = {
 
 const nameOf = (kind, item) => item[KINDS[kind].nameField];
 
+/** Shown in the admin after a change. A testimonial's name is the customer's, so it is left out. */
+export const contentMessage = (kind, verb) => (item) => (kind === 'testimonial' ? `Testimonial ${verb}` : `"${nameOf(kind, item)}" ${kind} ${verb}`);
+
 const searchFilter = (fields, search) => {
   const $regex = escapeRegex(search);
   return fields.map((field) => ({ [field]: { $regex, $options: 'i' } }));
@@ -147,6 +150,7 @@ export async function deleteContent(kind, id, actor) {
   await item.deleteOne();
   await removeAsset(item.image);
   logActivity({ action: `${kind}.delete`, entity: kind, label: nameOf(kind, item), summary: `${KINDS[kind].label} deleted`, actor });
+  return item;
 }
 
 /* ---------- website ---------- */

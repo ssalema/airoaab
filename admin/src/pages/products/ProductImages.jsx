@@ -81,8 +81,8 @@ export function ProductImages({ value, onChange, reading, onReading, disabled, e
     <>
       <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))' }}>
         {value.map((image, i) => (
-          <Box key={image.key} sx={tile}>
-            <Box component="img" src={image.file ? image.url : imageUrl(image.url, 220)} alt={`Image ${i + 1}`} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          <Box key={image.key} sx={{ ...tile, display: 'flex', flexDirection: 'column' }}>
+            <Box component="img" src={image.file ? image.url : imageUrl(image.url, 220)} alt={`Image ${i + 1}`} sx={{ width: '100%', flex: 1, minHeight: 0, objectFit: 'contain', display: 'block' }} />
             {i === 0 && (
               <Typography variant="caption" sx={{ position: 'absolute', top: 6, left: 6, px: 0.75, borderRadius: radius.sm, bgcolor: 'primary.main', color: 'common.white', fontWeight: 600 }}>Main</Typography>
             )}
@@ -91,7 +91,7 @@ export function ProductImages({ value, onChange, reading, onReading, disabled, e
                 <CircularProgress size={22} sx={{ color: 'common.white' }} />
               </Box>
             )}
-            <Box sx={{ position: 'absolute', bottom: 0, left: 0, right: 0, display: 'flex', justifyContent: 'center', bgcolor: 'overlay.toolbar' }}>
+            <Box sx={{ position: 'relative', flexShrink: 0, display: 'flex', justifyContent: 'center', bgcolor: 'overlay.toolbar' }}>
               {[
                 { label: 'Move earlier', Icon: ArrowLeft, run: () => move(i, -1), off: i === 0 },
                 { label: 'Replace', Icon: ImageUp, run: () => startReplace(image.key), off: reading },

@@ -29,6 +29,8 @@ export const customerSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true, maxlength: 100 },
     contactNumber: { type: String, required: true, trim: true, maxlength: 15 },
     email: { type: String, trim: true, lowercase: true, maxlength: 254, default: '' },
+    billingAddress: { type: String, trim: true, maxlength: 500, default: '' },
+    /** Older records only: the customer's single address. */
     address: { type: String, trim: true, maxlength: 500, default: '' },
   },
   { _id: false },

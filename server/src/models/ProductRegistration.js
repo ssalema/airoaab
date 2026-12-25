@@ -18,6 +18,9 @@ const productRegistrationSchema = new mongoose.Schema(
     purchaseDate: { type: Date, required: true },
     dealerName: { type: String, trim: true, maxlength: 160, default: '' },
     invoice: { type: assetSchema, required: true },
+    /** Where this unit is installed and serviced. Both are empty on older registrations: see utils/addresses.js. */
+    installationAddress: { type: String, trim: true, maxlength: 500, default: '' },
+    installationContactNumber: { type: String, trim: true, maxlength: 15, default: '' },
     /** Warranty period on the day of registration, or null. */
     warrantyMonths: { type: Number, default: null },
     /** When its first installation ticket was completed. The warranty starts here. */

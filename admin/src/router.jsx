@@ -4,7 +4,7 @@ import { GuestRoute, ProtectedRoute } from './components/guards/RouteGuards';
 import { RouteError } from './components/common/RouteError';
 import {
   AppShellSkeleton, CustomerPageSkeleton, DashboardSkeleton, DetailPageSkeleton, EditorPageSkeleton, InboxPageSkeleton, ListPageSkeleton, LoginSkeleton,
-  ProfilePageSkeleton, SettingsPageSkeleton, SimplePageSkeleton, ViewPageSkeleton,
+  ProfilePageSkeleton, SettingsPageSkeleton, SimplePageSkeleton, ViewPageSkeleton, WarrantyPageSkeleton,
 } from './components/common/Skeletons';
 import { CATEGORIES, INBOX, ROUTES } from './config/constants';
 import { loadAppLayout, pages, preloadRoute } from './routePages';
@@ -15,6 +15,7 @@ const DashboardPage = lazy(pages.dashboard);
 const ProductsPage = lazy(pages.products);
 const ProductViewPage = lazy(pages.productView);
 const ProductEditorPage = lazy(pages.productEditor);
+const WarrantyPage = lazy(pages.warranty);
 const PortfolioPage = lazy(pages.portfolio);
 const PortfolioViewPage = lazy(pages.portfolioView);
 const PortfolioEditorPage = lazy(pages.portfolioEditor);
@@ -72,6 +73,7 @@ export const router = createBrowserRouter([
               { path: 'dashboard', element: page(<DashboardPage />, DashboardSkeleton) },
               { path: 'products/:category', element: page(<ById page={ProductsPage} {...product} />, ListPageSkeleton) },
               { path: 'products/:category/new', element: page(<ById page={ProductEditorPage} {...product} />, EditorPageSkeleton) },
+              { path: 'products/blueaab/warranty', element: page(<WarrantyPage />, WarrantyPageSkeleton) },
               { path: 'products/:category/:id', element: page(<ById page={ProductViewPage} {...product} />, ViewPageSkeleton) },
               { path: 'products/:category/:id/edit', element: page(<ById page={ProductEditorPage} {...product} />, EditorPageSkeleton) },
               { path: 'portfolio', element: page(<PortfolioPage />, ListPageSkeleton) },

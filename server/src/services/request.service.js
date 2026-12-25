@@ -6,6 +6,7 @@ import { InstallationRequest } from '../models/InstallationRequest.js';
 import { ProductRegistration } from '../models/ProductRegistration.js';
 import { ServiceRequest } from '../models/ServiceRequest.js';
 import { WarrantySetting } from '../models/WarrantySetting.js';
+import { installationPlaceOf } from '../utils/addresses.js';
 import { hold, inTransaction } from '../utils/concurrency.js';
 import { unitKeyOf } from '../utils/unitKey.js';
 import { logActivity } from './activity.service.js';
@@ -39,7 +40,7 @@ const registrationReceipt = (r) => ({
  * Registers a product. Without a `session`, also saves the new customer.
  * Their Customer ID is issued when the admin approves the registration.
  */
-export async function createRegistration({ product: productId, consent, name, contactNumber, email, address, ...input }, file, session) {
+export async function createRegistration({ product: productId, consent, name, contactNumber, email, billingAddress, ...input }, file, session) {
   // The record this form already created, if it was sent before.
   const findRepeat = async () => {
     if (!input.requestId) return null;
@@ -75,7 +76,7 @@ export async function createRegistration({ product: productId, consent, name, co
     // Save the customer and product together, or neither.
     [record] = await inTransaction(async (tx) => {
       const customer = newCustomer
-        ? await holdNewCustomer({ name, contactNumber, email, address }, tx)
+        ? await holdNewCustomer({ name, contactNumber, email, billingAddress }, tx)
         : await holdCustomer(session._id, tx);
       const details = {
         ...input,
@@ -188,7 +189,7 @@ async function createRequest({ Model, module, entity, template, input: { registr
     label: saved.number,
     summary: `${NUMBERING[module].label.replace(' Number', '')} from ${saved.customer.name}`,
   });
-  await queueEmail(template, saved, { entity });
+  await queueEmail(template, { ...saved, ...installationPlaceOf(registration, session) }, { entity });
   return requestReceipt(saved);
 }
 

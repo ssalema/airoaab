@@ -36,7 +36,7 @@ function ArticleForm({ item, options }) {
       category: item?.category ?? '',
       tags: item?.tags ?? [],
       isFeatured: item?.isFeatured ?? false,
-      isPublished: item?.isPublished ?? false,
+      isPublished: item?.isPublished ?? true,
       publishedAt: item?.publishedAt ?? null,
     },
   });

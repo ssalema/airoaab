@@ -21,7 +21,7 @@ import { EmptyState } from '../common/TableStates';
  * List page for products, portfolio and blog.
  * source = { queryKey(params), list(params), setPublished(id, on), remove(id) }
  * A row opens the item (`itemTo`); the pencil opens its editor (`editTo`).
- * `children` are shown below the list.
+ * `actions` are shown after the add button, `children` below the list.
  */
 export function ItemList({
   source, fields, params: names, title, subtitle, noun, icon, columns, sorts, searchPlaceholder, newTo, itemTo, editTo, categories, actions, deleteMessage, children,
@@ -81,7 +81,7 @@ export function ItemList({
 
   return (
     <>
-      <PageHeader title={title} subtitle={subtitle} actions={<>{actions}{addButton}</>} />
+      <PageHeader title={title} subtitle={subtitle} actions={<>{addButton}{actions}</>} />
       <DataTable
         ariaLabel={title}
         columns={allColumns}

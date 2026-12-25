@@ -8,6 +8,7 @@ import { InstallationRequest } from '../models/InstallationRequest.js';
 import { ProductRegistration } from '../models/ProductRegistration.js';
 import { ServiceRequest } from '../models/ServiceRequest.js';
 import { WarrantySetting } from '../models/WarrantySetting.js';
+import { billingAddressOf, installationPlaceOf } from '../utils/addresses.js';
 import { ApiError } from '../utils/ApiError.js';
 import { hold, inTransaction } from '../utils/concurrency.js';
 import { buildPaginationMeta, escapeRegex, sortSpec } from '../utils/query.js';
@@ -20,7 +21,10 @@ import { presentPrivateAsset } from './storage.service.js';
 import { warrantyOf } from './warranty.service.js';
 
 export const fieldError = (status, field, message) => new ApiError(status, message, [{ field, message }]);
-export const customerSnapshot = ({ name, contactNumber, email, address }) => ({ name, contactNumber, email, address });
+export const customerSnapshot = (customer) => {
+  const { name, contactNumber, email } = customer;
+  return { name, contactNumber, email, billingAddress: billingAddressOf(customer) };
+};
 
 export const contactNumberTaken = () =>
   fieldError(409, 'contactNumber', 'This contact number is already registered. Please continue as an Already Registered Customer.');
@@ -44,12 +48,12 @@ export async function assertNewContactNumber(contactNumber) {
 }
 
 /** Saves a customer without a Customer ID. After a rejected registration, the new details replace the old ones. */
-export async function holdNewCustomer({ name, contactNumber, email, address }, session) {
+export async function holdNewCustomer({ name, contactNumber, email, billingAddress }, session) {
   const known = await hold(Customer, { contactNumber }, session);
-  if (!known) return (await Customer.create([{ name, contactNumber, email, address }], { session }))[0];
+  if (!known) return (await Customer.create([{ name, contactNumber, email, billingAddress }], { session }))[0];
   if (known.customerId) throw contactNumberTaken();
   if (await hasOpenRegistration(known._id, session)) throw registrationPending();
-  return Customer.findOneAndUpdate({ _id: known._id }, { $set: { name, email, address } }, { session, returnDocument: 'after' }).lean();
+  return Customer.findOneAndUpdate({ _id: known._id }, { $set: { name, email, billingAddress } }, { session, returnDocument: 'after' }).lean();
 }
 
 /** Gets the customer and locks them until the transaction ends. */
@@ -120,6 +124,7 @@ export async function customerProfile(customer) {
       serialNumber: r.serialNumber,
       purchaseDate: r.purchaseDate,
       dealerName: r.dealerName,
+      ...installationPlaceOf(r, customer),
       status: r.status,
       reason: reasonOf(r),
       warranty: warrantyOf(r, setting),
@@ -133,13 +138,13 @@ export async function customerProfile(customer) {
   };
 }
 
-/* ---------- requests to change email or address ---------- */
+/* ---------- requests to change email or billing address ---------- */
 
 const updateAlreadyOpen = () => new ApiError(409, 'A request to change your details is already being reviewed. We will contact you once it is decided.');
 
 const updateReceipt = ({ customerId, current, createdAt }) => ({ customerId, emailSentTo: current.email, createdAt });
 
-export async function requestUpdate({ email, address, reason, requestId }, customer) {
+export async function requestUpdate({ email, billingAddress, reason, requestId }, customer) {
   // The record this form already created, if it was sent before.
   const findRepeat = () => (requestId ? CustomerUpdateRequest.findOne({ requestId, customerRef: customer._id }).lean() : null);
   /** The open request may come from this same form, sent twice. */
@@ -154,9 +159,9 @@ export async function requestUpdate({ email, address, reason, requestId }, custo
   // Check first, so the answer does not reveal the details on record.
   if (open) return refuseOpen();
 
-  const requested = { email: email === customer.email ? '' : email, address: address === customer.address ? '' : address };
-  if (!requested.email && !requested.address) {
-    throw fieldError(400, email ? 'email' : 'address', 'This is the same as the details we already have.');
+  const requested = { email: email === customer.email ? '' : email, billingAddress: billingAddress === billingAddressOf(customer) ? '' : billingAddress };
+  if (!requested.email && !requested.billingAddress) {
+    throw fieldError(400, email ? 'email' : 'billingAddress', 'This is the same as the details we already have.');
   }
 
   let record;
@@ -167,7 +172,7 @@ export async function requestUpdate({ email, address, reason, requestId }, custo
         customerRef: now._id,
         customerId: now.customerId,
         customer: customerSnapshot(now),
-        current: { email: now.email, address: now.address },
+        current: { email: now.email, billingAddress: billingAddressOf(now) },
         requested,
         reason,
         requestId,
@@ -197,10 +202,11 @@ export async function decideUpdate(id, { status, note }, actor) {
     if (await CustomerUpdateRequest.exists({ _id: id })) throw ApiError.conflict('This request has already been decided');
     throw ApiError.notFound('Customer update request not found');
   }
-  const { email, address } = record.requested;
+  // Only older requests have `address`.
+  const { email, billingAddress, address } = record.requested;
   if (status === 'approved') {
     try {
-      await Customer.updateOne({ _id: record.customerRef }, { $set: { ...(email && { email }), ...(address && { address }) } });
+      await Customer.updateOne({ _id: record.customerRef }, { $set: { ...(email && { email }), ...(billingAddress && { billingAddress }), ...(address && { address }) } });
     } catch (err) {
       // Not applied, so reopen it for another try.
       await CustomerUpdateRequest.updateOne({ _id: id }, { $set: { status: 'pending', active: true, decidedAt: null, decidedBy: '' }, $pop: { statusHistory: 1 } });
@@ -257,6 +263,7 @@ export async function getCustomer(id) {
   return {
     ...customer,
     customerId: customer.customerId ?? '',
+    billingAddress: billingAddressOf(customer),
     registrations: registrations.map((r) => ({ ...withReason(r), invoice: presentPrivateAsset(r.invoice), warranty: warrantyOf(r, setting) })),
     installations: installations.map(withReason),
     services: services.map(({ photos, ...r }) => ({ ...withReason(r), photoCount: photos.length })),

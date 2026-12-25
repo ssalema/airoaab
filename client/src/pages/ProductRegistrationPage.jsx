@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { CustomerDetails, CustomerLoading } from '../components/blueaab/CustomerDetails.jsx';
 import { IdentifyCustomer } from '../components/blueaab/IdentifyCustomer.jsx';
+import { INSTALLATION_EMPTY, INSTALLATION_REQUIRED, InstallationFields, installationShape } from '../components/blueaab/InstallationFields.jsx';
 import { NewCustomerForm } from '../components/blueaab/NewCustomerForm.jsx';
 import { filled, PRODUCT_EMPTY, PRODUCT_REQUIRED, ProductFields, productShape } from '../components/blueaab/ProductFields.jsx';
 import { ProductList } from '../components/blueaab/ProductList.jsx';
@@ -15,7 +16,9 @@ import { usePreload } from '../hooks/usePreload.js';
 import { useRequestForm } from '../hooks/useRequestForm.js';
 import { api } from '../lib/api.js';
 
-const addSchema = z.object(productShape);
+const addSchema = z.object({ ...installationShape, ...productShape });
+const ADD_EMPTY = { ...INSTALLATION_EMPTY, ...PRODUCT_EMPTY };
+const ADD_REQUIRED = [...INSTALLATION_REQUIRED, ...PRODUCT_REQUIRED];
 const loadSuccessPage = () => import('./RegistrationSuccessPage.jsx');
 const submit = ({ invoice, ...values }, onProgress) => api.registerProduct(values, invoice[0], onProgress);
 
@@ -45,13 +48,15 @@ function ChoosePath({ onChoose }) {
 }
 
 /** Another product for a known customer. */
-function AddProductForm({ onCancel, onDone }) {
+function AddProductForm({ customer, onCancel, onDone }) {
   const { error: loadError, data, refetch } = useFormOptions();
-  const { form, onSubmit, error, progress, reading, setReading, sending } = useRequestForm({ schema: addSchema, defaultValues: PRODUCT_EMPTY, draft: 'product', submit, onDone, clearOnLeave: true });
-  const complete = filled(form.watch(), PRODUCT_REQUIRED);
+  const { form, onSubmit, error, progress, reading, setReading, sending } = useRequestForm({ schema: addSchema, defaultValues: ADD_EMPTY, draft: 'product', submit, onDone, clearOnLeave: true });
+  const complete = filled(form.watch(), ADD_REQUIRED);
   if (loadError && !data) return <LoadError what="The form" error={loadError} onRetry={refetch} />;
   return (
     <form onSubmit={onSubmit} noValidate>
+      <SectionTitle>Installation Details</SectionTitle>
+      <InstallationFields form={form} billingAddress={customer.billingAddress} canCopy={Boolean(customer.billingAddress)} sending={sending} />
       <ProductFields form={form} sending={sending} onReading={setReading} />
       <ErrorBox>{error}</ErrorBox>
       <SubmitButton sending={sending} reading={reading} progress={progress} incomplete={!complete}>Submit Warranty Registration</SubmitButton>
@@ -68,7 +73,7 @@ function ExistingCustomer({ customer, addOnOpen, onDone }) {
       <SectionTitle>Registered BlueAab Products</SectionTitle>
       {customer.products.length ? <ProductList products={customer.products} /> : <p className="text-muted">No product is registered yet.</p>}
       {adding ? (
-        <AddProductForm onCancel={() => setAdding(false)} onDone={onDone} />
+        <AddProductForm customer={customer} onCancel={() => setAdding(false)} onDone={onDone} />
       ) : (
         <>
           <RequestHistory requests={customer.requests} />

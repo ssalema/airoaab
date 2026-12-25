@@ -16,7 +16,7 @@ import { usePreload } from '../hooks/usePreload.js';
 import { useRequestForm } from '../hooks/useRequestForm.js';
 import { api } from '../lib/api.js';
 import { dateInput } from '../utils/date.js';
-import { productRows } from '../utils/details.js';
+import { placeRows, productRows } from '../utils/details.js';
 import { choice, optional, required } from '../utils/validation.js';
 
 const loadSuccessPage = () => import('./RequestSuccessPage.jsx');
@@ -53,6 +53,7 @@ function InstallationForm({ product, onDone }) {
   return (
     <form onSubmit={onSubmit} noValidate>
       <SectionTitle>Installation Details</SectionTitle>
+      <div className="mb-3"><ReadOnlyDetails rows={placeRows(product, 'Installation')} /></div>
       <DateField label="Preferred Date" required control={form.control} name="preferredDate" min={dateInput()} max={dateInput(MAX_DAYS)} />
       <Field label="Your Availability" required as="select" options={options?.availabilitySlots} {...field('availability')} />
       <Field label="Installation Instructions" as="textarea" rows={3} hint="For example the floor, room, wall, water point or power point." {...field('instructions')} />
@@ -88,6 +89,7 @@ function ServiceForm({ product, onDone }) {
   return (
     <form onSubmit={onSubmit} noValidate>
       <SectionTitle>Service Details</SectionTitle>
+      <div className="mb-3"><ReadOnlyDetails rows={placeRows(product, 'Service')} /></div>
       <Field label="Issue Category" required as="select" options={options?.issueCategories} {...field('issueCategory')} />
       <Field label="Problem Description" required as="textarea" rows={4} {...field('description')} />
       <UploadBox

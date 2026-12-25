@@ -4,7 +4,7 @@ import { SectionTitle } from '../forms/RequestPage.jsx';
 
 const TYPES = { installation: 'Installation Ticket', service: 'Service Ticket', update: 'Customer Details Update' };
 
-const requestedText = ({ email, address }) => [email && 'Email address', address && 'Installation address'].filter(Boolean).join(', ');
+const requestedText = ({ email, billingAddress, address }) => [email && 'Email address', billingAddress && 'Billing address', address && 'Installation address'].filter(Boolean).join(', ');
 
 /** Earlier requests with their status, and the reason if one was rejected or cancelled. */
 export function RequestHistory({ requests, type }) {

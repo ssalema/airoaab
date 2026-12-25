@@ -6,9 +6,10 @@ import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { ROUTES } from '../../config/constants';
 import { cardPadding, radius } from '../../theme/theme';
 import { EMPTY_VALUE, formatDate, formatPhone, toLocalContact } from '../../utils/format';
-import { fileUrl } from '../../utils/media';
+import { imageUrl } from '../../utils/media';
 import { Facts, Field, LongText } from '../../components/common/DetailParts';
 import { FilePreviewDialog } from '../../components/common/FilePreviewDialog';
+import { ImageGalleryDialog } from '../../components/common/ImageGalleryDialog';
 import { SectionHeader } from '../../components/common/SectionHeader';
 import { warrantyText } from './warranty';
 
@@ -26,12 +27,23 @@ export function InvoiceLink({ file, label }) {
   );
 }
 
-/** `profile`: customer id for the profile button. */
-export function CustomerCard({ person, customerId = person.customerId, profile, withAddress = true }) {
+/** An address, with the line breaks the customer typed. */
+const MultiLine = ({ children }) => <Box component="span" sx={{ whiteSpace: 'pre-line' }}>{children || EMPTY_VALUE}</Box>;
+
+/** Where the product of a record is. `kind`: Installation or Service. */
+const placeFields = (r, kind) => [
+  [`${kind} address`, <MultiLine key="place">{r.installationAddress}</MultiLine>, true],
+  [`${kind} contact number`, formatPhone(r.installationContactNumber)],
+];
+
+/** `profile`: customer id for the profile button. `wideAddress`: gives the billing address its own row. */
+export function CustomerCard({ person, customerId = person.customerId, profile, wideAddress = true }) {
   const phone = toLocalContact(person.contactNumber);
+  // Enquiries have no customer.
+  const isCustomer = customerId !== undefined;
   return (
     <Facts
-      title="Customer"
+      title={isCustomer ? 'Customer details' : 'Customer'}
       action={
         <>
           {profile && <Button size="small" component={RouterLink} to={ROUTES.customer(profile)} startIcon={<UserRound size={16} />}>Profile</Button>}
@@ -40,12 +52,11 @@ export function CustomerCard({ person, customerId = person.customerId, profile, 
         </>
       }
       fields={[
-        // Enquiries have no customer.
-        customerId !== undefined && ['Customer ID', customerId || 'Not issued yet'],
-        ['Name', person.name],
+        isCustomer && ['Customer ID', customerId || 'Not issued yet'],
+        [isCustomer ? 'Company / Individual name' : 'Name', person.name],
         ['Contact number', formatPhone(person.contactNumber)],
-        ['Email', person.email && <Link href={`mailto:${person.email}`}>{person.email}</Link>],
-        withAddress && ['Address', person.address, true],
+        [isCustomer ? 'Email ID' : 'Email', person.email && <Link href={`mailto:${person.email}`}>{person.email}</Link>],
+        isCustomer && ['Billing address', <MultiLine key="billing">{person.billingAddress}</MultiLine>, wideAddress],
       ]}
     />
   );
@@ -70,18 +81,28 @@ function ProductCard({ product, name, registration }) {
   );
 }
 
+/** Each photograph opens in the gallery dialog on this page. */
 function Photos({ photos }) {
+  const [openAt, setOpenAt] = useState(null);
   if (!photos.length) return null;
   return (
     <Card sx={{ p: cardPadding }}>
       <SectionHeader title="Photographs" subtitle="Select one to open it full size." />
       <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))' }}>
         {photos.map((photo, i) => (
-          <Box key={photo.url} component="a" href={fileUrl(photo.url)} target="_blank" rel="noopener noreferrer" sx={{ display: 'block', aspectRatio: '1', borderRadius: radius.md, overflow: 'hidden', border: 1, borderColor: 'divider' }}>
-            <Box component="img" src={fileUrl(photo.url)} alt={`Photograph ${i + 1}`} loading="lazy" sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          <Box
+            key={photo.url}
+            component="button"
+            type="button"
+            onClick={() => setOpenAt(i)}
+            aria-label={`View photograph ${i + 1}`}
+            sx={{ position: 'relative', display: 'block', width: '100%', p: 0, cursor: 'zoom-in', aspectRatio: '1', borderRadius: radius.md, overflow: 'hidden', border: 1, borderColor: 'divider', bgcolor: 'surface.subtle', '&:hover, &:focus-visible': { borderColor: 'primary.main' } }}
+          >
+            <Box component="img" src={imageUrl(photo.url, 220)} alt={`Photograph ${i + 1}`} loading="lazy" sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
           </Box>
         ))}
       </Box>
+      <ImageGalleryDialog open={openAt !== null} images={photos} index={openAt ?? 0} title="Photographs" onClose={() => setOpenAt(null)} />
     </Card>
   );
 }
@@ -94,6 +115,7 @@ function InstallationCard({ installation }) {
         ['Preferred date', formatDate(installation.preferredDate)],
         ['Availability', installation.availability],
         ['Visit date', formatDate(installation.scheduledDate)],
+        ...placeFields(installation, 'Installation'),
         ['Installation instructions', <LongText key="instructions">{installation.instructions}</LongText>, true],
         ['Additional remarks', <LongText key="additional">{installation.additionalDetails}</LongText>, true],
       ]}
@@ -103,7 +125,8 @@ function InstallationCard({ installation }) {
 
 /** Old and requested details side by side. */
 function ComparisonCard({ r }) {
-  const rows = [['Email', 'email'], ['Installation address', 'address']];
+  // Only older requests change the installation address.
+  const rows = r.requested.address ? [['Email', 'email'], ['Installation address', 'address']] : [['Email', 'email'], ['Billing address', 'billingAddress']];
   return (
     <Card sx={{ p: cardPadding }}>
       <SectionHeader title="Requested change" subtitle="Compare the existing details with the requested ones." />
@@ -133,13 +156,13 @@ export function Submission({ type, r }) {
     return (
       <>
         <Facts title="Message" fields={[['Subject', r.subject, true], ['Message', <LongText key="message">{r.message}</LongText>, true]]} />
-        <CustomerCard person={r} withAddress={false} />
+        <CustomerCard person={r} />
       </>
     );
   }
   const customer = <CustomerCard person={r.customer} customerId={r.customerId} profile={r.customerRef} />;
   if (type === 'updates') return <><ComparisonCard r={r} />{customer}</>;
-  if (type === 'registrations') return <>{customer}<ProductCard product={r} name={r.productName} registration={r} /></>;
+  if (type === 'registrations') return <>{customer}<Facts title="Installation details" fields={placeFields(r, 'Installation')} /><ProductCard product={r} name={r.productName} registration={r} /></>;
   const { registration } = r.linked;
   return (
     <>
@@ -152,6 +175,7 @@ export function Submission({ type, r }) {
             fields={[
               ['Issue', r.issueCategory],
               ['Visit date', formatDate(r.scheduledDate)],
+              ...placeFields(r, 'Service'),
               ['Description', <LongText key="description">{r.description}</LongText>, true],
               ['Additional remarks', <LongText key="additional">{r.additionalDetails}</LongText>, true],
             ]}

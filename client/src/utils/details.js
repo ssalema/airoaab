@@ -1,7 +1,13 @@
 import { formatPhone } from '../config/site.js';
 import { formatDate } from './date.js';
 
-export const customerRows = (c) => [['Customer Name', c.name], ['Contact Number', formatPhone(c.contactNumber)], ['Email Address', c.email], ['Installation Address', c.address]];
+export const customerRows = (c) => [['Company / Individual Name', c.name], ['Contact Number', formatPhone(c.contactNumber)], ['Email ID', c.email], ['Billing Address', c.billingAddress]];
+
+/** Where the product is, from its registration. `kind`: Installation or Service. Older products may have no address. */
+export const placeRows = (p, kind) => [
+  [`${kind} Address`, p.installationAddress || 'Our team will confirm the address with you.'],
+  [`${kind} Contact Number`, formatPhone(p.installationContactNumber)],
+];
 
 export const STATUS_LABELS = {
   pending: 'Pending', scheduled: 'Scheduled', in_progress: 'In progress', completed: 'Completed', resolved: 'Resolved',

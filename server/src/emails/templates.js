@@ -12,19 +12,37 @@ const formatDate = (date) =>
  */
 export const AUTOMATIC = new Set(['customerWelcome', 'productAdded', 'installationConfirmation', 'serviceConfirmation', 'updateReceived', 'enquiryAcknowledgement']);
 
-/** Returns the text only if it cannot hold a message or a link. */
-const plainName = (name) => (/^[\p{L}\p{M}'’ -]+(\.( |$)[\p{L}\p{M}'’ -]*)*$/u.test(name) && name.length <= 60 ? name : '');
+/** Returns the text only if it cannot hold a message or a link. Company names may have digits, but not a phone number. */
+const plainName = (name) =>
+  (/^[\p{L}\p{M}\p{N}'’&(),/ -]+(\.( |$)[\p{L}\p{M}\p{N}'’&(),/ -]*)*$/u.test(name) && !/\p{N}{5}/u.test(name) && name.length <= 100 ? name : '');
+/** An address without anything that an email app would turn into a link: "example.com" becomes "example. com". */
+const plainAddress = (address = '') =>
+  address.replace(/[^\p{L}\p{M}\p{N}\s.,;:'’"&()/#+–-]/gu, ' ').replace(/\/{2,}/g, '/').replace(/\.(?=[\p{L}\p{M}])/gu, '. ');
+/** The record with its addresses made safe for the automatic emails. */
+const plainPlaces = (r) => ({
+  ...r,
+  customer: { ...r.customer, billingAddress: plainAddress(r.customer.billingAddress) },
+  installationAddress: plainAddress(r.installationAddress),
+});
 const plainCode = (code) => (/^[\p{L}\p{N}/_-]{1,40}$/u.test(code) ? code : '');
 
 const customerTable = ({ customer, customerId }) => ({
   title: 'Customer Details',
   rows: [
     ['Customer ID', customerId],
-    ['Name', plainName(customer.name)],
+    ['Company / Individual Name', plainName(customer.name)],
     ['Contact Number', formatPhone(customer.contactNumber)],
-    ['Email Address', customer.email],
+    ['Email ID', customer.email],
+    ['Billing Address', customer.billingAddress],
   ],
 });
+/** Where the product is, and whom to call there. `kind`: Installation or Service. */
+const placeRows = (r, kind) => [
+  [`${kind} Address`, r.installationAddress],
+  [`${kind} Contact Number`, formatPhone(r.installationContactNumber)],
+];
+/** The same for a registration, which has no visit yet. */
+const placeTable = (r) => ({ title: 'Installation Details', rows: placeRows(r, 'Installation') });
 /** `productTable` for the automatic emails. */
 const plainProductTable = (product) => productTable({ ...product, serialNumber: plainCode(product.serialNumber), dealerName: '' });
 
@@ -58,6 +76,7 @@ const technicianTable = (technician) => ({
 const installationTable = (r) => ({
   title: 'Installation Details',
   rows: [
+    ...placeRows(r, 'Installation'),
     ['Preferred Date', formatDate(r.preferredDate)],
     ['Availability', r.availability],
     ['Scheduled Date', formatDate(r.scheduledDate)],
@@ -69,6 +88,7 @@ const installationTable = (r) => ({
 const serviceTable = (r) => ({
   title: 'Service Details',
   rows: [
+    ...placeRows(r, 'Service'),
     ['Issue Category', r.issueCategory],
     ['Problem Description', r.description],
     ['Additional Remarks', r.additionalDetails],
@@ -78,7 +98,7 @@ const serviceTable = (r) => ({
 
 const requestedTable = ({ requested }) => ({
   title: 'Requested Changes',
-  rows: [['New Email Address', requested.email], ['New Installation Address', requested.address]],
+  rows: [['New Email Address', requested.email], ['New Billing Address', requested.billingAddress], ['New Installation Address', requested.address]],
 });
 
 const greeting = (record) => `Dear ${plainName(record.customer.name) || 'Customer'},`;
@@ -114,7 +134,7 @@ export const templates = {
     heading: 'Product Registration Received',
     greeting: greeting(r),
     intro: ['Thank you for choosing BlueAab. We have received your product warranty registration and our team will review it.'],
-    tables: [customerTable(r), plainProductTable(r)],
+    tables: [customerTable(plainPlaces(r)), placeTable(plainPlaces(r)), plainProductTable(r)],
     outro: ['We will issue your Customer ID once the registration is approved. You can then request installation or service online.', ...warrantyNote(r.warranty)],
   }),
 
@@ -124,7 +144,7 @@ export const templates = {
     greeting: greeting(r),
     intro: ['Your product warranty registration is approved, and this is your Customer ID.', ...noteLine(r, note)],
     reference: customerReference(r),
-    tables: [customerTable(r), productTable(r)],
+    tables: [customerTable(r), placeTable(r), productTable(r)],
     outro: [...warrantyNote(r.warranty), 'Please keep your Customer ID safe. It stays the same for every BlueAab product you register, and you will need it to request installation or service.'],
   }),
 
@@ -134,7 +154,7 @@ export const templates = {
     greeting: greeting(r),
     intro: ['We have received the warranty registration of another BlueAab product. It was added to your existing customer profile.'],
     reference: customerReference(r),
-    tables: [plainProductTable(r)],
+    tables: [customerTable(plainPlaces(r)), placeTable(plainPlaces(r)), plainProductTable(r)],
     outro: ['You can now request installation or service for this product with your Customer ID.', ...warrantyNote(r.warranty)],
   }),
 
@@ -144,7 +164,7 @@ export const templates = {
     greeting: greeting(r),
     intro: ['We have received your installation ticket. Our team will contact you to confirm the visit.'],
     reference: { label: 'Installation Ticket Number', value: r.number },
-    tables: [installationTable({ ...r, instructions: '', additionalDetails: '' }), plainProductTable(r.product), customerTable(r)],
+    tables: [installationTable({ ...plainPlaces(r), instructions: '', additionalDetails: '' }), plainProductTable(r.product), customerTable(plainPlaces(r))],
     outro: ['Please keep this number for reference.'],
   }),
 
@@ -154,7 +174,7 @@ export const templates = {
     greeting: greeting(r),
     intro: ['We have received your service ticket. Our team will contact you soon.'],
     reference: { label: 'Service Ticket Number', value: r.number },
-    tables: [serviceTable({ ...r, description: '', additionalDetails: '' }), plainProductTable(r.product), customerTable(r)],
+    tables: [serviceTable({ ...plainPlaces(r), description: '', additionalDetails: '' }), plainProductTable(r.product), customerTable(plainPlaces(r))],
     outro: ['Please keep this number for reference.'],
   }),
 
@@ -165,7 +185,7 @@ export const templates = {
     intro: ['We have received a request to change the details of your customer profile. Nothing changes until our team has reviewed it.'],
     reference: customerReference(r),
     tables: [
-      { title: 'Requested Changes', rows: [['Email Address', r.requested.email && 'New address requested'], ['Installation Address', r.requested.address && 'New address requested']] },
+      { title: 'Requested Changes', rows: [['Email Address', r.requested.email && 'New address requested'], ['Billing Address', r.requested.billingAddress && 'New address requested']] },
     ],
     outro: ['If you did not ask for this, please reply to this email or call us right away.'],
   }),
@@ -235,6 +255,7 @@ export const templates = {
           title: 'Visit Details',
           rows: [
             ['Scheduled Visit Date', formatDate(r.scheduledDate) || 'To be confirmed'],
+            ...placeRows({ ...r, installationAddress: r.installationAddress || 'Not on record. Please ask the customer.' }, type === 'installations' ? 'Installation' : 'Service'),
             ...(type === 'installations' ? [['Customer Availability', r.availability], ['Preferred Date', formatDate(r.preferredDate)]] : []),
           ],
         },
@@ -242,10 +263,10 @@ export const templates = {
           title: 'Customer Details',
           rows: [
             ['Customer ID', r.customerId],
-            ['Name', r.customer.name],
+            ['Company / Individual Name', r.customer.name],
             ['Contact Number', formatPhone(r.customer.contactNumber)],
-            ['Email Address', r.customer.email],
-            ['Address', r.customer.address],
+            ['Email ID', r.customer.email],
+            ['Billing Address', r.customer.billingAddress],
           ],
         },
         productTable(r.product),
@@ -264,8 +285,8 @@ export const templates = {
     intro: [`The status of your ${INBOX[type].label.toLowerCase()} is now "${STATUS_LABELS[r.status]}".`, ...visitLine(r), ...installedLine(r, type), ...noteLine(r, note)],
     reference: r.number ? { label: 'Ticket Number', value: r.number } : customerReference(r),
     tables: type === 'registrations'
-      ? [productTable(r)]
-      : [type === 'installations' ? installationTable(r) : serviceTable(r), technicianTable(r.technician), productTable(r.product)],
+      ? [customerTable(r), placeTable(r), productTable(r)]
+      : [type === 'installations' ? installationTable(r) : serviceTable(r), technicianTable(r.technician), productTable(r.product), customerTable(r)],
     outro: [
       ...(type === 'registrations' && r.status === 'rejected' && !r.customerId ? ['You can correct the details and register again on our website as a new customer.'] : []),
       'For any question, reply to this email or call us.',

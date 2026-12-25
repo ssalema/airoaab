@@ -10,6 +10,7 @@ import { Facts, LongText } from '../../components/common/DetailParts';
 import { SectionHeader } from '../../components/common/SectionHeader';
 import { ViewFrame, ViewLoader } from '../../components/common/ViewFrame';
 import { ViewPictures } from '../../components/common/ViewPictures';
+import { WARRANTY_CATEGORY, periodText, useGeneralMonths } from './warranty';
 
 function Specifications({ rows }) {
   return (
@@ -45,6 +46,8 @@ export default function ProductViewPage() {
   const { category, id } = useParams();
   const { name: categoryName } = CATEGORIES[category];
   const listTo = ROUTES.products(category);
+  const hasWarranty = category === WARRANTY_CATEGORY;
+  const generalMonths = useGeneralMonths(hasWarranty);
   const query = useQuery({ queryKey: queryKeys.product(id), queryFn: () => productApi.get(id).then((r) => r.data) });
 
   return (
@@ -92,6 +95,7 @@ export default function ProductViewPage() {
                 <SectionHeader title="Images" sx={{ mb: 0 }} />
                 <ViewPictures images={product.images ?? []} alt={product.name} />
               </Card>
+              {hasWarranty && <Facts title="Warranty" columns={1} fields={[['Period', periodText(product.warrantyMonths, generalMonths)]]} />}
               <Facts
                 title="Website"
                 columns={2}

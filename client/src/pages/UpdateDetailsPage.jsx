@@ -13,8 +13,8 @@ import { optional, optionalEmail } from '../utils/validation.js';
 
 const CHANGES = [
   { value: 'email', label: 'Email Address' },
-  { value: 'address', label: 'Installation Address' },
-  { value: 'both', label: 'Email Address and Installation Address' },
+  { value: 'address', label: 'Billing Address' },
+  { value: 'both', label: 'Email Address and Billing Address' },
 ];
 const wantsEmail = (change) => change === 'email' || change === 'both';
 const wantsAddress = (change) => change === 'address' || change === 'both';
@@ -23,7 +23,7 @@ const schema = z
   .object({
     change: z.enum(['email', 'address', 'both'], { error: 'Select what you would like to change' }),
     email: z.string().trim(),
-    address: z.string().trim(),
+    billingAddress: z.string().trim(),
     reason: optional('Reason', 500),
   })
   // Only the fields shown for the chosen change are checked; a hidden one never blocks the form.
@@ -37,15 +37,15 @@ const schema = z
       }
     }
     if (wantsAddress(v.change)) {
-      if (!v.address) issue('address', 'Enter your new installation address');
-      else if (v.address.length < 10 || v.address.length > 500) issue('address', 'Installation address must be 10 to 500 characters');
+      if (!v.billingAddress) issue('billingAddress', 'Enter your new billing address');
+      else if (v.billingAddress.length < 10 || v.billingAddress.length > 500) issue('billingAddress', 'Billing address must be 10 to 500 characters');
     }
   });
-const EMPTY = { change: '', email: '', address: '', reason: '' };
+const EMPTY = { change: '', email: '', billingAddress: '', reason: '' };
 
 // Send only the details picked in the dropdown, so a hidden field typed earlier is never submitted.
-const submitUpdate = ({ change, email, address, ...rest }) =>
-  api.requestDetailsUpdate({ ...rest, email: wantsEmail(change) ? email : '', address: wantsAddress(change) ? address : '' });
+const submitUpdate = ({ change, email, billingAddress, ...rest }) =>
+  api.requestDetailsUpdate({ ...rest, email: wantsEmail(change) ? email : '', billingAddress: wantsAddress(change) ? billingAddress : '' });
 
 function UpdateForm({ onDone }) {
   const { form, onSubmit, error, sending } = useRequestForm({ schema, defaultValues: EMPTY, draft: 'update', submit: submitUpdate, onDone });
@@ -58,7 +58,7 @@ function UpdateForm({ onDone }) {
       <Field label="What would you like to change?" required as="select" options={CHANGES} {...field('change')} />
       {wantsEmail(change) && <Field label="New Email Address" required type="email" autoComplete="email" {...field('email')} />}
       {wantsAddress(change) && (
-        <Field label="New Installation Address" required as="textarea" rows={3} autoComplete="street-address" {...field('address')} />
+        <Field label="New Billing Address" required as="textarea" rows={3} autoComplete="street-address" {...field('billingAddress')} />
       )}
       <Field label="Reason for the Change" as="textarea" rows={2} {...field('reason')} />
       <ErrorBox>{error}</ErrorBox>
@@ -80,7 +80,7 @@ export default function UpdateDetailsPage() {
     <RequestPage
       name="update-details"
       title="Customer Details Update"
-      subtitle="Request a change of your email or installation address"
+      subtitle="Request a change of your email or billing address"
       step={result ? 'done' : customer ? 'form' : loading ? 'loading' : 'lookup'}
     >
       {result ? (

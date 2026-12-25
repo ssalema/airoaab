@@ -3,6 +3,7 @@ import { PRODUCT_CATEGORIES } from '../constants/index.js';
 import { Product } from '../models/Product.js';
 import { ProductCategory } from '../models/ProductCategory.js';
 import { ProductRegistration } from '../models/ProductRegistration.js';
+import { WarrantySetting } from '../models/WarrantySetting.js';
 import { ApiError } from '../utils/ApiError.js';
 import { assertUnchanged, hold, inTransaction } from '../utils/concurrency.js';
 import { buildPaginationMeta, escapeRegex, sortSpec } from '../utils/query.js';
@@ -26,7 +27,7 @@ export const ensureMainCategories = () =>
     ]),
   );
 
-/** Only BlueAab products have their own page. */
+/** Only BlueAab products have their own page and a warranty period. */
 export const PAGE_CATEGORY = 'blueaab';
 
 /** Gives BlueAab products saved before product pages existed their page address. Runs when the server starts. */
@@ -140,7 +141,17 @@ async function findProduct(id, session = null) {
   return product;
 }
 
-export const getProduct = async (id) => (await findProduct(id)).toObject();
+/** With the product's own warranty months. They are kept in the warranty settings, so the Warranty page shows the same ones. */
+export async function getProduct(id) {
+  const [product, warranty] = await Promise.all([findProduct(id), WarrantySetting.getSingleton()]);
+  return { ...product.toObject(), warrantyMonths: warranty.ownMonths(product._id) };
+}
+
+/** Saves a BlueAab product's own warranty months. Undefined: keeps the saved ones. */
+async function saveWarranty(product, months, session) {
+  if (months === undefined || !(await ProductCategory.exists({ _id: product.category, slug: PAGE_CATEGORY }).session(session))) return;
+  await WarrantySetting.setOwnMonths(product._id, months, session);
+}
 
 /** With a `session`, also locks the category until the product is saved. */
 async function assertSubCategory(subCategory, categoryId, session) {
@@ -167,14 +178,15 @@ const assertImageCount = (count) => {
 };
 
 /** Adds a product. If sent again, updates the one already added. */
-export async function createProduct({ category: slug, imageOrder, updatedAt: _version, ...input }, files, actor) {
+export async function createProduct({ category: slug, imageOrder, updatedAt: _version, warrantyMonths, ...input }, files, actor) {
   const findRepeat = () => (input.requestId ? Product.exists({ requestId: input.requestId }) : null);
-  const updateRepeat = ({ _id }) => updateProduct(_id, { ...input, imageOrder }, files, actor);
+  const updateRepeat = ({ _id }) => updateProduct(_id, { ...input, warrantyMonths, imageOrder }, files, actor);
   const repeat = await findRepeat();
   if (repeat) return updateRepeat(repeat);
   const category = await getMainCategory(slug);
   await assertSubCategory(input.subCategory, category._id);
   assertImageCount(files.length);
+  await WarrantySetting.getSingleton();
   const uploaded = await storeFiles(files, { folder: 'products' });
   try {
     const details = {
@@ -185,7 +197,9 @@ export async function createProduct({ category: slug, imageOrder, updatedAt: _ve
     };
     const [product] = await inTransaction(async (session) => {
       await assertSubCategory(input.subCategory, category._id, session);
-      return Product.create([details], { session });
+      const created = await Product.create([details], { session });
+      await saveWarranty(created[0], warrantyMonths, session);
+      return created;
     });
     logActivity({ action: 'product.create', entity: 'products', entityId: product._id, label: product.name, summary: `${category.name} product added`, actor });
     return product;
@@ -197,7 +211,7 @@ export async function createProduct({ category: slug, imageOrder, updatedAt: _ve
   }
 }
 
-export async function updateProduct(id, { category: _category, imageOrder, updatedAt, ...input }, files, actor) {
+export async function updateProduct(id, { category: _category, imageOrder, updatedAt, warrantyMonths, ...input }, files, actor) {
   const loadChecked = async (session) => {
     const product = await findProduct(id, session);
     assertUnchanged(product, updatedAt, 'product');
@@ -209,6 +223,7 @@ export async function updateProduct(id, { category: _category, imageOrder, updat
   };
   // Check before uploading pictures, and again while saving.
   await loadChecked();
+  await WarrantySetting.getSingleton();
   const uploaded = await storeFiles(files, { folder: 'products' });
   let saved;
   try {
@@ -217,6 +232,7 @@ export async function updateProduct(id, { category: _category, imageOrder, updat
       const images = arrangeImages(before, imageOrder, uploaded);
       product.set({ ...input, images });
       await product.save({ session });
+      await saveWarranty(product, warrantyMonths, session);
       const stillUsed = new Set(images.map((image) => image.publicId));
       return { product, unused: before.filter((image) => !stillUsed.has(image.publicId)) };
     });
@@ -245,6 +261,7 @@ export async function deleteProduct(id, actor) {
   await product.deleteOne();
   await removeAssets(product.images);
   logActivity({ action: 'product.delete', entity: 'products', label: product.name, summary: 'Product deleted', actor });
+  return product;
 }
 
 /* ---------- website ---------- */

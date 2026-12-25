@@ -4,6 +4,7 @@ import { Product } from '../models/Product.js';
 import { ProductRegistration } from '../models/ProductRegistration.js';
 import { WarrantySetting } from '../models/WarrantySetting.js';
 import { ApiError } from '../utils/ApiError.js';
+import { assertUnchanged } from '../utils/concurrency.js';
 import { addMonths } from '../utils/timezone.js';
 import { logActivity } from './activity.service.js';
 import { getMainCategory } from './catalog.service.js';
@@ -14,7 +15,7 @@ export const monthsFor = (setting, productId) =>
 
 /**
  * Warranty dates of a registration. Its saved period is used first,
- * so later changes in Settings do not affect it.
+ * so later changes to the periods do not affect it.
  * The warranty starts once the product's installation is completed: until then it is `pending`, without dates.
  */
 export function warrantyOf(registration, setting) {
@@ -47,17 +48,21 @@ export async function getWarrantySettings() {
   const [setting, products] = await Promise.all([WarrantySetting.getSingleton(), blueAabProducts()]);
   return {
     defaultMonths: setting.defaultMonths,
-    products: products.map((p) => ({ ...p, months: setting.products.find((own) => own.product.equals(p._id))?.months ?? null })),
+    products: products.map((p) => ({ ...p, months: setting.ownMonths(p._id) })),
     updatedAt: setting.updatedAt,
   };
 }
 
-export async function updateWarrantySettings({ defaultMonths, products }, actor) {
+/** Saves the general period and every product's own one. Product forms save theirs through `WarrantySetting.setOwnMonths`. */
+export async function updateWarrantySettings({ defaultMonths, products, updatedAt }, actor) {
+  const setting = await WarrantySetting.getSingleton();
+  assertUnchanged(setting, updatedAt, 'page');
   const own = products.filter((p) => p.months !== null);
   const known = new Set((await blueAabProducts()).map((p) => String(p._id)));
   if (own.some((p) => !known.has(p.product))) throw ApiError.badRequest('The product list has changed. Reload the page and try again.');
-  const { _id } = await WarrantySetting.getSingleton();
-  await WarrantySetting.updateOne({ _id }, { $set: { defaultMonths, products: own } });
+  // Matching updatedAt too, so a period saved from a product form in between is not overwritten.
+  const { matchedCount } = await WarrantySetting.updateOne({ _id: setting._id, updatedAt: setting.updatedAt }, { $set: { defaultMonths, products: own } });
+  if (!matchedCount) assertUnchanged({}, setting.updatedAt, 'page');
   logActivity({ action: 'warranty.update', entity: 'settings', label: 'Warranty', summary: 'Warranty periods updated', actor });
   return getWarrantySettings();
 }

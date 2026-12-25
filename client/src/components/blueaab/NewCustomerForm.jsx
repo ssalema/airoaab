@@ -9,17 +9,19 @@ import { LoadError } from '../common/LoadError.jsx';
 import { Field } from '../forms/Field.jsx';
 import { PhoneField } from '../forms/PhoneField.jsx';
 import { ErrorBox, SectionTitle, SubmitButton } from '../forms/RequestPage.jsx';
+import { INSTALLATION_EMPTY, INSTALLATION_REQUIRED, InstallationFields, installationShape } from './InstallationFields.jsx';
 import { filled, PRODUCT_EMPTY, PRODUCT_REQUIRED, ProductFields, productShape } from './ProductFields.jsx';
 
 const schema = z.object({
-  name: required('Customer name', 100, 2),
+  name: required('Company / individual name', 100, 2),
   contactNumber,
   email,
-  address: required('Installation address', 500, 10),
+  billingAddress: required('Billing address', 500, 10),
+  ...installationShape,
   ...productShape,
 });
-const EMPTY = { name: '', contactNumber: '', email: '', address: '', ...PRODUCT_EMPTY };
-const REQUIRED = ['name', 'contactNumber', 'email', 'address', ...PRODUCT_REQUIRED];
+const EMPTY = { name: '', contactNumber: '', email: '', billingAddress: '', ...INSTALLATION_EMPTY, ...PRODUCT_EMPTY };
+const REQUIRED = ['name', 'contactNumber', 'email', 'billingAddress', ...INSTALLATION_REQUIRED, ...PRODUCT_REQUIRED];
 
 /** Why a number cannot be used for a new customer. */
 const TAKEN = {
@@ -91,7 +93,7 @@ export function NewCustomerForm({ onRegistered, onBack, onDone }) {
         <p className="text-muted">Please complete the form below. Our team reviews it and issues your Customer ID once it is approved.</p>
       </div>
       <SectionTitle>Customer Details</SectionTitle>
-      <Field label="Customer Name" required autoComplete="name" {...field('name')} />
+      <Field label="Company Name / Individual Name" required autoComplete="name" {...field('name')} />
       <PhoneField
         label="Contact Number"
         required
@@ -113,8 +115,9 @@ export function NewCustomerForm({ onRegistered, onBack, onDone }) {
           Continue as Already Registered Customer
         </button>
       )}
-      <Field label="Email Address" required type="email" autoComplete="email" hint="We send your Customer ID, OTPs and confirmations to this address." {...field('email')} />
-      <Field label="Installation Address" required as="textarea" rows={3} autoComplete="street-address" {...field('address')} />
+      <Field label="Email ID" required type="email" autoComplete="email" hint="We send your Customer ID, OTPs and confirmations to this address." {...field('email')} />
+      <Field label="Billing Address" required as="textarea" rows={3} autoComplete="street-address" {...field('billingAddress')} />
+      <InstallationFields form={form} billingAddress={watch('billingAddress')} sending={sending} />
       <ProductFields form={form} sending={sending} onReading={setReading} />
       <ErrorBox>{error}</ErrorBox>
       <div ref={captcha.ref} />

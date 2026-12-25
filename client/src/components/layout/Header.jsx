@@ -63,7 +63,7 @@ export function Header() {
       <nav className="navbar navbar-expand-lg navbar-light py-0">
         <div className="container">
           <Link className="navbar-brand" to="/">
-            <Picture src={logo ? imageUrl(logo, 400) : DEFAULT_LOGO} sizes="192px" alt={`${businessName} Logo`} className="img-fluid logo" />
+            <Picture src={logo ? imageUrl(logo, 400) : DEFAULT_LOGO} sizes="192px" alt={businessName} className="img-fluid logo" />
           </Link>
           <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
             <span className="navbar-toggler-icon"></span>

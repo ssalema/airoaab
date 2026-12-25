@@ -13,6 +13,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { clearPublicCache } from '../utils/publicCache.js';
 import { sendSuccess } from '../utils/response.js';
 
+/** `message`: text, or a function of the result. */
 const handle = (run, { message, statusCode } = {}) =>
   asyncHandler(async (req, res) => {
     let result;
@@ -23,18 +24,20 @@ const handle = (run, { message, statusCode } = {}) =>
       if (req.method !== 'GET') clearPublicCache();
     }
     if (result?.items && result.meta) return sendSuccess(res, { data: result.items, meta: result.meta });
-    return sendSuccess(res, { statusCode, message, data: result ?? null });
+    return sendSuccess(res, { statusCode, message: typeof message === 'function' ? message(result) : message, data: result ?? null });
   });
 
 export const dashboard = handle(() => getDashboard());
 
+const productMessage = (verb) => (product) => `"${product.name}" product ${verb}`;
+
 export const products = {
   list: handle((req) => catalog.listProducts(req.validatedQuery)),
   get: handle((req) => catalog.getProduct(req.params.id)),
-  create: handle((req) => catalog.createProduct(req.body, req.files, req.user), { message: 'Product added', statusCode: 201 }),
-  update: handle((req) => catalog.updateProduct(req.params.id, req.body, req.files, req.user), { message: 'Product saved' }),
+  create: handle((req) => catalog.createProduct(req.body, req.files, req.user), { message: productMessage('added'), statusCode: 201 }),
+  update: handle((req) => catalog.updateProduct(req.params.id, req.body, req.files, req.user), { message: productMessage('updated') }),
   setActive: handle((req) => catalog.setProductActive(req.params.id, req.body.isActive, req.user), { message: 'Product updated' }),
-  remove: handle((req) => catalog.deleteProduct(req.params.id, req.user), { message: 'Product deleted' }),
+  remove: handle((req) => catalog.deleteProduct(req.params.id, req.user), { message: productMessage('deleted') }),
 };
 
 export const categories = {
@@ -51,10 +54,10 @@ export const contentHandlers = (kind) => ({
   list: handle((req) => content.listContent(kind, req.validatedQuery)),
   options: handle(() => content.contentOptions(kind)),
   get: handle((req) => content.getContent(kind, req.params.id)),
-  create: handle((req) => content.createContent(kind, req.body, req.file, req.user), { message: 'Saved', statusCode: 201 }),
-  update: handle((req) => content.updateContent(kind, req.params.id, req.body, req.file, req.user), { message: 'Saved' }),
+  create: handle((req) => content.createContent(kind, req.body, req.file, req.user), { message: content.contentMessage(kind, 'added'), statusCode: 201 }),
+  update: handle((req) => content.updateContent(kind, req.params.id, req.body, req.file, req.user), { message: content.contentMessage(kind, 'updated') }),
   setPublished: handle((req) => content.setPublished(kind, req.params.id, req.body.isPublished, req.user), { message: 'Updated' }),
-  remove: handle((req) => content.deleteContent(kind, req.params.id, req.user), { message: 'Deleted' }),
+  remove: handle((req) => content.deleteContent(kind, req.params.id, req.user), { message: content.contentMessage(kind, 'deleted') }),
 });
 
 export const inboxHandlers = {

@@ -13,6 +13,8 @@ const updatedAt = z.coerce.date({ error: 'Invalid date' }).optional();
 export { idParam };
 export const slugParam = z.object({ slug: categorySlug });
 
+const warrantyMonths = z.coerce.number({ error: 'Enter the number of months' }).int('Enter whole months').min(1, 'Between 1 and 240').max(240, 'Between 1 and 240');
+
 /* products */
 export const productListQuery = listQuery(['createdAt', 'name', 'modelNumber', 'updatedAt'], {
   filters: { category: categorySlug, subCategory: optionalFilter(objectId), active: queryFlag },
@@ -31,6 +33,8 @@ export const productSchema = z.object({
     .max(40, 'Up to 40 specifications')
     .default([]),
   isActive: z.boolean().default(true),
+  /** Own warranty period of a BlueAab product. Missing: keep the saved one. Empty: use the general period. */
+  warrantyMonths: z.preprocess((v) => (v === '' ? null : v), z.union([z.null(), warrantyMonths]).optional()),
   /** Kept image ids and "new" for each upload, in order. */
   imageOrder: z.array(z.string().max(300)).max(12).default([]),
   updatedAt,
@@ -126,11 +130,11 @@ export const employeeSchema = z.object({
 export const createEmployeeSchema = employeeSchema.extend({ requestId });
 
 /* settings */
-const warrantyMonths = z.coerce.number({ error: 'Enter the number of months' }).int('Enter whole months').min(1, 'Between 1 and 240').max(240, 'Between 1 and 240');
 const optionalMonths = z.preprocess((v) => (v === '' || v === undefined ? null : v), z.union([z.null(), warrantyMonths]));
 export const warrantySchema = z.object({
   defaultMonths: optionalMonths,
   products: z.array(z.object({ product: objectId, months: optionalMonths })).max(500),
+  updatedAt,
 });
 const issueName = z.preprocess(
   (v) => String(v ?? '').trim().replace(/\s+/g, ' '),

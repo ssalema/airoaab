@@ -5,7 +5,7 @@ import { calendarDate, contactNumber, objectId, optionalEmail, optionalString, r
 
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_DAYS_AHEAD = 180;
-const address = requiredString('Installation address', 500, 10);
+const billingAddress = requiredString('Billing address', 500, 10);
 
 /* BlueAab customers */
 const customerId = z.string().trim().toUpperCase().min(1, 'Customer ID is required').max(40, 'Enter a valid Customer ID');
@@ -29,15 +29,17 @@ export const registrationSchema = z.object({
     .refine((d) => d <= new Date(), 'Date of purchase cannot be in the future')
     .refine((d) => d.getFullYear() >= 1990, 'Enter a valid date of purchase'),
   dealerName: optionalString('Dealer / seller name', 160),
+  installationAddress: requiredString('Installation address', 500, 10),
+  installationContactNumber: contactNumber,
   consent: z.literal(true, { error: 'Please accept the warranty terms and privacy policy' }),
   requestId,
 });
 /** The first product also needs the customer's details. */
 export const newCustomerRegistrationSchema = registrationSchema.extend({
-  name: requiredString('Customer name', 100, 2),
+  name: requiredString('Company / individual name', 100, 2),
   contactNumber,
   email: requiredEmail,
-  address,
+  billingAddress,
 });
 
 const registration = z.string({ error: 'Select a registered product' }).min(1, 'Select a registered product').pipe(objectId);
@@ -65,11 +67,11 @@ export const serviceSchema = z.object({
 export const updateSchema = z
   .object({
     email: optionalEmail,
-    address: z.preprocess((v) => String(v ?? '').trim(), z.union([z.literal(''), address], { error: 'Installation address must be 10 to 500 characters' })),
+    billingAddress: z.preprocess((v) => String(v ?? '').trim(), z.union([z.literal(''), billingAddress], { error: 'Billing address must be 10 to 500 characters' })),
     reason: optionalString('Reason', 500),
     requestId,
   })
-  .refine((v) => v.email || v.address, { path: ['email'], message: 'Enter a new email address or installation address' });
+  .refine((v) => v.email || v.billingAddress, { path: ['email'], message: 'Enter a new email address or billing address' });
 
 export const enquirySchema = z.object({
   name: requiredString('Name', 100, 2),

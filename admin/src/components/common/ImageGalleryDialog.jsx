@@ -91,6 +91,7 @@ export function ImageGalleryDialog({ open, images, index = 0, title, onClose }) 
                 aria-label={`Show image ${i + 1}`}
                 aria-current={i === current ? 'true' : undefined}
                 sx={{
+                  position: 'relative',
                   flex: '0 0 auto',
                   width: 64,
                   height: 48,
@@ -106,7 +107,7 @@ export function ImageGalleryDialog({ open, images, index = 0, title, onClose }) 
                   '&:hover, &:focus-visible': { opacity: 1, borderColor: 'primary.main' },
                 }}
               >
-                <Box component="img" src={imageUrl(img.url, 120)} alt="" loading="lazy" sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                <Box component="img" src={imageUrl(img.url, 120)} alt="" loading="lazy" sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
               </Box>
             ))}
           </Box>

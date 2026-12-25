@@ -5,12 +5,14 @@ import { addInboxIndexes, customerSchema, inboxFields } from './shared.js';
 const detailsSchema = new mongoose.Schema(
   {
     email: { type: String, trim: true, lowercase: true, maxlength: 254, default: '' },
+    billingAddress: { type: String, trim: true, maxlength: 500, default: '' },
+    /** Older requests only: a change of the customer's single address. */
     address: { type: String, trim: true, maxlength: 500, default: '' },
   },
   { _id: false },
 );
 
-/** A request to change email or address. Applied when the admin approves it. */
+/** A request to change email or billing address. Applied when the admin approves it. */
 const customerUpdateRequestSchema = new mongoose.Schema(
   {
     customerRef: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true, immutable: true },
