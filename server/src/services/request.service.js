@@ -20,8 +20,14 @@ import { monthsFor, warrantyOf } from './warranty.service.js';
 
 const duplicateUnit = () =>
   fieldError(409, 'serialNumber', 'This product is already registered. If you need help, please contact us.');
-const openInstallation = () =>
-  fieldError(409, 'registration', 'An installation ticket for this product is already pending. Our team will contact you.');
+const installationExists = (ticket) =>
+  fieldError(
+    409,
+    'registration',
+    ticket?.status === 'completed'
+      ? 'This product is already installed, so its installation cannot be requested again.'
+      : 'An installation ticket for this product is already open. Our team will contact you.',
+  );
 
 const startHistory = (Model) => [{ status: Model.schema.path('status').options.default, byName: 'Website' }];
 
@@ -134,14 +140,14 @@ const requestReceipt = (r) => ({
 
 /**
  * Saves a request and its photos, which are removed again if it is refused.
- * `findOpen` finds a conflicting request; `onDuplicate` creates the error for it.
+ * `findConflict` finds a request that prevents this one; `onDuplicate` creates the error for it.
  */
-async function createRequest({ Model, module, entity, template, input: { registration: registrationId, ...input }, files = [], session, findOpen, onDuplicate }) {
+async function createRequest({ Model, module, entity, template, input: { registration: registrationId, ...input }, files = [], session, findConflict, onDuplicate }) {
   const findRepeat = () => (input.requestId ? Model.findOne({ requestId: input.requestId, customerRef: session._id }).lean() : null);
-  const [repeat, registration, open] = await Promise.all([
+  const [repeat, registration, conflict] = await Promise.all([
     findRepeat(),
     ProductRegistration.findOne({ _id: registrationId, customerRef: session._id }).lean(),
-    findOpen?.(registrationId),
+    findConflict?.(registrationId),
   ]);
   if (repeat) return requestReceipt(repeat);
   assertUsable(registration);
@@ -151,7 +157,7 @@ async function createRequest({ Model, module, entity, template, input: { registr
     if (saved) return requestReceipt(saved);
     throw error;
   };
-  if (open) return refuse(onDuplicate());
+  if (conflict) return refuse(onDuplicate(conflict));
   const photos = files.length ? await storeFiles(files, { folder: 'service-photos', access: 'private' }) : [];
   let record;
   try {
@@ -174,12 +180,13 @@ async function createRequest({ Model, module, entity, template, input: { registr
     [record] = await inTransaction(async (tx) => {
       // Check again: it may have changed during the upload.
       assertUsable(await hold(ProductRegistration, { _id: registration._id, customerRef: session._id }, tx));
+      const newer = await findConflict?.(registration._id, tx);
+      if (newer) throw onDuplicate(newer);
       return Model.create([details], { session: tx });
     });
   } catch (err) {
     await removeAssets(photos);
-    if (err?.code !== 11000) throw err;
-    return refuse(onDuplicate?.() ?? err);
+    return refuse(err?.code === 11000 ? (onDuplicate?.() ?? err) : err);
   }
   const saved = record.toObject();
   logActivity({
@@ -201,8 +208,9 @@ export const createInstallation = (input, session) =>
     template: 'installationConfirmation',
     input,
     session,
-    findOpen: (registration) => InstallationRequest.exists({ registration, active: true }),
-    onDuplicate: openInstallation,
+    // Only a cancelled ticket allows another one.
+    findConflict: (registration, tx = null) => InstallationRequest.findOne({ registration, status: { $ne: 'cancelled' } }).select('status').sort({ active: -1 }).session(tx).lean(),
+    onDuplicate: installationExists,
   });
 
 export async function createService(input, files, session) {

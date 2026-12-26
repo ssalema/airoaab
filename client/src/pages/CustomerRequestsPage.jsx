@@ -16,7 +16,7 @@ import { usePreload } from '../hooks/usePreload.js';
 import { useRequestForm } from '../hooks/useRequestForm.js';
 import { api } from '../lib/api.js';
 import { dateInput } from '../utils/date.js';
-import { placeRows, productRows } from '../utils/details.js';
+import { placeRows, productRows, STATUS_LABELS } from '../utils/details.js';
 import { choice, optional, required } from '../utils/validation.js';
 
 const loadSuccessPage = () => import('./RequestSuccessPage.jsx');
@@ -56,8 +56,8 @@ function InstallationForm({ product, onDone }) {
       <div className="mb-3"><ReadOnlyDetails rows={placeRows(product, 'Installation')} /></div>
       <DateField label="Preferred Date" required control={form.control} name="preferredDate" min={dateInput()} max={dateInput(MAX_DAYS)} />
       <Field label="Your Availability" required as="select" options={options?.availabilitySlots} {...field('availability')} />
-      <Field label="Installation Instructions" as="textarea" rows={3} hint="For example the floor, room, wall, water point or power point." {...field('instructions')} />
-      <Field label="Additional Remarks" as="textarea" rows={2} {...field('additionalDetails')} />
+      <Field label="Installation Instructions" as="textarea" rows={3} placeholder="For example the floor, room, wall, water point or power point." {...field('instructions')} />
+      <Field label="Additional Remarks" as="textarea" rows={3} {...field('additionalDetails')} />
       <ErrorBox>{error}</ErrorBox>
       <SubmitButton sending={sending}>Submit Installation Ticket</SubmitButton>
     </form>
@@ -91,7 +91,7 @@ function ServiceForm({ product, onDone }) {
       <SectionTitle>Service Details</SectionTitle>
       <div className="mb-3"><ReadOnlyDetails rows={placeRows(product, 'Service')} /></div>
       <Field label="Issue Category" required as="select" options={options?.issueCategories} {...field('issueCategory')} />
-      <Field label="Problem Description" required as="textarea" rows={4} {...field('description')} />
+      <Field label="Problem Description" required as="textarea" rows={3} {...field('description')} />
       <UploadBox
         label="Photographs"
         title="Upload Photographs"
@@ -104,7 +104,7 @@ function ServiceForm({ product, onDone }) {
         error={errors.photos?.message}
         disabled={sending}
       />
-      <Field label="Additional Remarks" as="textarea" rows={2} {...field('additionalDetails')} />
+      <Field label="Additional Remarks" as="textarea" rows={3} {...field('additionalDetails')} />
       <ErrorBox>{error}</ErrorBox>
       <SubmitButton sending={sending} reading={reading} progress={progress}>Submit Service Ticket</SubmitButton>
     </form>
@@ -122,7 +122,12 @@ function RequestForm({ customer, type, onType, onDone }) {
   const { customerId, products } = customer;
   const blocked = (p) => {
     if (p.status === 'rejected') return 'This registration was not approved, so requests are not possible.';
-    if (type === 'installation' && p.openInstallation) return `Installation ticket ${p.openInstallation} is already pending for this product.`;
+    if (type === 'installation' && p.installation) {
+      const { number, status } = p.installation;
+      return status === 'completed'
+        ? `This product is already installed (installation ticket ${number}), so it cannot be requested again.`
+        : `Installation ticket ${number} is already open for this product. Status: ${STATUS_LABELS[status]}.`;
+    }
     return '';
   };
   const product = products.find((p) => p._id === selected && !blocked(p));

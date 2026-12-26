@@ -103,16 +103,17 @@ export async function customerProfile(customer) {
   const history = (Model) =>
     Model.find({ customerRef: customer._id }).sort({ createdAt: -1 }).limit(HISTORY_LIMIT)
       .select('number product requested status statusReason statusHistory scheduledDate createdAt').lean();
-  const [registrations, open, pendingUpdate, setting, installations, services, updates] = await Promise.all([
+  const [registrations, tickets, pendingUpdate, setting, installations, services, updates] = await Promise.all([
     ProductRegistration.find({ customerRef: customer._id }).sort({ createdAt: -1 }).lean(),
-    InstallationRequest.find({ customerRef: customer._id, active: true }).select('registration number').lean(),
+    InstallationRequest.find({ customerRef: customer._id, status: { $ne: 'cancelled' } }).select('registration number status active').sort({ active: 1 }).lean(),
     CustomerUpdateRequest.exists({ customerRef: customer._id, active: true }),
     WarrantySetting.getSingleton(),
     history(InstallationRequest),
     history(ServiceRequest),
     history(CustomerUpdateRequest),
   ]);
-  const openInstallation = new Map(open.map((r) => [String(r.registration), r.number]));
+  // The ticket that prevents another one: open or completed. An open one comes last, so it wins.
+  const installation = new Map(tickets.map((r) => [String(r.registration), { number: r.number, status: r.status }]));
   return {
     customerId: customer.customerId,
     ...customerSnapshot(customer),
@@ -128,7 +129,7 @@ export async function customerProfile(customer) {
       status: r.status,
       reason: reasonOf(r),
       warranty: warrantyOf(r, setting),
-      openInstallation: openInstallation.get(String(r._id)) ?? '',
+      installation: installation.get(String(r._id)) ?? null,
     })),
     requests: [
       ...installations.map(historyEntry('installation')),

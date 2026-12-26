@@ -99,12 +99,7 @@ export function NewCustomerForm({ onRegistered, onBack, onDone }) {
         required
         registration={number.registration}
         error={number.error ?? TAKEN[status]}
-        hint={
-          <>
-            <i className="fas fa-info-circle text-primary me-1" aria-hidden="true"></i>
-            Please use the same contact number that was provided during product billing. If the contact number does not match your purchase invoice, your warranty registration request may be rejected.
-          </>
-        }
+        tip="Please use the same contact number that was provided during product billing. If the contact number does not match your purchase invoice, your warranty registration request may be rejected."
         onChange={(e) => {
           number.registration.onChange(e);
           check(e.target.value);

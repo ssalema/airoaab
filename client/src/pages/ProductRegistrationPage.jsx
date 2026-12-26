@@ -55,7 +55,6 @@ function AddProductForm({ customer, onCancel, onDone }) {
   if (loadError && !data) return <LoadError what="The form" error={loadError} onRetry={refetch} />;
   return (
     <form onSubmit={onSubmit} noValidate>
-      <SectionTitle>Installation Details</SectionTitle>
       <InstallationFields form={form} billingAddress={customer.billingAddress} canCopy={Boolean(customer.billingAddress)} sending={sending} />
       <ProductFields form={form} sending={sending} onReading={setReading} />
       <ErrorBox>{error}</ErrorBox>

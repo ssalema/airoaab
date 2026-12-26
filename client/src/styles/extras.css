@@ -170,6 +170,23 @@
 .readonly-details dt { color: var(--muted-text); font-size: var(--text-sm); font-weight: 400; }
 .readonly-details dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .request-card .form-control[readonly] { background: var(--page-background); }
+/* Fixed at the number of rows set on the field; longer text scrolls. */
+.request-card textarea.form-control { resize: none; }
+
+/* Label row of a field with an info icon or something at its right end. */
+.field-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.4rem; margin-bottom: 0.5rem; }
+.field-head .form-label { margin-bottom: 0; }
+.field-head .form-check { min-height: 0; margin: 0 0 0 auto; }
+.info-tip { display: inline-flex; border-radius: 50%; color: var(--muted-text); cursor: help; }
+.info-tip:focus-visible { outline: 2px solid var(--primary-blue); outline-offset: 2px; }
+.info-tip__text {
+    position: absolute; bottom: calc(100% + 0.35rem); left: 0; z-index: 5;
+    max-width: min(100%, 380px); padding: 0.5rem 0.75rem;
+    border-radius: 6px; background: var(--dark-heading); color: var(--white);
+    font-size: var(--text-sm); line-height: 1.5;
+    visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.15s ease;
+}
+.info-tip:hover + .info-tip__text, .info-tip:focus + .info-tip__text { visibility: visible; opacity: 1; }
 
 /* Selectable box for a product or request type. */
 .product-option {

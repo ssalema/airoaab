@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { contactNumber, required } from '../../utils/validation.js';
 import { Field } from '../forms/Field.jsx';
 import { PhoneField } from '../forms/PhoneField.jsx';
+import { SectionTitle } from '../forms/RequestPage.jsx';
 
 export const installationShape = {
   installationAddress: required('Installation address', 500, 10),
@@ -37,6 +38,7 @@ export function InstallationFields({ form, billingAddress, canCopy = true, sendi
 
   return (
     <>
+      <SectionTitle>Installation Details</SectionTitle>
       <Field
         label="Installation Address"
         required
@@ -45,14 +47,14 @@ export function InstallationFields({ form, billingAddress, canCopy = true, sendi
         autoComplete="off"
         readOnly={same}
         hint="This address is used for installation and service purposes."
+        aside={canCopy && (
+          <div className="form-check">
+            <input id={id} type="checkbox" className="form-check-input" checked={same} onChange={toggle} disabled={sending} />
+            <label htmlFor={id} className="form-check-label">Same as Billing Address</label>
+          </div>
+        )}
         {...field('installationAddress')}
       />
-      {canCopy && (
-        <div className="form-check mb-3">
-          <input id={id} type="checkbox" className="form-check-input" checked={same} onChange={toggle} disabled={sending} />
-          <label htmlFor={id} className="form-check-label">Same as Billing Address</label>
-        </div>
-      )}
       <PhoneField label="Installation Contact Number" required autoComplete="off" hint="The person available at the installation location." {...field('installationContactNumber')} />
     </>
   );
